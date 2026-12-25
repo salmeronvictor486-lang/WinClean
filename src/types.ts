@@ -142,6 +142,16 @@ export interface Cleaned {
   problem: Problem | null;
 }
 
+export type UpdateCheck =
+  | { status: "up-to-date" }
+  | { status: "available"; version: string }
+  /** No connection, or GitHub did not answer. */
+  | { status: "failed" }
+  /** Built by hand: it does not know where to look. */
+  | { status: "unsupported" };
+
+export type UpdateProblem = "not-admin" | "nothing-new" | "download-failed" | "wrong-file" | "start-failed";
+
 export type SettingsPage = "storage" | "display" | "game-mode" | "startup-apps";
 
 export type RestorePoint = "ready" | "disabled" | "failed";

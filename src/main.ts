@@ -1,10 +1,12 @@
 import "./styles.css";
 import {
   applySettings,
+  checkUpdate,
   clean,
   createRestorePoint,
   getAppInfo,
   getOverview,
+  installUpdate,
   isPreview,
   openSettingsPage,
   scanCleanup,
@@ -26,6 +28,8 @@ import type {
   Setting,
   SettingsPage,
   Undo,
+  UpdateCheck,
+  UpdateProblem,
   Usage,
 } from "./types";
 
@@ -51,6 +55,7 @@ type View =
   | "review"
   | "active"
   | "history"
+  | "update"
   | "busy"
   | "restore-problem"
   | "result"
@@ -80,7 +85,12 @@ const state = {
   scanFailed: false,
   toClean: new Set<string>(),
   cleaned: { items: [] as Cleaned[], crashed: false },
-  busy: "apply" as "restore" | "apply" | "undo" | "clean",
+  /** Last answer about new versions. `null` until there is one. */
+  update: null as UpdateCheck | null,
+  checkingUpdate: false,
+  updateProblem: null as UpdateProblem | null,
+  autoUpdate: localStorage.getItem("winclean.updates") !== "off",
+  busy: "apply" as "restore" | "apply" | "undo" | "clean" | "update",
   restoreProblem: "failed" as "disabled" | "failed",
   result: { kind: "apply" as "apply" | "undo", outcomes: [] as Outcome[], crashed: false },
   selected: new Set<string>(),
@@ -196,6 +206,7 @@ function homeView(): string {
 
   return `
     <div class="page">
+      ${updateOffer()}
       <h1>${t.homeTitle}</h1>
       <p class="lead">${t.homeBody}</p>
       <div class="levels" role="radiogroup" aria-label="${t.levelsLabel}">${levels}</div>
@@ -550,6 +561,44 @@ function historyView(): string {
     </div>`;
 }
 
+/** The new version with its button, or nothing. */
+function updateOffer(): string {
+  const u = strings[state.lang].update;
+  if (state.update?.status !== "available") return "";
+  return `
+    <section class="offer">
+      <p><b>${u.available(escape(state.update.version))}</b>${u.body}</p>
+      <button class="primary" data-key="update" data-run="update"${state.info?.isElevated ? "" : " disabled"}>${u.install}</button>
+    </section>`;
+}
+
+function updateView(): string {
+  const u = strings[state.lang].update;
+  const { update, updateProblem, checkingUpdate } = state;
+  const status = checkingUpdate
+    ? u.checking
+    : update?.status === "up-to-date"
+      ? u.upToDate
+      : update?.status === "failed"
+        ? u.failed
+        : update?.status === "unsupported"
+          ? u.unsupported
+          : "";
+  return `
+    <div class="page">
+      <h1>${u.title}</h1>
+      <p class="lead">${state.info ? u.current(state.info.version) : ""}</p>
+      ${updateProblem ? `<p class="notice" role="alert">${u.problems[updateProblem]}</p>` : ""}
+      ${checkingUpdate ? "" : updateOffer()}
+      <label class="restore auto"><input type="checkbox" data-key="auto-update" data-auto-update${state.autoUpdate ? " checked" : ""}><span>${u.auto}</span></label>
+      <p class="notice">${u.privacy}</p>
+    </div>
+    <footer class="bar">
+      <p class="never" role="status">${status}</p>
+      <button class="${update?.status === "available" ? "small" : "primary"}" data-key="look" data-run="look"${checkingUpdate ? " disabled" : ""}>${u.look}</button>
+    </footer>`;
+}
+
 function busyView(): string {
   return `<div class="page center" role="status"><span class="spinner" aria-hidden="true"></span><p>${strings[state.lang].working[state.busy]}</p></div>`;
 }
@@ -620,6 +669,8 @@ function mainView(view: View): string {
       return activeView();
     case "history":
       return historyView();
+    case "update":
+      return updateView();
     case "busy":
       return busyView();
     case "restore-problem":
@@ -689,8 +740,10 @@ function render(): void {
           ? `<dl class="system">
               <dt>${t.windows[info.windowsGeneration]}</dt><dd>${info.windowsBuild ?? "—"}</dd>
               <dt>${t.admin}</dt><dd>${info.isElevated ? t.yes : t.no}</dd>
-              <dt>WinClean</dt><dd>${info.version}</dd>
-            </dl>`
+            </dl>
+            <button class="version" data-key="nav-update" data-go="update"${view === "update" ? ' aria-current="page"' : ""}${busy ? " disabled" : ""}>
+              WinClean <span class="sr">${t.update.open}</span><b>${state.update?.status === "available" ? "<i></i>" : ""}${info.version}</b>
+            </button>`
           : ""
       }
     </nav>
@@ -781,6 +834,34 @@ async function cleanPicked(): Promise<void> {
   render();
 }
 
+async function lookForUpdate(): Promise<void> {
+  if (state.checkingUpdate) return;
+  state.checkingUpdate = true;
+  state.updateProblem = null;
+  render();
+  state.update = await checkUpdate().catch((error: unknown): UpdateCheck => {
+    console.error("update check failed", error);
+    return { status: "failed" };
+  });
+  state.checkingUpdate = false;
+  render();
+}
+
+/** If it works, WinClean closes and the installer opens the new one. */
+async function startUpdate(): Promise<void> {
+  state.busy = "update";
+  state.view = "busy";
+  render();
+  try {
+    await installUpdate();
+  } catch (error: unknown) {
+    const known = strings[state.lang].update.problems;
+    state.updateProblem = String(error) in known ? (error as UpdateProblem) : "start-failed";
+    state.view = "update";
+    render();
+  }
+}
+
 function openReview(what: Mode | "gaming"): void {
   state.reviewing = what;
   state.cameFrom = state.view;
@@ -812,6 +893,14 @@ root.addEventListener("click", (event) => {
   }
   if (task === "apply") {
     void startApply();
+    return;
+  }
+  if (task === "look") {
+    void lookForUpdate();
+    return;
+  }
+  if (task === "update") {
+    void startUpdate();
     return;
   }
   if (task === "go-on") {
@@ -852,6 +941,12 @@ root.addEventListener("change", (event) => {
   const id = input.dataset.pick;
   const toggled = input.dataset.switch;
   const place = input.dataset.clean;
+  if ("autoUpdate" in input.dataset) {
+    state.autoUpdate = input.checked;
+    localStorage.setItem("winclean.updates", input.checked ? "on" : "off");
+    render();
+    return;
+  }
   if (place) {
     if (input.checked) state.toClean.add(place);
     else state.toClean.delete(place);
@@ -903,4 +998,5 @@ Promise.all([getAppInfo(), refresh()])
   .finally(() => {
     state.loading = false;
     render();
+    if (state.autoUpdate) void lookForUpdate();
   });

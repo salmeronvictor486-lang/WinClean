@@ -12,7 +12,7 @@ use winclean_core::catalog::{Action, Scope, BALANCED, CATALOG, HIGH_PERFORMANCE}
 use winclean_core::journal::Kind;
 use winclean_core::packages::{Packages, WindowsPackages};
 use winclean_core::power::{PowerPlans, WindowsPowerPlans};
-use winclean_core::{apply, clean, overview, scan_cleanup, undo};
+use winclean_core::{apply, clean, overview, scan_cleanup, undo, update, UpdateProblem};
 use winreg::enums::{HKEY_LOCAL_MACHINE, HKEY_USERS};
 use winreg::RegKey;
 
@@ -238,4 +238,29 @@ fn an_installed_app_is_found_and_removed() {
     assert!(!WindowsPackages
         .is_installed("No.Such_8wekyb3d8bbwe")
         .unwrap());
+}
+
+/// SHA-256 of the installer published as 0.1.0. Published files never change.
+const FIRST_INSTALLER: &str = "f6d5e245e06aa99653c7c88709e78cda8fd68f499220b1d7d7fa40a069531174";
+
+#[test]
+#[ignore = "downloads an installer"]
+fn updates_come_from_github_and_must_match_their_fingerprint() {
+    // GitHub limits these questions per address, so the answer is only shown.
+    println!("Latest version: {:?}", update::check("0.0.1"));
+
+    let repository = std::env::var("GITHUB_REPOSITORY").expect("only runs in GitHub Actions");
+    let path = format!("/{repository}/releases/download/v0.1.0/WinClean-Setup.exe");
+    let installer = update::download(&path, FIRST_INSTALLER).expect("real installer");
+    assert!(installer.starts_with(b"MZ"));
+
+    let other = "0".repeat(64);
+    assert_eq!(
+        update::download(&path, &other),
+        Err(UpdateProblem::WrongFile)
+    );
+    assert_eq!(
+        update::download("/no-such-page/x/releases", FIRST_INSTALLER),
+        Err(UpdateProblem::DownloadFailed)
+    );
 }

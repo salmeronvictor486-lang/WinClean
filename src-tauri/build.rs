@@ -11,6 +11,8 @@ fn main() {
             "scan_cleanup",
             "clean",
             "open_settings_page",
+            "check_update",
+            "install_update",
         ]));
 
     // Release builds ask Windows for administrator rights (UAC prompt) through

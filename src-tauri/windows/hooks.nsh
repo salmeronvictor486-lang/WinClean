@@ -1,6 +1,8 @@
 ﻿; Uninstalling WinClean does not undo its changes, so say it while there is
 ; still a way back. Saved values exist only for changes that were not undone.
 !macro NSIS_HOOK_PREUNINSTALL
+  ; Left by the last update if it could not be deleted yet.
+  Delete "$INSTDIR\WinClean-Update.exe"
   ${If} $UpdateMode <> 1
     SetRegView 64
     EnumRegValue $0 HKLM "SOFTWARE\WinClean\Backups" 0

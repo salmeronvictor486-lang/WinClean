@@ -1,11 +1,14 @@
 //! Tauri shell. The UI can only call the commands below, and only sends ids of
 //! the built-in catalog: never paths, values or commands.
-//! There is intentionally no code here that talks to the network.
+//! Only `check_update` and `install_update` use the network: see
+//! `winclean_core::update`.
 //!
 //! Every command must also be listed in `build.rs` and allowed in
 //! `capabilities/default.json`; Tauri refuses the rest.
 
-use winclean_core::{AppInfo, Cleaned, Found, Outcome, Overview, RestorePoint, SettingsPage};
+use winclean_core::{
+    AppInfo, Check, Cleaned, Found, Outcome, Overview, RestorePoint, SettingsPage, UpdateProblem,
+};
 
 /// Basic info for the UI header (version, Windows build, admin or not).
 #[tauri::command]
@@ -57,7 +60,22 @@ fn open_settings_page(page: SettingsPage) -> bool {
     page.open()
 }
 
+/// Asks GitHub whether there is a newer version. Sends nothing about the PC.
+#[tauri::command(async)]
+fn check_update() -> Check {
+    winclean_core::check_update()
+}
+
+/// Downloads the latest version, opens its installer and closes WinClean.
+#[tauri::command(async)]
+fn install_update(app: tauri::AppHandle) -> Result<(), UpdateProblem> {
+    winclean_core::install_update()?;
+    app.exit(0);
+    Ok(())
+}
+
 pub fn run() {
+    winclean_core::update::forget_installer();
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
             app_info,
@@ -67,7 +85,9 @@ pub fn run() {
             create_restore_point,
             scan_cleanup,
             clean,
-            open_settings_page
+            open_settings_page,
+            check_update,
+            install_update
         ])
         .run(tauri::generate_context!())
         .expect("error while running WinClean");

@@ -1,6 +1,6 @@
 // SIMULATED PC, only bundled when VITE_MOCK=1 (screenshots / browser preview).
 // The settings are the real catalog (`npm run generate`), but nothing is
-// changed anywhere. URL options: ?admin=0 ?edition=home ?fail=<id> ?restore=disabled ?store=1 ?hz=ok
+// changed anywhere. URL options: ?admin=0 ?edition=home ?fail=<id> ?restore=disabled ?store=1 ?hz=ok ?update=<version>|failed
 import { version } from "../package.json";
 import cleanup from "./mock-cleanup.json";
 import catalog from "./mock-settings.json";
@@ -13,6 +13,8 @@ import type {
   Overview,
   RestorePoint,
   Setting,
+  UpdateCheck,
+  UpdateProblem,
   Usage,
 } from "./types";
 
@@ -109,4 +111,16 @@ export async function mockClean(ids: string[]): Promise<Cleaned[]> {
 export async function mockRestorePoint(): Promise<RestorePoint> {
   await wait(250);
   return params.get("restore") === "disabled" ? "disabled" : "ready";
+}
+
+export async function mockCheckUpdate(): Promise<UpdateCheck> {
+  await wait(250);
+  const update = params.get("update");
+  if (!update) return { status: "up-to-date" };
+  return update === "failed" ? { status: "failed" } : { status: "available", version: update };
+}
+
+export async function mockInstallUpdate(): Promise<never> {
+  await wait(1200);
+  throw "download-failed" satisfies UpdateProblem;
 }

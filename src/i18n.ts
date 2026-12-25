@@ -1,4 +1,4 @@
-import type { CategoryId, LevelId, Mode, Problem, Risk, Setting, Undo, WindowsGeneration } from "./types";
+import type { CategoryId, LevelId, Mode, Problem, Risk, Setting, Undo, UpdateProblem, WindowsGeneration } from "./types";
 
 export type Lang = "es" | "en";
 
@@ -58,7 +58,7 @@ export interface Strings {
   activeNone: string;
   undoOne: string;
   undoAll: (n: number) => string;
-  working: Record<"restore" | "apply" | "undo" | "clean", string>;
+  working: Record<"restore" | "apply" | "undo" | "clean" | "update", string>;
   restoreNote: string;
   restoreProblem: Record<"disabled" | "failed", string>;
   restoreBody: string;
@@ -105,6 +105,22 @@ export interface Strings {
     crashed: string;
     more: string;
     openStorage: string;
+  };
+  update: {
+    title: string;
+    open: string;
+    available: (version: string) => string;
+    current: (version: string) => string;
+    checking: string;
+    upToDate: string;
+    failed: string;
+    unsupported: string;
+    look: string;
+    install: string;
+    body: string;
+    auto: string;
+    privacy: string;
+    problems: Record<UpdateProblem, string>;
   };
   gaming: {
     title: string;
@@ -248,6 +264,7 @@ export const strings: Record<Lang, Strings> = {
       apply: "Aplicando los cambios…",
       undo: "Deshaciendo los cambios…",
       clean: "Borrando los archivos…",
+      update: "Descargando la nueva versión. WinClean se cerrará y se volverá a abrir solo…",
     },
     restoreNote: "Si hay uno de las últimas 24 horas, Windows usa ese.",
     restoreProblem: {
@@ -319,6 +336,28 @@ export const strings: Record<Lang, Strings> = {
       crashed: "Algo ha fallado a medias. Vuelve a entrar en Limpieza para ver lo que queda.",
       more: "¿Necesitas más? WinClean no toca los restos de Windows Update ni las versiones anteriores de Windows. Bórralos desde Configuración.",
       openStorage: "Abrir Almacenamiento",
+    },
+    update: {
+      title: "Actualizaciones",
+      open: "Ver actualizaciones",
+      available: (version) => `WinClean ${version} ya está disponible`,
+      current: (version) => `Tienes la versión ${version}.`,
+      checking: "Buscando una versión nueva…",
+      upToDate: "Tienes la última versión",
+      failed: "No se ha podido buscar. Comprueba tu conexión y vuelve a intentarlo.",
+      unsupported: "Esta copia se compiló a mano y no se actualiza sola.",
+      look: "Buscar ahora",
+      install: "Actualizar",
+      body: "Se conservan tus cambios y lo necesario para deshacerlos. WinClean se cierra, se instala la nueva versión y se vuelve a abrir.",
+      auto: "Buscar al abrir WinClean",
+      privacy: "La app pregunta a GitHub cuál es la última versión. No envía datos de tu PC, pero GitHub ve tu dirección IP, como cualquier web que visitas. Sin esta casilla, solo se conecta cuando pulsas un botón de esta página.",
+      problems: {
+        "not-admin": "Hace falta abrir WinClean como administrador para actualizar.",
+        "nothing-new": "Ya no hay ninguna versión más nueva.",
+        "download-failed": "No se ha podido descargar. Tu versión sigue como estaba.",
+        "wrong-file": "El archivo descargado no coincide con el publicado, así que no se ha abierto. Tu versión sigue como estaba.",
+        "start-failed": "No se ha podido abrir el instalador. Tu versión sigue como estaba.",
+      },
     },
     gaming: {
       title: "Prepara el PC para jugar",
@@ -460,6 +499,7 @@ export const strings: Record<Lang, Strings> = {
       apply: "Applying the changes…",
       undo: "Undoing the changes…",
       clean: "Deleting the files…",
+      update: "Downloading the new version. WinClean will close and open again by itself…",
     },
     restoreNote: "If there is one from the last 24 hours, Windows uses it.",
     restoreProblem: {
@@ -531,6 +571,28 @@ export const strings: Record<Lang, Strings> = {
       crashed: "Something failed halfway. Open Cleanup again to see what is left.",
       more: "Need more? WinClean does not touch Windows Update leftovers or previous versions of Windows. Delete them from Settings.",
       openStorage: "Open Storage",
+    },
+    update: {
+      title: "Updates",
+      open: "See updates",
+      available: (version) => `WinClean ${version} is available`,
+      current: (version) => `You have version ${version}.`,
+      checking: "Looking for a new version…",
+      upToDate: "You have the latest version",
+      failed: "Could not check. Look at your connection and try again.",
+      unsupported: "This copy was built by hand and does not update itself.",
+      look: "Check now",
+      install: "Update",
+      body: "Your changes and what is needed to undo them are kept. WinClean closes, the new version is installed and it opens again.",
+      auto: "Check when WinClean opens",
+      privacy: "The app asks GitHub which version is the latest. It sends nothing about your PC, but GitHub sees your IP address, like any website you visit. Without this tick, it only connects when you press a button on this page.",
+      problems: {
+        "not-admin": "WinClean has to be open as administrator to update.",
+        "nothing-new": "There is no newer version any more.",
+        "download-failed": "Could not download it. Your version is as it was.",
+        "wrong-file": "The downloaded file does not match the published one, so it was not opened. Your version is as it was.",
+        "start-failed": "Could not open the installer. Your version is as it was.",
+      },
     },
     gaming: {
       title: "Get the PC ready to play",

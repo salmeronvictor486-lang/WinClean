@@ -16,6 +16,7 @@ pub mod power;
 pub mod registry;
 pub mod restore_point;
 pub mod shell;
+pub mod update;
 mod usage;
 mod user;
 
@@ -25,6 +26,7 @@ pub use engine::{Outcome, Problem, SettingView};
 pub use platform::{Edition, WindowsGeneration};
 pub use restore_point::RestorePoint;
 pub use shell::SettingsPage;
+pub use update::{Check, UpdateProblem};
 pub use usage::Usage;
 
 use serde::Serialize;
@@ -192,6 +194,21 @@ pub fn undo(ids: &[String]) -> Vec<Outcome> {
     }
     let _ = journal::record(&pc.registry, journal::Kind::Undo, &outcomes, journal::now());
     outcomes
+}
+
+/// Asks GitHub for the latest version. Changes nothing.
+pub fn check_update() -> Check {
+    update::check(env!("CARGO_PKG_VERSION"))
+}
+
+/// Opens the installer of the latest version. After `Ok` WinClean must close.
+pub fn install_update() -> Result<(), UpdateProblem> {
+    // Never in the middle of a change.
+    let _turn = turn();
+    if !platform::is_elevated() {
+        return Err(UpdateProblem::NotAdmin);
+    }
+    update::install(env!("CARGO_PKG_VERSION"))
 }
 
 fn anything_active(pc: &ThisPc) -> bool {

@@ -8,6 +8,7 @@ import type {
   Overview,
   RestorePoint,
   SettingsPage,
+  UpdateCheck,
 } from "./types";
 
 // VITE_MOCK=1 is set only for browser previews and screenshots. It is replaced
@@ -66,6 +67,21 @@ export async function clean(ids: string[]): Promise<Cleaned[]> {
 export async function openSettingsPage(page: SettingsPage): Promise<boolean> {
   if (isPreview) return true;
   return invoke<boolean>("open_settings_page", { page });
+}
+
+export async function checkUpdate(): Promise<UpdateCheck> {
+  if (import.meta.env.VITE_MOCK === "1") {
+    return (await import("./mock")).mockCheckUpdate();
+  }
+  return invoke<UpdateCheck>("check_update");
+}
+
+/** WinClean closes if it works, so this only comes back with an `UpdateProblem`. */
+export async function installUpdate(): Promise<void> {
+  if (import.meta.env.VITE_MOCK === "1") {
+    return (await import("./mock")).mockInstallUpdate();
+  }
+  return invoke<void>("install_update");
 }
 
 export type WindowAction = "minimize" | "maximize" | "close";
