@@ -35,6 +35,54 @@
 
 <sub>Las imágenes muestran la interfaz con ajustes de ejemplo. La lista final depende de lo que se pueda verificar en la documentación de Microsoft.</sub>
 
+## Instalar
+
+### Con el instalador (recomendado)
+
+1. Descarga **`WinClean-Setup.exe`** desde [Releases](../../releases).
+2. Haz doble clic. Si SmartScreen avisa, elige **Más información → Ejecutar de todas formas**: el instalador aún no está firmado.
+3. Acepta el permiso de administrador y sigue los pasos.
+4. Abre **WinClean** desde el menú Inicio.
+
+Para quitarlo: **Configuración → Aplicaciones → Aplicaciones instaladas → WinClean → Desinstalar**.
+
+> [!NOTE]
+> La primera versión todavía no ha salido, así que Releases está vacío.
+
+<details>
+<summary><b>Con comandos, paso a paso</b></summary>
+
+Primero descarga `WinClean-Setup.exe` como en el paso 1. Después abre el menú Inicio, escribe **PowerShell** y pulsa Intro.
+Copia cada comando, pégalo con el botón derecho y pulsa Intro.
+
+**1. Ve a tu carpeta de Descargas**
+
+```powershell
+cd $HOME\Downloads
+```
+
+**2. Instala sin ventanas que ir aceptando.** Windows te pedirá permiso: acéptalo.
+
+```powershell
+Start-Process .\WinClean-Setup.exe -ArgumentList "/S" -Wait
+```
+
+**3. Abre WinClean**
+
+```powershell
+Start-Process "$env:ProgramFiles\WinClean\winclean.exe"
+```
+
+**Para desinstalarlo**
+
+```powershell
+Start-Process "$env:ProgramFiles\WinClean\uninstall.exe" -ArgumentList "/S" -Wait
+```
+
+Si dice que no encuentra el archivo, comprueba que está en Descargas y que se llama exactamente `WinClean-Setup.exe`. Nadie
+de este proyecto te pedirá pegar un comando que descargue algo y lo ejecute de golpe.
+</details>
+
 ## Elige hasta dónde llegar
 
 | | Qué incluye | Riesgo |
@@ -121,13 +169,6 @@ Algunos ajustes afectan a todo el equipo, y Windows solo deja que los cambie un 
 
 WinClean no tiene telemetría ni código que se conecte a internet. El instalador puede descargar WebView2, el componente de
 Microsoft que dibuja la ventana, si tu equipo no lo tiene.
-</details>
-
-<details>
-<summary><b>¿Dónde se podrá descargar?</b></summary>
-
-Solo en las [Releases](../../releases) de este repositorio. El instalador aún no está firmado, así que SmartScreen puede
-mostrar un aviso.
 </details>
 
 ## Compílalo tú

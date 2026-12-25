@@ -1,5 +1,7 @@
 # Rust
 /target/
+/WinClean-Setup.exe
+/windows-screenshot.png
 **/*.rs.bk
 
 # Node / Vite
