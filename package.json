@@ -12,6 +12,7 @@
     "preview": "vite preview",
     "tauri": "tauri",
     "generate": "node scripts/generate.mjs",
+    "site": "node scripts/site.mjs",
     "readme-images": "node scripts/readme-images.cjs"
   },
   "devDependencies": {
