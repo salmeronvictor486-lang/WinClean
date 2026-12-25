@@ -8,6 +8,7 @@ on:
       - "site/**"
       - "scripts/site.mjs"
       - "src/**"
+      - "src-tauri/icons/**"
       - "docs/video/**"
       - "package.json"
       - "package-lock.json"
@@ -17,6 +18,7 @@ on:
       - "site/**"
       - "scripts/site.mjs"
       - "src/**"
+      - "src-tauri/icons/**"
       - "docs/video/**"
       - "package.json"
       - "package-lock.json"
@@ -34,6 +36,9 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: read
     steps:
       - uses: actions/checkout@v7
         with:
@@ -43,7 +48,12 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci --ignore-scripts
+      - id: pages
+        if: github.event_name != 'pull_request'
+        uses: actions/configure-pages@v6
       - run: npm run site
+        env:
+          SITE_URL: ${{ steps.pages.outputs.base_url }}
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist-site

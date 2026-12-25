@@ -23,6 +23,15 @@ execFileSync(
   { cwd: repo, env: { ...process.env, VITE_MOCK: "1" }, stdio: "inherit" },
 );
 
+const demo = path.join(out, "demo", "index.html");
+writeFileSync(
+  demo,
+  readFileSync(demo, "utf8").replace(
+    "<head>",
+    `<head><meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'">`,
+  ),
+);
+
 for (const lang of ["es", "en"]) {
   cpSync(path.join(repo, `docs/video/winclean-${lang}.mp4`), path.join(out, `winclean-${lang}.mp4`));
 }
@@ -41,6 +50,10 @@ const UNDO = {
   "data-loss": ["Borra datos para siempre", "Deletes data for good"],
 };
 
+// GitHub gives the address in SITE_URL, which matters when the account has its own domain.
+const address = process.env.SITE_URL || `https://${owner.toLowerCase()}.github.io/${project}`;
+const site = `${address.replace(/^http:/, "https:").replace(/\/+$/, "")}/`;
+if (!/^https:\/\/[\w.-]+(\/[\w.-]+)*\/$/.test(site)) throw new Error(`Unexpected address: ${site}`);
 const template = read("site/index.html");
 for (const [i, lang] of ["es", "en"].entries()) {
   const rows = settings
@@ -50,7 +63,6 @@ for (const [i, lang] of ["es", "en"].entries()) {
 <p class="row"><span class="${s.risk}">${RISK[s.risk][i]}</span> · <span>${UNDO[s.undo][i]}</span> · <a href="${escape(s.source)}">${["Fuente de Microsoft", "Microsoft source"][i]}</a></p></div></details>`,
     )
     .join("\n");
-  const site = `https://${owner.toLowerCase()}.github.io/${project}/`;
   const values = {
     REPO: name,
     NAME: project,
