@@ -18,14 +18,10 @@
 <link rel="icon" href="__BASE__icon.png">
 <link rel="preload" href="__BASE__font/mona-sans.woff2" as="font" type="font/woff2" crossorigin>
 <script>
-/* The first visit goes to the language of the browser; a choice is remembered. */
-{
-  let saved = null;
-  try { saved = localStorage.getItem("site.lang"); } catch {}
-  const here = document.documentElement.lang;
-  const want = saved ?? (/^(es|ca|gl|eu)/i.test(navigator.language) ? "es" : "en");
-  if (here === "en" && want === "es" && !location.hash) location.replace("es/");
-}
+/* English is the main language. Spanish opens only for those who chose it before. */
+try {
+  if (document.documentElement.lang === "en" && localStorage.getItem("site.lang") === "es" && !location.hash) location.replace("es/");
+} catch {}
 </script>
 <style>
 @font-face{font-family:"Mona Sans";src:url(__BASE__font/mona-sans.woff2) format("woff2");font-weight:200 900;font-stretch:75% 125%;font-display:swap}
@@ -220,8 +216,8 @@ footer p{max-width:78ch}
   <div class="top">
     <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 13.5C7 13 8 6.5 17 5M6.5 16c3-1 4.5-4.5 10-5.5"/></svg>WinClean
     <nav class="langs" aria-label="[[Idioma||Language]]">
-      <a href="[[./||es/]]" lang="es" hreflang="es"[[ aria-current="page"||]]>ES</a>
       <a href="[[../||./]]" lang="en" hreflang="en"[[|| aria-current="page"]]>EN</a>
+      <a href="[[./||es/]]" lang="es" hreflang="es"[[ aria-current="page"||]]>ES</a>
     </nav>
   </div>
   <div class="stage" id="stage">

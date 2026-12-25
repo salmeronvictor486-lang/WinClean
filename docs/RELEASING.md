@@ -43,7 +43,7 @@ las peticiones mientras nadie cree otro repositorio con el nombre antiguo.
 
 ## La web
 
-Está en `site/index.html`, con los dos idiomas en el mismo archivo: `[[español||English]]`. `npm run site` la genera en
+Está en `site/index.html`, con los dos idiomas en el mismo archivo: `[[español||English]]`. Se abre en inglés; el español queda en `/es/`. `npm run site` la genera en
 `dist-site/` con la lista de ajustes del catálogo y la interfaz real con datos simulados como demostración. El texto de la versión sale
 de `package.json` y el botón de descarga busca solo el instalador más nuevo.
 
