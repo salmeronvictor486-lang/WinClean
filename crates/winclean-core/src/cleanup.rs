@@ -396,7 +396,8 @@ fn remove_folder(path: &Path) -> io::Result<()> {
     let aside = path.with_file_name(format!("winclean-{}-{n}", std::process::id()));
     rename(path, &aside)?;
     let free = for_each_inside(&aside, |path, meta| {
-        (meta.is_dir() || is_free(path)).then_some(())
+        let link = meta.file_type().is_symlink();
+        (meta.is_dir() || link || is_free(path)).then_some(())
     });
     let deleted = match free {
         Some(()) => fs::remove_dir_all(&aside),
