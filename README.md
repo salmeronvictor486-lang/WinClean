@@ -1,1 +1,159 @@
-# WinClean
+<p align="center"><b>English</b> · <a href="README.es.md">Español</a></p>
+
+<img alt="WinClean: clean Windows your way and see every change before it happens" src="docs/readme/cover-en.webp" width="100%">
+
+<p align="center">
+  <b>Less telemetry, fewer ads, no surprises.</b><br>
+  A control panel for Windows 11 and 10 that explains every change<br>before making it, and remembers how to undo it.
+</p>
+
+<table align="center">
+  <tr>
+    <td align="center" width="25%"><h3>3 levels</h3>or pick every<br>setting by hand</td>
+    <td align="center" width="25%"><h3>Review first</h3>now, after, risk and<br>what you lose</td>
+    <td align="center" width="25%"><h3>6 protections</h3>that no level<br>ever touches</td>
+    <td align="center" width="25%"><h3>0 telemetry</h3>no account, no ads,<br>nothing sent</td>
+  </tr>
+</table>
+
+<p align="center">
+  <a href="../../actions/workflows/ci.yml"><img alt="CI" src="../../actions/workflows/ci.yml/badge.svg"></a>
+  <img alt="Windows 10 | 11" src="https://img.shields.io/badge/Windows-10_%7C_11-3d3d44?labelColor=17191a">
+  <img alt="Rust + Tauri 2" src="https://img.shields.io/badge/Rust-Tauri_2-3d3d44?labelColor=17191a">
+  <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-3d3d44?labelColor=17191a"></a>
+  <img alt="Status: in development" src="https://img.shields.io/badge/status-in_development-9fe3d6?labelColor=17191a">
+</p>
+
+> [!IMPORTANT]
+> **WinClean is in development and there is no release yet.** The interface works, but the app does not change anything
+> in Windows yet. This page describes the design; [Status](#status) shows exactly what is ready.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/home-dark-en.webp">
+  <img alt="WinClean home screen: Basic, Medium, Maximum and Manual, with what each one includes" src="docs/readme/home-light-en.webp" width="100%">
+</picture>
+
+<sub>Images show the interface with sample settings. The final list depends on what can be verified in Microsoft's documentation.</sub>
+
+## Pick how far to go
+
+| | What it covers | Risk |
+|---|---|---|
+| **Basic** | Ads, suggestions and optional telemetry | Low only |
+| **Medium** | Basic, plus AI features and preinstalled apps | Up to medium |
+| **Maximum** | Medium, plus startup, optional services and visual effects | Up to high |
+| **Manual** | Only what you switch off yourself | Shown on each setting |
+
+New to this? Start with Basic. You can always come back for more.
+
+## See everything before it happens
+
+<img alt="Review screen: each change shows its current value, the new one, what is lost and its risk. Recall is not ticked because it cannot be undone" src="docs/readme/review-en.webp" width="100%">
+
+Every level ends on this screen. Each line says what you have now, what you will have, what you lose and how risky it is.
+Untick anything you want to keep. **Changes that cannot be undone are never ticked for you.**
+
+## Or decide one by one
+
+<img alt="Manual mode: the Privacy page with one switch per setting" src="docs/readme/manual-en.webp" width="100%">
+
+Flip the switches you want in each category. They only build a list: nothing is applied until you review it.
+
+## How undo works
+
+```mermaid
+flowchart LR
+  A[Pick] --> B[Review] --> C[Save the<br>current value] --> D[Apply]
+  D -. Undo .-> E[Exact previous<br>value restored]
+```
+
+The previous value is saved **before** each change. If it cannot be saved, the change is not made. You can also create a
+Windows restore point first. Two honest exceptions:
+
+- **Uninstalled apps** can be installed again, but their local data may be lost.
+- **Removing Recall** deletes its saved snapshots for good.
+
+## What it will never touch
+
+Microsoft Defender · Windows Firewall · Windows Update · SmartScreen · UAC · WebView2
+
+There is no hidden switch for these. A slightly lighter PC is not worth a less secure one.
+
+## What Windows does not allow
+
+Many tools promise to switch everything off. According to Microsoft's own documentation, that is not possible:
+
+| | The real limit |
+|---|---|
+| **Telemetry** | Home and Pro always send "required" data. Only Enterprise, Education and Server can turn it off. [Source](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-system) |
+| **Copilot** | The old "turn off" policy is deprecated and does not cover the new app. [Source](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-windowsai) |
+| **Recall** | The policy is listed for Pro, Enterprise and Education, not for Home. [Source](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-windowsai) |
+
+If a setting cannot be verified in official documentation, it does not go in.
+
+## Status
+
+- [x] Interface in English and Spanish, light and dark
+- [x] Installer built, installed and started on Windows by CI
+- [ ] Settings engine with undo, and the first 8 to 10 low-risk settings
+- [ ] Levels and manual mode connected to real settings, history and "Undo all"
+- [ ] Before and after: memory in use, processes and startup programs
+- [ ] Security review and first release
+
+CI runs on Windows Server. Testing on real Windows 10 and 11 machines is still pending.
+
+## Questions
+
+<details>
+<summary><b>Will it make my PC faster?</b></summary>
+
+It depends on your PC, so WinClean makes no promises. It will show real figures from before and after, so you can judge.
+</details>
+
+<details>
+<summary><b>Why does it need administrator rights?</b></summary>
+
+Some settings apply to the whole computer, and Windows only lets an administrator change them.
+</details>
+
+<details>
+<summary><b>Does it connect to the internet?</b></summary>
+
+WinClean has no telemetry and no code that connects to the internet. The installer may download WebView2, the Microsoft
+component that draws the window, if your computer does not have it.
+</details>
+
+<details>
+<summary><b>Where will I be able to download it?</b></summary>
+
+Only from this repository's [Releases](../../releases). The installer is not signed yet, so SmartScreen may show a warning.
+</details>
+
+## Build it yourself
+
+You need [Node 22](https://nodejs.org), [Rust](https://rustup.rs) and the C++ Build Tools for Windows.
+
+```bash
+npm ci
+```
+
+```bash
+npm run tauri dev
+```
+
+| Folder | What is inside |
+|---|---|
+| `src/` | Interface, in TypeScript with no framework |
+| `src-tauri/` | The window and the commands the interface may call |
+| `crates/winclean-core/` | The logic, separate so it can be tested without Windows |
+
+The design decisions are in the [project plan](docs/PLAN.md) (in Spanish).
+
+## Contributing
+
+Ideas and bug reports are welcome in [Issues](../../issues). To suggest a setting, include a link to the Microsoft page that
+documents it.
+
+## License
+
+[MIT](LICENSE). WinClean is not affiliated with Microsoft. Windows, Copilot and Recall are names of Microsoft products.
