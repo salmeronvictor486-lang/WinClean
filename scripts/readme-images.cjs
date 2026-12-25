@@ -51,7 +51,7 @@ function coverHtml(c) {
   .win{position:absolute;inset:18px;border:1px solid #ffffff17;border-top-color:#ffffff52;border-radius:18px;background:#101213d9;overflow:hidden}
   .glow{position:absolute;left:-140px;top:-60px;width:760px;height:520px;background:radial-gradient(closest-side,#9fe3d62b,#9fe3d600)}
   .bar{position:absolute;inset:0 0 auto;height:46px;display:flex;align-items:center;gap:11px;padding:0 22px;font-size:15px;font-weight:600}
-  .bar svg:first-child{width:21px}.ctl{margin-left:auto;display:flex;gap:30px}.ctl svg{width:15px}
+  .bar svg:first-child{width:25px}.ctl{margin-left:auto;display:flex;gap:30px}.ctl svg{width:15px}
   .main{position:absolute;left:48px;top:96px;display:flex;gap:34px;align-items:center}
   .main img{width:148px;height:148px;filter:drop-shadow(0 18px 30px #000a)}
   h1{font:700 98px/1 "Segoe UI Variable Display","Segoe UI",Inter,sans-serif;letter-spacing:-.045em}
@@ -67,7 +67,7 @@ function coverHtml(c) {
     <path fill="url(#a)" stroke="#8b9396" d="M-20 400C260 330 380 150 700 100S960 40 1020-20H-20z"/>
     <path fill="url(#b)" stroke="#8b9396" d="M420 440C600 290 880 330 1050 210S1220 90 1300 80V440z"/></svg>
   <div class="win"><div class="glow"></div>
-    <div class="bar"><svg viewBox="0 0 20 20" fill="none" stroke="#9fe3d6" stroke-width="1.8" stroke-linecap="round"><path d="M3 13.5C7 13 8 6.5 17 5"/><path d="M6.5 16c3-1 4.5-4.5 10-5.5"/></svg>WinClean
+    <div class="bar"><svg viewBox="30 128 452 258" fill="#9fe3d6"><path opacity=".5" d="M124 386h94l85-258h-94zM294 386h94l85-258h-94z"/><path d="M39 128h94l85 258h-94zM209 128h94l85 258h-94z"/></svg>WinClean
       <span class="ctl"><svg viewBox="0 0 16 16" stroke="#f1f3f3" fill="none"><path d="M3 8h10"/></svg><svg viewBox="0 0 16 16" stroke="#f1f3f3" fill="none"><rect x="3.5" y="3.5" width="9" height="9" rx="1"/></svg><svg viewBox="0 0 16 16" stroke="#f1f3f3" fill="none"><path d="m3.5 3.5 9 9M12.5 3.5l-9 9"/></svg></span></div>
     <ul>${rows}</ul>
     <div class="main"><img src="data:image/png;base64,${fs.readFileSync(path.join(repo, "src-tauri/icons/icon.png"), "base64")}"><div><h1>WinClean</h1><p>${c.line}</p></div></div>

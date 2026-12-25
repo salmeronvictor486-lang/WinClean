@@ -46,6 +46,10 @@
         "installMode": "perMachine",
         "languages": ["Spanish", "English"],
         "displayLanguageSelector": true,
+        "installerIcon": "icons/icon.ico",
+        "uninstallerIcon": "icons/icon.ico",
+        "headerImage": "icons/installer-top.bmp",
+        "sidebarImage": "icons/installer-side.bmp",
         "installerHooks": "windows/hooks.nsh"
       }
     }

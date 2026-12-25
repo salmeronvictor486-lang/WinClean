@@ -49,3 +49,8 @@ de `package.json` y el botón de descarga busca solo el instalador más nuevo.
 
 Se publica sola al llegar un cambio a `main`. Hace falta activarlo una vez en **Settings → Pages → Source: GitHub Actions**.
 La letra es Mona Sans, con licencia SIL OFL (`site/font/LICENSE.txt`).
+
+## El logo
+
+El original es `src-tauri/icons/icon.svg`. Si cambia, `npm run icons` rehace los iconos de la app, del instalador y de la web, y
+`npm run readme-images` las capturas. La marca pequeña de la barra de título está dibujada en `src/main.ts` y `site/index.html`.

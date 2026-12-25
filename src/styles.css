@@ -71,7 +71,8 @@ ul { list-style: none; }
 
 /* Title bar */
 .titlebar { grid-column: 1 / -1; display: flex; align-items: center; padding-left: 18px; }
-.mark { width: 20px; height: 20px; fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-linecap: round; pointer-events: none; }
+.mark { width: 24px; height: 14px; fill: var(--accent); pointer-events: none; }
+.mark .fold { opacity: .5; }
 .brand { margin-left: 10px; font-weight: 600; pointer-events: none; }
 .sample { margin-left: 14px; color: var(--muted); font-size: 12px; pointer-events: none; }
 .lang { display: flex; gap: 2px; margin: 0 10px 0 8px; }

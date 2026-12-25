@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- The logo: a W folded from one ribbon. "npm run icons" makes every other size from this file. -->
+  <defs>
+    <linearGradient id="tile" x1=".2" y1="0" x2=".7" y2="1"><stop stop-color="#2b3133"/><stop offset="1" stop-color="#0a0c0d"/></linearGradient>
+    <linearGradient id="rim" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".42"/><stop offset=".35" stop-color="#fff" stop-opacity=".06"/><stop offset="1" stop-color="#fff" stop-opacity=".1"/></linearGradient>
+    <linearGradient id="one" x2="0" y2="1"><stop stop-color="#f4fffc"/><stop offset="1" stop-color="#6fc9b8"/></linearGradient>
+    <linearGradient id="two" x2="0" y2="1"><stop stop-color="#0d4a41"/><stop offset="1" stop-color="#3fa593"/></linearGradient>
+    <linearGradient id="three" x2="0" y2="1"><stop stop-color="#d8fff6"/><stop offset="1" stop-color="#5cb9a7"/></linearGradient>
+    <linearGradient id="four" x2="0" y2="1"><stop stop-color="#8ff0dc"/><stop offset="1" stop-color="#1c7567"/></linearGradient>
+    <filter id="shade" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="14" stdDeviation="16" flood-opacity=".6"/></filter>
+  </defs>
+  <rect width="512" height="512" rx="118" fill="url(#tile)"/>
+  <rect id="edge" x="2" y="2" width="508" height="508" rx="116" fill="none" stroke="url(#rim)" stroke-width="4"/>
+  <g id="w">
+    <g filter="url(#shade)"><path fill="url(#two)" d="M124 386h94l85-258h-94z"/><path fill="url(#four)" d="M294 386h94l85-258h-94z"/></g>
+    <g filter="url(#shade)"><path fill="url(#one)" d="M39 128h94l85 258h-94z"/><path fill="url(#three)" d="M209 128h94l85 258h-94z"/></g>
+  </g>
+</svg>

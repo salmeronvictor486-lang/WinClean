@@ -916,7 +916,7 @@ function render(): void {
   root.innerHTML = `
     ${backdrop}
     <header class="titlebar" data-tauri-drag-region>
-      <svg class="mark" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 13.5C7 13 8 6.5 17 5"/><path d="M6.5 16c3-1 4.5-4.5 10-5.5"/></svg>
+      <svg class="mark" viewBox="30 128 452 258" aria-hidden="true"><path class="fold" d="M124 386h94l85-258h-94zM294 386h94l85-258h-94z"/><path d="M39 128h94l85 258h-94zM209 128h94l85 258h-94z"/></svg>
       <span class="brand">WinClean</span>
       ${isPreview ? `<span class="sample">${t.sample}</span>` : ""}
       <button class="find" data-key="find" data-go="search"${view === "search" ? ' aria-current="page"' : ""}${busy ? " disabled" : ""}>${icon("search")}${t.search.open}<kbd>Ctrl+F</kbd></button>
