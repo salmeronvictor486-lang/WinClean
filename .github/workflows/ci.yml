@@ -106,6 +106,12 @@ jobs:
           if ($app.HasExited) { throw "WinClean closed on start with code $($app.ExitCode)" }
           "Window title: '$($app.MainWindowTitle)'"
           if ($app.MainWindowTitle -ne "WinClean") { throw "Main window not found" }
+          # A second copy must only bring the first one to the front.
+          $second = Start-Process "$env:ProgramFiles\WinClean\winclean.exe" -PassThru
+          if (-not $second.WaitForExit(10000)) { throw "Two copies are open at once" }
+          $app.Refresh()
+          if ($app.HasExited) { throw "The first copy closed" }
+          "Second copy closed with code $($second.ExitCode)"
           # Server has no System Restore: the helper must say so (2), not crash.
           $helper = Start-Process "$env:ProgramFiles\WinClean\winclean.exe" -ArgumentList "--create-restore-point" -Wait -PassThru
           "Restore point helper: $($helper.ExitCode)"

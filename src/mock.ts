@@ -1,6 +1,6 @@
 // SIMULATED PC, only bundled when VITE_MOCK=1 (screenshots / browser preview).
 // The settings are the real catalog (`npm run generate`), but nothing is
-// changed anywhere. URL options: ?admin=0 ?edition=home ?fail=<id> ?restore=disabled ?store=1 ?hz=ok ?update=<version>|failed
+// changed anywhere. URL options: ?admin=0 ?edition=home ?fail=<id> ?restore=disabled ?store=1 ?hz=ok ?update=<version>|failed ?reverted=<id>
 import { version } from "../package.json";
 import cleanup from "./mock-cleanup.json";
 import catalog from "./mock-settings.json";
@@ -13,6 +13,7 @@ import type {
   Overview,
   RestorePoint,
   Setting,
+  StartupProgram,
   UpdateCheck,
   UpdateProblem,
   Usage,
@@ -26,6 +27,14 @@ const settings = (catalog as (Setting & { anyEdition: boolean })[]).map((s) => (
 }));
 
 const usage: Usage = { memoryUsedMb: 6144, memoryTotalMb: 16384, processes: 187, startupPrograms: 6 };
+const gb = 1024 ** 3;
+const disk = { freeBytes: 84 * gb, totalBytes: 476 * gb };
+const startup: StartupProgram[] = [
+  { name: "Backup", command: String.raw`"C:\Program Files\Backup\backup.exe" --hidden`, everyone: true },
+  { name: "Chat", command: String.raw`"C:\Users\You\AppData\Local\Chat\chat.exe" --start-minimized`, everyone: false },
+  { name: "Game launcher", command: String.raw`"C:\Program Files\Games\launcher.exe" -silent`, everyone: false },
+  { name: "Music", command: "Music.lnk", everyone: false },
+];
 const display = { hz: params.get("hz") === "ok" ? 144 : 60, maxHz: 144 };
 /** Megabytes and files in each place. */
 const junk: Record<string, [number, number]> = {
@@ -35,6 +44,8 @@ const junk: Record<string, [number, number]> = {
   "clean-system-dumps": [0, 0],
   "clean-recycle-bin": [734, 58],
 };
+// As if something had changed it back after WinClean switched it off.
+for (const s of settings) if (params.getAll("reverted").includes(s.id)) s.canUndo = true;
 let history: HistoryEntry[] = [];
 let before: Overview["before"] = null;
 
@@ -52,7 +63,7 @@ export function mockAppInfo(): AppInfo {
 }
 
 export function mockOverview(): Overview {
-  return { settings: settings.map((s) => ({ ...s })), history: [...history], before, now: usage, cleanup, display };
+  return { settings: settings.map((s) => ({ ...s })), history: [...history], before, now: usage, cleanup, display, disk: { ...disk }, startup };
 }
 
 async function change(ids: string[], blocked: boolean): Promise<Outcome[]> {
@@ -99,6 +110,7 @@ export async function mockClean(ids: string[]): Promise<Cleaned[]> {
     if (id === params.get("fail")) return { id, bytes: 0, files: 0, kept: 0, problem: "clean-failed" };
     const [mb, files] = junk[id] ?? [0, 0];
     junk[id] = [0, 0];
+    disk.freeBytes += mb * 1024 * 1024;
     return { id, bytes: mb * 1024 * 1024, files, kept: id === "clean-user-temp" ? 3 : 0, problem: null };
   });
   history = [

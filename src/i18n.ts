@@ -84,6 +84,34 @@ export interface Strings {
   minimize: string;
   maximize: string;
   close: string;
+  search: {
+    open: string;
+    label: string;
+    hint: string;
+    none: string;
+    found: (n: number) => string;
+  };
+  theme: { label: string; system: string; light: string; dark: string };
+  progress: (done: number, all: number) => string;
+  reverted: { title: (n: number) => string; body: string; look: string; tag: string };
+  updated: (version: string) => string;
+  updatedBody: string;
+  startup: { title: string; body: string; empty: string; everyone: string; you: string; open: string };
+  list: {
+    open: string;
+    title: string;
+    lead: string;
+    yours: string;
+    yoursEmpty: string;
+    paste: string;
+    pasteBody: string;
+    pasteLabel: string;
+    review: (n: number) => string;
+  };
+  report: { title: string; body: string };
+  copy: string;
+  copied: string;
+  copyFailed: string;
   clean: {
     title: string;
     lead: string;
@@ -105,6 +133,7 @@ export interface Strings {
     crashed: string;
     more: string;
     openStorage: string;
+    disk: (free: string, total: string) => string;
   };
   update: {
     title: string;
@@ -182,7 +211,7 @@ export const strings: Record<Lang, Strings> = {
     areas: [
       { from: "basic", text: "Publicidad y sugerencias" },
       { from: "basic", text: "Telemetría opcional" },
-      { from: "medium", text: "Copilot e IA en Paint y Bloc de notas" },
+      { from: "medium", text: "Copilot e IA en Edge, Paint y Bloc de notas" },
       { from: "medium", text: "Widgets y apps preinstaladas" },
       { from: "medium", text: "Edge y mapas en segundo plano" },
       { from: "max", text: "Recall y voz en línea" },
@@ -241,7 +270,7 @@ export const strings: Record<Lang, Strings> = {
     processes: "Procesos abiertos",
     startupPrograms: "Programas de arranque",
     usageNote:
-      "Estas cifras suben y bajan solas según lo que tengas abierto. Para comparar bien, reinicia y abre los mismos programas. El arranque cuenta también los que hayas apagado en el Administrador de tareas.",
+      "Estas cifras suben y bajan solas según lo que tengas abierto. Para comparar bien, reinicia y abre los mismos programas. El arranque cuenta las entradas del registro, también las que hayas apagado en el Administrador de tareas. La lista completa está en «Arranque y servicios».",
     unavailable: {
       "wrong-windows": "No existe en tu versión de Windows",
       "no-user": "No se ha podido identificar con seguridad tu usuario",
@@ -315,6 +344,49 @@ export const strings: Record<Lang, Strings> = {
     minimize: "Minimizar",
     maximize: "Maximizar",
     close: "Cerrar",
+    search: {
+      open: "Buscar",
+      label: "Buscar ajustes",
+      hint: "Prueba con «Edge», «anuncios» o «Xbox».",
+      none: "Ningún ajuste coincide.",
+      found: (n) => (n === 1 ? "1 ajuste" : `${n} ajustes`),
+    },
+    theme: { label: "Tema", system: "como Windows", light: "claro", dark: "oscuro" },
+    progress: (done, all) => `${done} de ${all} ya están así en este PC`,
+    reverted: {
+      title: (n) => (n === 1 ? "1 cambio ya no está como lo dejaste" : `${n} cambios ya no están como los dejaste`),
+      body: "Puede haberlo hecho una actualización de Windows, otro programa o tú. Si quieres, vuelve a aplicarlos.",
+      look: "Revisar",
+      tag: "Ya no está como lo dejaste",
+    },
+    updated: (version) => `WinClean se ha actualizado a la versión ${version}`,
+    updatedBody: "Tus cambios y lo necesario para deshacerlos siguen aquí.",
+    startup: {
+      title: "Lo que arranca con Windows",
+      body: "WinClean solo te lo enseña. Para apagar algo, usa la página de Windows: ahí también salen las apps de la Store.",
+      empty: "No hay ningún programa en las listas de arranque.",
+      everyone: "Para todos los usuarios",
+      you: "Solo para ti",
+      open: "Abrir en Windows",
+    },
+    list: {
+      open: "Guardar o pegar una lista",
+      title: "Tu lista de cambios",
+      lead: "Guárdala para repetirla en otro PC o después de reinstalar Windows.",
+      yours: "Lo que tienes cambiado",
+      yoursEmpty: "Cuando apliques cambios, aquí tendrás la lista para copiarla.",
+      paste: "Usar una lista",
+      pasteBody: "WinClean solo reconoce sus propios ajustes e ignora lo demás. Verás cada cambio antes de aplicarlo.",
+      pasteLabel: "Pega aquí la lista",
+      review: (n) => (n === 0 ? "Ningún cambio pendiente" : n === 1 ? "Revisar 1 cambio" : `Revisar ${n} cambios`),
+    },
+    report: {
+      title: "¿Algo no funciona?",
+      body: "Copia este informe y pégalo al avisar del fallo en la página de WinClean en GitHub. No lleva tu nombre ni tus archivos, y WinClean no lo envía a ningún sitio.",
+    },
+    copy: "Copiar",
+    copied: "Copiado",
+    copyFailed: "No se ha podido copiar. Está seleccionado: pulsa Ctrl+C.",
     clean: {
       title: "Libera espacio",
       lead: "Solo se borra lo que lleva más de 7 días sin cambios y no está en uso. La papelera se vacía entera.",
@@ -336,9 +408,10 @@ export const strings: Record<Lang, Strings> = {
       crashed: "Algo ha fallado a medias. Vuelve a entrar en Limpieza para ver lo que queda.",
       more: "¿Necesitas más? WinClean no toca los restos de Windows Update ni las versiones anteriores de Windows. Bórralos desde Configuración.",
       openStorage: "Abrir Almacenamiento",
+      disk: (free, total) => `${free} libres de ${total} en el disco de Windows`,
     },
     update: {
-      title: "Actualizaciones",
+      title: "Actualizaciones y ayuda",
       open: "Ver actualizaciones",
       available: (version) => `WinClean ${version} ya está disponible`,
       current: (version) => `Tienes la versión ${version}.`,
@@ -417,7 +490,7 @@ export const strings: Record<Lang, Strings> = {
     areas: [
       { from: "basic", text: "Ads and suggestions" },
       { from: "basic", text: "Optional telemetry" },
-      { from: "medium", text: "Copilot, and AI in Paint and Notepad" },
+      { from: "medium", text: "Copilot, and AI in Edge, Paint and Notepad" },
       { from: "medium", text: "Widgets and preinstalled apps" },
       { from: "medium", text: "Edge and maps in the background" },
       { from: "max", text: "Recall and online speech" },
@@ -476,7 +549,7 @@ export const strings: Record<Lang, Strings> = {
     processes: "Running processes",
     startupPrograms: "Startup programs",
     usageNote:
-      "These figures go up and down on their own depending on what is open. For a fair comparison, restart and open the same programs. Startup also counts the ones you have switched off in Task Manager.",
+      "These figures go up and down on their own depending on what is open. For a fair comparison, restart and open the same programs. Startup counts the registry entries, including the ones you have switched off in Task Manager. The full list is in “Startup and services”.",
     unavailable: {
       "wrong-windows": "Your version of Windows does not have it",
       "no-user": "Your user could not be identified safely",
@@ -550,6 +623,49 @@ export const strings: Record<Lang, Strings> = {
     minimize: "Minimize",
     maximize: "Maximize",
     close: "Close",
+    search: {
+      open: "Search",
+      label: "Search settings",
+      hint: "Try “Edge”, “ads” or “Xbox”.",
+      none: "No setting matches.",
+      found: (n) => (n === 1 ? "1 setting" : `${n} settings`),
+    },
+    theme: { label: "Theme", system: "same as Windows", light: "light", dark: "dark" },
+    progress: (done, all) => `${done} of ${all} already like this on this PC`,
+    reverted: {
+      title: (n) => (n === 1 ? "1 change is no longer as you left it" : `${n} changes are no longer as you left them`),
+      body: "A Windows update, another program or you may have done it. You can apply them again if you want.",
+      look: "Review",
+      tag: "No longer as you left it",
+    },
+    updated: (version) => `WinClean was updated to version ${version}`,
+    updatedBody: "Your changes and what is needed to undo them are still here.",
+    startup: {
+      title: "What starts with Windows",
+      body: "WinClean only shows it to you. To switch something off, use the Windows page: it also lists Store apps.",
+      empty: "There are no programs in the startup lists.",
+      everyone: "For every user",
+      you: "Only for you",
+      open: "Open in Windows",
+    },
+    list: {
+      open: "Save or paste a list",
+      title: "Your list of changes",
+      lead: "Keep it to repeat it on another PC or after reinstalling Windows.",
+      yours: "What you have changed",
+      yoursEmpty: "Once you apply changes, the list to copy will be here.",
+      paste: "Use a list",
+      pasteBody: "WinClean only recognises its own settings and ignores the rest. You will see every change before it is applied.",
+      pasteLabel: "Paste the list here",
+      review: (n) => (n === 0 ? "No changes left" : n === 1 ? "Review 1 change" : `Review ${n} changes`),
+    },
+    report: {
+      title: "Something not working?",
+      body: "Copy this report and paste it when you report the problem on the WinClean page on GitHub. It does not have your name or your files, and WinClean does not send it anywhere.",
+    },
+    copy: "Copy",
+    copied: "Copied",
+    copyFailed: "Could not copy it. It is selected: press Ctrl+C.",
     clean: {
       title: "Free up space",
       lead: "Only what has not changed for more than 7 days and is not in use is deleted. The Recycle Bin is emptied completely.",
@@ -571,9 +687,10 @@ export const strings: Record<Lang, Strings> = {
       crashed: "Something failed halfway. Open Cleanup again to see what is left.",
       more: "Need more? WinClean does not touch Windows Update leftovers or previous versions of Windows. Delete them from Settings.",
       openStorage: "Open Storage",
+      disk: (free, total) => `${free} free of ${total} on the Windows drive`,
     },
     update: {
-      title: "Updates",
+      title: "Updates and help",
       open: "See updates",
       available: (version) => `WinClean ${version} is available`,
       current: (version) => `You have version ${version}.`,

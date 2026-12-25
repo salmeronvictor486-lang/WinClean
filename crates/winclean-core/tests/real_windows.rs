@@ -151,6 +151,44 @@ fn every_setting_applies_and_undo_leaves_the_registry_identical() {
     assert!(overview().before.is_none());
 }
 
+#[test]
+#[ignore = "adds and removes startup programs"]
+fn startup_programs_and_disk_space_are_read() {
+    let run = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run";
+    let reg = |args: &[&str]| {
+        let done = Command::new("reg").args(args).status().unwrap();
+        assert!(done.success(), "{args:?}");
+    };
+    let folder = std::path::PathBuf::from(std::env::var("APPDATA").unwrap())
+        .join(r"Microsoft\Windows\Start Menu\Programs\Startup");
+    std::fs::create_dir_all(&folder).unwrap();
+    let shortcut = folder.join("winclean-ci-folder.lnk");
+    std::fs::write(&shortcut, "").unwrap();
+    reg(&[
+        "add",
+        run,
+        "/v",
+        "winclean-ci-run",
+        "/d",
+        "example.exe",
+        "/f",
+    ]);
+    let found = overview();
+    reg(&["delete", run, "/v", "winclean-ci-run", "/f"]);
+    std::fs::remove_file(&shortcut).unwrap();
+
+    println!("{:#?} {:?}", found.startup, found.disk);
+    for (name, command) in [
+        ("winclean-ci-run", "example.exe"),
+        ("winclean-ci-folder", "winclean-ci-folder.lnk"),
+    ] {
+        let program = found.startup.iter().find(|p| p.name == name).expect(name);
+        assert!(program.command == command && !program.everyone);
+    }
+    let disk = found.disk.expect("the Windows drive");
+    assert!(disk.free_bytes > 0 && disk.free_bytes < disk.total_bytes);
+}
+
 /// Creates a file as if it had been there for a month.
 fn old_file(path: &std::path::Path) {
     use std::os::windows::fs::FileTimesExt;
