@@ -5,7 +5,7 @@
   "windows": ["main"],
   "permissions": [
     "allow-app-info",
-    "allow-settings",
+    "allow-overview",
     "allow-apply-settings",
     "allow-undo-settings",
     "allow-create-restore-point",

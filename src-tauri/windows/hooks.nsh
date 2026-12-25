@@ -12,6 +12,9 @@
       ${EndIf}
       MessageBox MB_YESNO|MB_ICONEXCLAMATION|MB_DEFBUTTON2 $1 /SD IDYES IDYES +2
       Quit
+    ${Else}
+      ; Nothing left to undo: take the history away too.
+      DeleteRegKey HKLM "SOFTWARE\WinClean"
     ${EndIf}
   ${EndIf}
 !macroend

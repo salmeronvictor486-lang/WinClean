@@ -5,12 +5,13 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  workflow_call: # release.yml runs exactly these checks before publishing
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -54,6 +55,20 @@ jobs:
 
       - name: Tests
         run: cargo test --workspace --locked
+
+      # A tiny Store-style app of our own, to prove that uninstalling works.
+      - name: Install a test app
+        shell: powershell
+        run: |
+          reg add HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock /v AllowDevelopmentWithoutDevLicense /t REG_DWORD /d 1 /f
+          $folder = "$env:RUNNER_TEMP\test-app"
+          Copy-Item crates\winclean-core\tests\test-app $folder -Recurse
+          Copy-Item src-tauri\icons\128x128.png $folder\logo.png
+          Copy-Item $env:SystemRoot\System32\whoami.exe $folder\app.exe
+          Add-AppxPackage -Register $folder\AppxManifest.xml
+          $family = (Get-AppxPackage WinClean.TestApp).PackageFamilyName
+          if (-not $family) { throw "The test app was not installed" }
+          "WINCLEAN_TEST_APP=$family" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
 
       # This machine is thrown away afterwards, so it is safe to really change it.
       - name: Apply and undo every setting on the real registry

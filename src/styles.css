@@ -195,7 +195,7 @@ input[type="checkbox"] { width: 18px; height: 18px; margin: 2px 0 0; accent-colo
 .low { color: var(--low); }
 .medium { color: var(--medium); }
 .undo-reinstall { color: var(--muted); }
-.high, .undo-none { color: var(--high); }
+.high, .undo-data-loss { color: var(--high); }
 .change.manual { grid-template-columns: minmax(0, 1fr) auto 44px; }
 .change.manual .change-state { grid-area: 1 / 2; }
 .change.manual .tags { grid-area: 2 / 2; }
@@ -243,10 +243,16 @@ input.switch:checked::after { background: var(--on-accent); transform: translate
 .outcome.good .icon { color: var(--accent); }
 .outcome.bad .icon { color: var(--high); }
 .outcome code { display: block; margin-top: 3px; font: 12px/1.5 Consolas, monospace; user-select: text; }
-.areas em { font-style: normal; font-size: 12px; opacity: 0.8; }
 
-/* Categories without settings yet */
-.empty { margin-top: 28px; padding: 28px 0; border-top: 1px solid var(--line); }
-.empty .icon { width: 34px; height: 34px; color: var(--accent); stroke-width: 1; }
-.empty h2 { margin-top: 14px; font-size: 18px; font-weight: 600; }
-.empty p { margin-top: 4px; max-width: 56ch; color: var(--muted); font-size: 15px; }
+.outcome.wait .icon { color: var(--medium); }
+.log .outcome { padding: 9px 0; }
+.log .change-name { font-size: 14px; font-weight: 400; }
+
+/* Before and after */
+.usage { width: 100%; margin-top: 24px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.usage th, .usage td { padding: 12px 0; border-top: 1px solid var(--line); text-align: right; font-weight: 400; }
+.usage thead th, .usage thead td { padding: 0 0 8px; border: 0; color: var(--muted); font-size: 13px; }
+.usage th[scope="row"] { text-align: left; font-size: 15px; font-weight: 600; }
+.usage td:nth-child(n + 2) { width: 26%; font-size: 17px; }
+.section { margin-top: 34px; font-size: 18px; font-weight: 600; }
+.section + .changes { margin-top: 10px; }

@@ -5,7 +5,7 @@
 //! Every command must also be listed in `build.rs` and allowed in
 //! `capabilities/default.json`; Tauri refuses the rest.
 
-use winclean_core::{AppInfo, Outcome, RestorePoint, SettingView};
+use winclean_core::{AppInfo, Outcome, Overview, RestorePoint};
 
 /// Basic info for the UI header (version, Windows build, admin or not).
 #[tauri::command]
@@ -13,10 +13,11 @@ fn app_info() -> AppInfo {
     winclean_core::app_info()
 }
 
-/// The catalog with the current state of each setting. Read-only.
+/// The catalog with the current state of each setting, the history and the
+/// measurements. Read-only.
 #[tauri::command(async)]
-fn settings() -> Vec<SettingView> {
-    winclean_core::settings()
+fn overview() -> Overview {
+    winclean_core::overview()
 }
 
 /// WRITES: applies the given settings, saving their previous values first.
@@ -41,7 +42,7 @@ pub fn run() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
             app_info,
-            settings,
+            overview,
             apply_settings,
             undo_settings,
             create_restore_point

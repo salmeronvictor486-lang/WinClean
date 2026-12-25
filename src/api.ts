@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import type { AppInfo, Outcome, RestorePoint, Setting } from "./types";
+import type { AppInfo, Outcome, Overview, RestorePoint } from "./types";
 
 // VITE_MOCK=1 is set only for browser previews and screenshots. It is replaced
 // at build time, so normal builds contain no simulated data at all.
@@ -13,11 +13,11 @@ export async function getAppInfo(): Promise<AppInfo> {
   return invoke<AppInfo>("app_info");
 }
 
-export async function getSettings(): Promise<Setting[]> {
+export async function getOverview(): Promise<Overview> {
   if (import.meta.env.VITE_MOCK === "1") {
-    return (await import("./mock")).mockSettings();
+    return (await import("./mock")).mockOverview();
   }
-  return invoke<Setting[]>("settings");
+  return invoke<Overview>("overview");
 }
 
 export async function applySettings(ids: string[]): Promise<Outcome[]> {

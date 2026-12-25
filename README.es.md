@@ -21,12 +21,12 @@
   <img alt="Windows 10 | 11" src="https://img.shields.io/badge/Windows-10_%7C_11-3d3d44?labelColor=17191a">
   <img alt="Rust + Tauri 2" src="https://img.shields.io/badge/Rust-Tauri_2-3d3d44?labelColor=17191a">
   <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/licencia-MIT-3d3d44?labelColor=17191a"></a>
-  <img alt="Estado: en desarrollo" src="https://img.shields.io/badge/estado-en_desarrollo-9fe3d6?labelColor=17191a">
+  <img alt="Estado: primera versión de prueba" src="https://img.shields.io/badge/estado-primera_versión_de_prueba-9fe3d6?labelColor=17191a">
 </p>
 
 > [!IMPORTANT]
-> **WinClean está en desarrollo y todavía no hay versión para descargar.** Ya aplica y deshace
-> [10 ajustes](docs/SETTINGS.md), pero falta probarlo en equipos reales. En [Estado](#estado) ves exactamente qué está listo.
+> **WinClean es nuevo.** Aplica y deshace [25 ajustes](docs/SETTINGS.md), todos documentados por Microsoft, pero de momento solo
+> han pasado pruebas automáticas en Windows Server. Pruébalo en una máquina virtual o crea antes un punto de restauración.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/readme/home-dark-es.webp">
@@ -47,7 +47,7 @@
 Para quitarlo: **Configuración → Aplicaciones → Aplicaciones instaladas → WinClean → Desinstalar**.
 
 > [!NOTE]
-> La primera versión todavía no ha salido, así que Releases está vacío.
+> Si Releases está vacío, la primera versión todavía se está probando.
 
 <details>
 <summary><b>Con comandos, paso a paso</b></summary>
@@ -88,8 +88,8 @@ de este proyecto te pedirá pegar un comando que descargue algo y lo ejecute de 
 | | Qué incluye | Riesgo |
 |---|---|---|
 | **Básico** | Publicidad, sugerencias y telemetría opcional | Solo bajo |
-| **Intermedio** | Básico, más widgets e IA en Paint. Llegarán Copilot y apps preinstaladas | Hasta medio |
-| **Máximo** | De momento, lo mismo que Intermedio. Llegarán arranque, servicios y efectos visuales | Hasta alto |
+| **Intermedio** | Básico, más Copilot, IA en Paint y Bloc de notas, widgets, apps preinstaladas y Edge al encender el PC | Hasta medio |
+| **Máximo** | Intermedio, más Recall, voz en línea, apps en segundo plano y animaciones de las ventanas | Hasta alto |
 | **Manual** | Solo lo que apagues tú | Se ve en cada ajuste |
 
 ¿Es tu primera vez? Empieza por Básico. Siempre puedes volver a por más. La lista completa, con la clave exacta y su fuente,
@@ -100,7 +100,7 @@ está en [Ajustes](docs/SETTINGS.md).
 <img alt="Pantalla de revisión: cada cambio muestra el valor actual, el nuevo, qué se pierde y su riesgo" src="docs/readme/review-es.webp" width="100%">
 
 Todos los niveles terminan en esta pantalla. Cada línea dice qué tienes ahora, qué tendrás, qué pierdes y qué riesgo hay.
-Desmarca lo que quieras conservar. **Lo que no se puede deshacer nunca sale marcado.**
+Desmarca lo que quieras conservar. **Las apps y lo que borra datos nunca salen marcados.**
 
 ## O decide uno a uno
 
@@ -120,7 +120,16 @@ El valor anterior se guarda **antes** de cada cambio. Si no se puede guardar, el
 primero un punto de restauración de Windows.
 
 - **Para deshacer:** abre **Cambios activos** y pulsa **Deshacer** en un ajuste, o **Deshacer todo**.
+- **Las apps** se vuelven a instalar, desde el propio Windows o desde la Microsoft Store. Los datos que guardaban en el PC pueden perderse.
+- **Recall:** Windows borra las capturas que ya tengas, y esas no se pueden recuperar.
 - **Antes de desinstalar WinClean**, deshaz lo que no quieras conservar: desinstalar no deshace nada. El desinstalador te avisa.
+
+## Cifras reales, sin promesas
+
+<img alt="Antes y después: memoria en uso, procesos abiertos y programas de arranque, con el historial debajo" src="docs/readme/history-es.webp" width="100%">
+
+WinClean mide tu PC justo antes del primer cambio y te enseña al lado las cifras de hoy. Debajo está el historial de todo lo que
+has aplicado y deshecho. El ejemplo es de un equipo simulado.
 
 ## Lo que nunca va a tocar
 
@@ -135,8 +144,9 @@ Muchas herramientas prometen apagarlo todo. Según la propia documentación de M
 | | El límite real |
 |---|---|
 | **Telemetría** | Home y Pro siempre envían los datos «obligatorios». Solo Enterprise, Education y Server pueden apagarla. [Fuente](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-system) |
-| **Copilot** | La antigua política para desactivarlo está obsoleta y no cubre la app nueva. [Fuente](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-windowsai) |
-| **Windows Home** | Microsoft documenta estos ajustes para Pro, Enterprise y Education. En Home puede que no tengan efecto, así que WinClean los avisa y no los marca. [Fuente](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-privacy) |
+| **Copilot** | La antigua política para desactivarlo está obsoleta y no cubre la app nueva, así que WinClean desinstala la app. El Copilot de Edge y Office sigue ahí. [Fuente](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-windowsai) |
+| **Windows Home** | Microsoft documenta la mayoría de estos ajustes solo para Pro, Enterprise y Education. En Home puede que no tengan efecto, así que WinClean lo avisa y no los marca. Los de Edge y las apps no tienen ese límite. [Fuente](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-privacy) |
+| **Servicios** | No hemos encontrado ninguna página de Microsoft que recomiende apagar servicios en un PC doméstico, así que WinClean no los toca. |
 | **Recall** | La política figura para Pro, Enterprise y Education, no para Home. [Fuente](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-windowsai) |
 
 Si un ajuste no se puede verificar en documentación oficial, no entra.
@@ -145,21 +155,22 @@ Si un ajuste no se puede verificar en documentación oficial, no entra.
 
 - [x] Interfaz en español e inglés, clara y oscura
 - [x] Instalador creado, instalado y arrancado en Windows por la CI
-- [x] Motor con copia previa y deshacer, y los primeros 10 ajustes de riesgo bajo
+- [x] Motor con copia previa y deshacer, que comprueba cada valor después de escribirlo
 - [x] Niveles y modo manual conectados a ajustes reales, y «Deshacer todo»
-- [ ] Copilot, Recall, apps preinstaladas, arranque y servicios, e historial
-- [ ] Antes y después: memoria en uso, procesos y programas de arranque
-- [ ] Revisión de seguridad y primera versión
+- [x] Copilot, Recall, apps preinstaladas, arranque, segundo plano y animaciones: 25 ajustes
+- [x] Historial, y antes y después
+- [ ] Cada ajuste confirmado en Windows 10, 11 Home y 11 Pro reales
+- [ ] Instalador firmado, y `winget`
 
-La CI usa Windows Server. En cada cambio aplica y deshace todos los ajustes en un registro real y comprueba que queda idéntico. Falta
-probarlo en equipos reales con Windows 10 y 11.
+La CI usa Windows Server. En cada cambio aplica y deshace los ajustes del registro en una máquina real y comprueba que todo queda
+idéntico, y desinstala una app de prueba. Lo que viene después está en la [hoja de ruta](docs/ROADMAP.md).
 
 ## Preguntas
 
 <details>
 <summary><b>¿Hará que mi PC vaya más rápido?</b></summary>
 
-Depende de tu PC, así que WinClean no promete nada. Mostrará cifras reales de antes y después para que lo juzgues tú.
+Depende de tu PC, así que WinClean no promete nada. Muestra cifras reales de antes y después para que lo juzgues tú.
 </details>
 
 <details>
@@ -197,8 +208,10 @@ Las decisiones de diseño están en el [plan del proyecto](docs/PLAN.md).
 
 ## Contribuir
 
-Ideas y errores, en [Issues](../../issues). Para proponer un ajuste, incluye el enlace a la página de Microsoft que lo
-documenta.
+No hace falta saber Rust. Lo más útil ahora es **probarlo y [contar qué funciona y qué no](../../issues/new/choose)** en tu versión
+de Windows. Para proponer un ajuste, incluye la página de Microsoft que lo documenta.
+
+[Cómo contribuir](CONTRIBUTING.md) · [Hoja de ruta](docs/ROADMAP.md) · [Avisar de un fallo de seguridad](SECURITY.md)
 
 ## Licencia
 

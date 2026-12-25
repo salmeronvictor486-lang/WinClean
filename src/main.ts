@@ -3,7 +3,7 @@ import {
   applySettings,
   createRestorePoint,
   getAppInfo,
-  getSettings,
+  getOverview,
   isPreview,
   undoSettings,
   windowAction,
@@ -11,7 +11,17 @@ import {
 } from "./api";
 import { detectLang, strings, type Lang } from "./i18n";
 import { backdrop, icon } from "./icons";
-import type { AppInfo, CategoryId, LevelId, Mode, Outcome, Setting, Undo } from "./types";
+import type {
+  AppInfo,
+  CategoryId,
+  LevelId,
+  Mode,
+  Outcome,
+  Overview,
+  Setting,
+  Undo,
+  Usage,
+} from "./types";
 
 const CATEGORIES: CategoryId[] = [
   "privacy",
@@ -23,7 +33,15 @@ const CATEGORIES: CategoryId[] = [
 const LEVELS: LevelId[] = ["basic", "medium", "max"];
 const MODES: Mode[] = [...LEVELS, "manual"];
 
-type View = "home" | "review" | "active" | "busy" | "restore-problem" | "result" | CategoryId;
+type View =
+  | "home"
+  | "review"
+  | "active"
+  | "history"
+  | "busy"
+  | "restore-problem"
+  | "result"
+  | CategoryId;
 
 const state = {
   lang: detectLang() as Lang,
@@ -37,6 +55,9 @@ const state = {
   failed: false,
   loading: true,
   settings: [] as Setting[],
+  history: [] as Overview["history"],
+  before: null as Overview["before"],
+  now: null as Usage | null,
   busy: "apply" as "restore" | "apply" | "undo",
   restoreProblem: "failed" as "disabled" | "failed",
   result: { kind: "apply" as "apply" | "undo", outcomes: [] as Outcome[], crashed: false },
@@ -45,6 +66,10 @@ const state = {
 };
 
 const root = document.getElementById("app") as HTMLElement;
+
+async function refresh(): Promise<void> {
+  Object.assign(state, await getOverview());
+}
 
 /** What can still be changed on this PC. */
 function pending(): Setting[] {
@@ -110,8 +135,8 @@ function homeView(): string {
 
   const areas = t.areas
     .map((a) => {
-      const inside = !a.soon && MODES.indexOf(a.from) <= MODES.indexOf(mode);
-      return `<li class="${inside ? "in" : "out"}">${inside ? icon("check") : "<b></b>"}<span>${a.text}${a.soon ? ` <em>${t.soon}</em>` : ""}</span>
+      const inside = MODES.indexOf(a.from) <= MODES.indexOf(mode);
+      return `<li class="${inside ? "in" : "out"}">${inside ? icon("check") : "<b></b>"}<span>${a.text}</span>
         <span class="sr">${inside ? t.included : t.notIncluded}</span></li>`;
     })
     .join("");
@@ -147,7 +172,7 @@ function reviewView(): string {
   const list = changesFor(state.mode);
   const picked = list.filter((c) => state.selected.has(c.id));
   const allowed = state.info?.isElevated === true;
-  const count: Record<Undo, number> = { full: 0, reinstall: 0, none: 0 };
+  const count: Record<Undo, number> = { full: 0, reinstall: 0, "data-loss": 0 };
   for (const c of picked) count[c.undo]++;
 
   const rows = list
@@ -172,6 +197,7 @@ function reviewView(): string {
       <h1>${t.reviewTitle}</h1>
       <p class="lead">${t.reviewBody}</p>
       ${editionNote(list)}
+      ${state.mode !== "manual" && list.some((s) => s.undo !== "full") ? `<p class="notice">${t.notTicked}</p>` : ""}
       <ul class="changes">${rows}</ul>
     </div>
     <footer class="bar">
@@ -189,7 +215,9 @@ function fixedRow(s: Setting): string {
       ? t.unavailable[s.availability]
       : s.canUndo
         ? t.byWinClean
-        : t.alreadyBlocked;
+        : s.undo === "reinstall"
+          ? t.notInstalled
+          : t.alreadyBlocked;
   return `
     <li>
       <div class="change fixed${s.availability === "ready" ? "" : " off"}">
@@ -208,8 +236,9 @@ function undoButton(s: Setting): string {
 }
 
 /** Switches show the Windows feature itself: on now, off once picked. */
-function manualView(id: CategoryId, list: Setting[]): string {
+function categoryView(id: CategoryId): string {
   const t = strings[state.lang];
+  const list = state.settings.filter((c) => c.category === id);
   const total = changesFor("manual").length;
   const rows = list
     .map((c) => {
@@ -243,17 +272,6 @@ function manualView(id: CategoryId, list: Setting[]): string {
     </footer>`;
 }
 
-function categoryView(id: CategoryId): string {
-  const t = strings[state.lang];
-  const list = state.settings.filter((c) => c.category === id);
-  if (list.length) return manualView(id, list);
-  return `
-    <div class="page">
-      <h1>${t.categories[id]}</h1>
-      <section class="empty">${icon(id)}<h2>${t.emptyTitle}</h2><p>${t.emptyBody}</p></section>
-    </div>`;
-}
-
 function activeView(): string {
   const t = strings[state.lang];
   const list = undoable();
@@ -271,6 +289,44 @@ function activeView(): string {
           </footer>`
         : ""
     }`;
+}
+
+/** Plain figures, no percentages: they change on their own all the time. */
+function historyView(): string {
+  const t = strings[state.lang];
+  const { before, now, history } = state;
+  const date = new Intl.DateTimeFormat(state.lang, { dateStyle: "medium", timeStyle: "short" });
+  const number = new Intl.NumberFormat(state.lang, { maximumFractionDigits: 1 });
+  const memory = (u: Usage): string =>
+    `${number.format(u.memoryUsedMb / 1024)} ${t.of} ${number.format(u.memoryTotalMb / 1024)} GB`;
+  const row = (label: string, value: (u: Usage) => string): string =>
+    `<tr><th scope="row">${label}</th><td>${before ? value(before.usage) : "—"}</td><td>${now ? value(now) : "—"}</td></tr>`;
+  const entries = history
+    .map((e) => {
+      const setting = state.settings.find((s) => s.id === e.id);
+      return `<li class="outcome ${e.ok ? "good" : "bad"}">
+        ${icon(e.ok ? (e.kind === "undo" ? "active" : "check") : "close")}
+        <span class="change-name">${setting ? setting.name[state.lang] : escape(e.id)}</span>
+        <span>${e.ok ? t.historyKind[e.kind] : t.historyFailed[e.kind]} · ${date.format(e.at * 1000)}</span>
+      </li>`;
+    })
+    .join("");
+  return `
+    <div class="page">
+      <h1>${t.beforeAfter}</h1>
+      <p class="lead">${before ? t.measured(date.format(before.at * 1000)) : t.notMeasured}</p>
+      <table class="usage">
+        <thead><tr><td></td><th scope="col">${t.before}</th><th scope="col">${t.now}</th></tr></thead>
+        <tbody>
+          ${row(t.memory, memory)}
+          ${row(t.processes, (u) => number.format(u.processes))}
+          ${row(t.startupPrograms, (u) => number.format(u.startupPrograms))}
+        </tbody>
+      </table>
+      <p class="notice">${t.usageNote}</p>
+      <h2 class="section">${t.history}</h2>
+      ${entries ? `<ul class="changes log">${entries}</ul>` : `<p class="lead">${t.historyEmpty}</p>`}
+    </div>`;
 }
 
 function busyView(): string {
@@ -294,17 +350,19 @@ function restoreProblemView(): string {
 function resultView(): string {
   const t = strings[state.lang];
   const { kind, outcomes, crashed } = state.result;
-  const failed = outcomes.filter((o) => o.problem).length;
+  const waiting = (o: Outcome): boolean => o.problem === "finish-in-store";
+  const failed = outcomes.filter((o) => o.problem && !waiting(o)).length;
+  const inStore = !crashed && !failed && outcomes.some(waiting);
   const rows = outcomes
     .map((o) => {
       const setting = state.settings.find((s) => s.id === o.id);
       return `
-      <li class="outcome ${o.problem ? "bad" : "good"}">
-        ${icon(o.problem ? "close" : "check")}
+      <li class="outcome ${waiting(o) ? "wait" : o.problem ? "bad" : "good"}">
+        ${icon(waiting(o) ? "arrow" : o.problem ? "close" : "check")}
         <span class="change-main">
           <span class="change-name">${setting ? setting.name[state.lang] : escape(o.id)}</span>
           ${o.problem ? `<span class="change-loses">${t.problems[o.problem]}</span>` : ""}
-          ${o.detail ? `<code>${escape(o.detail)}</code>` : ""}
+          ${o.detail && !waiting(o) ? `<code>${escape(o.detail)}</code>` : ""}
         </span>
         <span>${o.problem ? "" : o.changed ? t.done : t.unchanged}</span>
       </li>`;
@@ -312,8 +370,8 @@ function resultView(): string {
     .join("");
   return `
     <div class="page">
-      <h1>${t.resultTitle[kind](crashed ? 1 : failed)}</h1>
-      <p class="lead" role="status">${crashed ? t.unexpected : t.resultBody[kind]}</p>
+      <h1>${inStore ? t.storeTitle : t.resultTitle[kind](crashed ? 1 : failed)}</h1>
+      <p class="lead" role="status">${crashed ? t.unexpected : inStore ? t.storeBody : t.resultBody[kind]}</p>
       <ul class="changes">${rows}</ul>
     </div>
     <footer class="bar">
@@ -331,6 +389,8 @@ function mainView(view: View): string {
       return reviewView();
     case "active":
       return activeView();
+    case "history":
+      return historyView();
     case "busy":
       return busyView();
     case "restore-problem":
@@ -348,7 +408,7 @@ function render(): void {
   document.documentElement.lang = state.lang;
 
   const busy = view === "busy";
-  const navItem = (id: "home" | "active" | CategoryId, label: string): string => {
+  const navItem = (id: "home" | "active" | "history" | CategoryId, label: string): string => {
     const picked =
       id === "active"
         ? undoable().length
@@ -390,6 +450,7 @@ function render(): void {
     <nav class="sidebar">
       ${navItem("home", t.home)}
       ${navItem("active", t.active)}
+      ${navItem("history", t.history)}
       <p class="group">${t.settings}</p>
       ${CATEGORIES.map((id) => navItem(id, t.categories[id])).join("")}
       ${
@@ -422,7 +483,7 @@ async function run(kind: "apply" | "undo", work: () => Promise<Outcome[]>): Prom
   state.result = { kind, outcomes: [], crashed: false };
   try {
     state.result.outcomes = await work();
-    state.settings = await getSettings();
+    await refresh();
   } catch (error: unknown) {
     console.error(`${kind} failed`, error);
     state.result.crashed = true;
@@ -457,11 +518,11 @@ async function startApply(): Promise<void> {
 
 function openReview(): void {
   state.cameFrom = state.view;
-  // Levels never pre-select what cannot be undone or what Microsoft does not
+  // Levels never pre-select what cannot be fully undone or what Microsoft does not
   // confirm for this edition. In manual mode every line was picked by hand.
   state.selected = new Set(
     changesFor(state.mode)
-      .filter((c) => state.mode === "manual" || (c.undo !== "none" && c.documentedHere))
+      .filter((c) => state.mode === "manual" || (c.undo === "full" && c.documentedHere))
       .map((c) => c.id),
   );
   state.view = "review";
@@ -493,6 +554,10 @@ root.addEventListener("click", (event) => {
   else if (go === "review-manual") {
     state.mode = "manual";
     openReview();
+  } else if (go === "history") {
+    state.view = "history";
+    // Measure again every time the page is opened.
+    void refresh().then(render, (error: unknown) => console.error("refresh failed", error));
   } else if (go) state.view = go as View;
   else if (level) state.mode = level as Mode;
   else if (lang) {
@@ -540,10 +605,9 @@ root.addEventListener("keydown", (event) => {
 });
 
 render();
-Promise.all([getAppInfo(), getSettings()])
-  .then(([info, settings]) => {
+Promise.all([getAppInfo(), refresh()])
+  .then(([info]) => {
     state.info = info;
-    state.settings = settings;
   })
   .catch((error: unknown) => {
     console.error("startup failed", error);

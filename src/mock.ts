@@ -1,12 +1,19 @@
 // SIMULATED PC, only bundled when VITE_MOCK=1 (screenshots / browser preview).
 // The settings are the real catalog (`npm run generate`), but nothing is
-// changed anywhere. URL options: ?admin=0 ?edition=home ?fail=<id> ?restore=disabled
+// changed anywhere. URL options: ?admin=0 ?edition=home ?fail=<id> ?restore=disabled ?store=1
 import catalog from "./mock-settings.json";
-import type { AppInfo, Outcome, RestorePoint, Setting } from "./types";
+import type { AppInfo, HistoryEntry, Outcome, Overview, RestorePoint, Setting, Usage } from "./types";
 
 const params = new URLSearchParams(location.search);
 const edition = params.get("edition") === "home" ? "home" : "pro-or-higher";
-const settings = (catalog as Setting[]).map((s) => ({ ...s, documentedHere: edition !== "home" }));
+const settings = (catalog as (Setting & { anyEdition: boolean })[]).map((s) => ({
+  ...s,
+  documentedHere: s.anyEdition || edition !== "home",
+}));
+
+const usage: Usage = { memoryUsedMb: 6144, memoryTotalMb: 16384, processes: 187, startupPrograms: 6 };
+let history: HistoryEntry[] = [];
+let before: Overview["before"] = null;
 
 const wait = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
 
@@ -21,13 +28,15 @@ export function mockAppInfo(): AppInfo {
   };
 }
 
-export function mockSettings(): Setting[] {
-  return settings.map((s) => ({ ...s }));
+export function mockOverview(): Overview {
+  return { settings: settings.map((s) => ({ ...s })), history: [...history], before, now: usage };
 }
 
 async function change(ids: string[], blocked: boolean): Promise<Outcome[]> {
   await wait(250);
-  return ids.map((id) => {
+  const at = Math.floor(Date.now() / 1000);
+  if (blocked && !settings.some((s) => s.canUndo)) before = { at, usage };
+  const outcomes = ids.map((id): Outcome => {
     if (id === params.get("fail")) {
       return {
         id,
@@ -37,9 +46,16 @@ async function change(ids: string[], blocked: boolean): Promise<Outcome[]> {
       };
     }
     const setting = settings.find((s) => s.id === id);
+    if (!blocked && setting?.undo === "reinstall" && params.has("store")) {
+      return { id, changed: false, problem: "finish-in-store", detail: null };
+    }
     if (setting) setting.isBlocked = setting.canUndo = blocked;
     return { id, changed: true, problem: null, detail: null };
   });
+  if (!settings.some((s) => s.canUndo)) before = null;
+  const kind = blocked ? "apply" : "undo";
+  history = [...outcomes.map((o) => ({ at, id: o.id, kind, ok: o.changed }) as const), ...history];
+  return outcomes;
 }
 
 export const mockApply = (ids: string[]): Promise<Outcome[]> => change(ids, true);

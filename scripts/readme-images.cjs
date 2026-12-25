@@ -20,8 +20,8 @@ const COVER = {
     rows: [
       ["Advertising ID", "Allowed", "Blocked"],
       ["Optional diagnostic data", "Your choice", "Required only"],
-      ["Activity history", "Allowed", "Blocked"],
-      ["Windows surveys", "Allowed", "Blocked"],
+      ["Recall snapshots", "Allowed", "Blocked"],
+      ["Copilot app", "Installed", "Uninstalled"],
       ["Widgets", "Allowed", "Blocked"],
       ["AI in Paint", "Allowed", "Blocked"],
     ],
@@ -33,8 +33,8 @@ const COVER = {
     rows: [
       ["ID de publicidad", "Permitido", "Bloqueado"],
       ["Diagnóstico opcional", "Tú eliges", "Solo obligatorios"],
-      ["Historial de actividad", "Permitido", "Bloqueado"],
-      ["Encuestas de Windows", "Permitido", "Bloqueado"],
+      ["Capturas de Recall", "Permitido", "Bloqueado"],
+      ["App Copilot", "Instalada", "Desinstalada"],
       ["Widgets", "Permitido", "Bloqueado"],
       ["IA en Paint", "Permitido", "Bloqueado"],
     ],
@@ -141,6 +141,13 @@ async function main() {
     await page.click("[data-switch=activity-history]");
   };
 
+  const history = async (page) => {
+    await page.click("[data-key=review]");
+    await page.click("[data-run=apply]");
+    await page.click("[data-key=finish]");
+    await page.click("[data-key=nav-history]");
+  };
+
   const jobs = [];
   for (const lang of ["en", "es"]) {
     jobs.push(
@@ -158,6 +165,7 @@ async function main() {
       app(`home-light-${lang}`, lang, "light", async () => {}),
       app(`review-${lang}`, lang, "dark", review, 860),
       app(`manual-${lang}`, lang, "dark", manual),
+      app(`history-${lang}`, lang, "dark", history),
     );
   }
   await Promise.all(jobs);

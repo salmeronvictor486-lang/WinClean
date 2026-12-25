@@ -4,7 +4,7 @@ fn main() {
     let mut attributes =
         tauri_build::Attributes::new().app_manifest(tauri_build::AppManifest::new().commands(&[
             "app_info",
-            "settings",
+            "overview",
             "apply_settings",
             "undo_settings",
             "create_restore_point",

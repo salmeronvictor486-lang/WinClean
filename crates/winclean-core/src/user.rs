@@ -20,6 +20,52 @@ pub fn session_user_sid() -> Option<String> {
     (is_person(&sid) && loaded).then_some(sid)
 }
 
+/// SID of the account WinClean runs as (the one that accepted the prompt).
+#[cfg(windows)]
+pub fn process_user_sid() -> Option<String> {
+    use windows::Win32::Foundation::{CloseHandle, HANDLE};
+    use windows::Win32::Security::{GetTokenInformation, TokenUser, TOKEN_QUERY, TOKEN_USER};
+    use windows::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
+
+    // TOKEN_USER plus the largest SID fit well; u64 gives the right alignment.
+    let mut buffer = [0u64; 32];
+    let mut returned = 0u32;
+    // SAFETY: the buffer is bigger than what Windows writes and its real size
+    // is passed along; the SID inside points to that same buffer, still alive.
+    unsafe {
+        let mut token = HANDLE::default();
+        OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token).ok()?;
+        let result = GetTokenInformation(
+            token,
+            TokenUser,
+            Some(buffer.as_mut_ptr().cast()),
+            std::mem::size_of_val(&buffer) as u32,
+            &mut returned,
+        );
+        let _ = CloseHandle(token);
+        result.ok()?;
+        sid_text((*buffer.as_ptr().cast::<TOKEN_USER>()).User.Sid)
+    }
+}
+
+/// # Safety
+/// `sid` must point to a valid SID.
+#[cfg(windows)]
+unsafe fn sid_text(sid: windows::Win32::Security::PSID) -> Option<String> {
+    use windows::core::PWSTR;
+    use windows::Win32::Foundation::{LocalFree, HLOCAL};
+    use windows::Win32::Security::Authorization::ConvertSidToStringSidW;
+
+    let mut text = PWSTR::null();
+    // SAFETY: the returned string is copied and freed once.
+    unsafe {
+        ConvertSidToStringSidW(sid, &mut text).ok()?;
+        let copy = text.to_string().ok();
+        LocalFree(Some(HLOCAL(text.0.cast())));
+        copy
+    }
+}
+
 /// Local and domain accounts, or Microsoft Entra ones. Not services.
 #[cfg_attr(not(any(windows, test)), allow(dead_code))]
 fn is_person(sid: &str) -> bool {
@@ -51,8 +97,6 @@ fn session_text(
 #[cfg(windows)]
 fn account_sid(account: &str) -> Option<String> {
     use windows::core::{HSTRING, PCWSTR, PWSTR};
-    use windows::Win32::Foundation::{LocalFree, HLOCAL};
-    use windows::Win32::Security::Authorization::ConvertSidToStringSidW;
     use windows::Win32::Security::{LookupAccountNameW, SidTypeUser, PSID, SID_NAME_USE};
 
     // 68 bytes is the largest SID and 256 characters the longest domain name.
@@ -63,8 +107,7 @@ fn account_sid(account: &str) -> Option<String> {
     let mut domain_chars = domain.len() as u32;
     let mut kind = SID_NAME_USE::default();
     let account = HSTRING::from(account);
-    // SAFETY: the buffers outlive the calls and their sizes are passed along;
-    // the returned string is copied and freed once.
+    // SAFETY: the buffers outlive the calls and their sizes are passed along.
     unsafe {
         let psid = PSID(sid.as_mut_ptr().cast());
         LookupAccountNameW(
@@ -80,11 +123,7 @@ fn account_sid(account: &str) -> Option<String> {
         if kind != SidTypeUser {
             return None;
         }
-        let mut text = PWSTR::null();
-        ConvertSidToStringSidW(psid, &mut text).ok()?;
-        let copy = text.to_string().ok();
-        LocalFree(Some(HLOCAL(text.0.cast())));
-        copy
+        sid_text(psid)
     }
 }
 

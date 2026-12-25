@@ -1,322 +1,827 @@
 [
   {
+    "about": {
+      "en": "Stops apps from using an ID to follow you from one to another.",
+      "es": "Impide que las apps usen un identificador para seguirte de una a otra."
+    },
+    "allowed": {
+      "en": "Allowed",
+      "es": "Permitido"
+    },
+    "anyEdition": false,
+    "availability": "ready",
+    "blocked": {
+      "en": "Blocked",
+      "es": "Bloqueado"
+    },
+    "canUndo": false,
+    "category": "privacy",
+    "documentedHere": true,
     "id": "advertising-id",
-    "category": "privacy",
+    "isBlocked": false,
     "level": "basic",
-    "risk": "low",
-    "undo": "full",
-    "name": {
-      "es": "Identificador de publicidad",
-      "en": "Advertising ID"
-    },
-    "about": {
-      "es": "Impide que las apps usen un identificador para seguirte de una a otra.",
-      "en": "Stops apps from using an ID to follow you from one to another."
-    },
     "loses": {
-      "es": "La personalización de los anuncios. Verás los mismos, pero más genéricos.",
-      "en": "Ad personalisation. You see as many ads, but more generic ones."
+      "en": "Ad personalisation. You see as many ads, but more generic ones.",
+      "es": "La personalización de los anuncios. Verás los mismos, pero más genéricos."
     },
-    "allowed": {
-      "es": "Permitido",
-      "en": "Allowed"
+    "name": {
+      "en": "Advertising ID",
+      "es": "Identificador de publicidad"
     },
-    "blocked": {
-      "es": "Bloqueado",
-      "en": "Blocked"
-    },
+    "risk": "low",
     "source": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-privacy#disableadvertisingid",
-    "availability": "ready",
-    "isBlocked": false,
-    "canUndo": false,
-    "documentedHere": true
+    "undo": "full"
   },
   {
+    "about": {
+      "en": "Windows sends Microsoft only the required data. That part cannot be switched off on Home or Pro.",
+      "es": "Windows envía a Microsoft solo los datos obligatorios. Esos no se pueden apagar en Home ni Pro."
+    },
+    "allowed": {
+      "en": "Your choice",
+      "es": "Tú eliges"
+    },
+    "anyEdition": false,
+    "availability": "ready",
+    "blocked": {
+      "en": "Required only",
+      "es": "Solo obligatorios"
+    },
+    "canUndo": false,
+    "category": "privacy",
+    "documentedHere": true,
     "id": "optional-diagnostic-data",
-    "category": "privacy",
+    "isBlocked": false,
     "level": "basic",
-    "risk": "low",
-    "undo": "full",
-    "name": {
-      "es": "Datos de diagnóstico opcionales",
-      "en": "Optional diagnostic data"
-    },
-    "about": {
-      "es": "Windows envía a Microsoft solo los datos obligatorios. Esos no se pueden apagar en Home ni Pro.",
-      "en": "Windows sends Microsoft only the required data. That part cannot be switched off on Home or Pro."
-    },
     "loses": {
-      "es": "El acceso al programa Windows Insider, que exige los datos opcionales.",
-      "en": "Access to the Windows Insider Program, which needs the optional data."
+      "en": "Access to the Windows Insider Program, which needs the optional data.",
+      "es": "El acceso al programa Windows Insider, que exige los datos opcionales."
     },
-    "allowed": {
-      "es": "Tú eliges",
-      "en": "Your choice"
+    "name": {
+      "en": "Optional diagnostic data",
+      "es": "Datos de diagnóstico opcionales"
     },
-    "blocked": {
-      "es": "Solo obligatorios",
-      "en": "Required only"
-    },
+    "risk": "low",
     "source": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-system#allowtelemetry",
-    "availability": "ready",
-    "isBlocked": false,
-    "canUndo": false,
-    "documentedHere": true
+    "undo": "full"
   },
   {
+    "about": {
+      "en": "Windows stops saving and uploading the list of what you open.",
+      "es": "Windows deja de guardar y subir la lista de lo que abres."
+    },
+    "allowed": {
+      "en": "Allowed",
+      "es": "Permitido"
+    },
+    "anyEdition": false,
+    "availability": "ready",
+    "blocked": {
+      "en": "Blocked",
+      "es": "Bloqueado"
+    },
+    "canUndo": false,
+    "category": "privacy",
+    "documentedHere": true,
     "id": "activity-history",
-    "category": "privacy",
+    "isBlocked": false,
     "level": "basic",
-    "risk": "low",
-    "undo": "full",
-    "name": {
-      "es": "Historial de actividad",
-      "en": "Activity history"
-    },
-    "about": {
-      "es": "Windows deja de guardar y subir la lista de lo que abres.",
-      "en": "Windows stops saving and uploading the list of what you open."
-    },
     "loses": {
-      "es": "Continuar una actividad en otro de tus equipos.",
-      "en": "Picking up an activity on another of your devices."
+      "en": "Picking up an activity on another of your devices.",
+      "es": "Continuar una actividad en otro de tus equipos."
     },
-    "allowed": {
-      "es": "Permitido",
-      "en": "Allowed"
+    "name": {
+      "en": "Activity history",
+      "es": "Historial de actividad"
     },
-    "blocked": {
-      "es": "Bloqueado",
-      "en": "Blocked"
-    },
+    "risk": "low",
     "source": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-privacy#enableactivityfeed",
-    "availability": "ready",
-    "isBlocked": false,
-    "canUndo": false,
-    "documentedHere": true
+    "undo": "full"
   },
   {
+    "about": {
+      "en": "What you type or draw is not sent to Microsoft to improve its services.",
+      "es": "No se envía a Microsoft lo que escribes o dibujas para mejorar sus servicios."
+    },
+    "allowed": {
+      "en": "Allowed",
+      "es": "Permitido"
+    },
+    "anyEdition": false,
+    "availability": "ready",
+    "blocked": {
+      "en": "Blocked",
+      "es": "Bloqueado"
+    },
+    "canUndo": false,
+    "category": "privacy",
+    "documentedHere": true,
     "id": "typing-data",
-    "category": "privacy",
+    "isBlocked": false,
     "level": "basic",
-    "risk": "low",
-    "undo": "full",
-    "name": {
-      "es": "Datos de escritura",
-      "en": "Typing data"
-    },
-    "about": {
-      "es": "No se envía a Microsoft lo que escribes o dibujas para mejorar sus servicios.",
-      "en": "What you type or draw is not sent to Microsoft to improve its services."
-    },
     "loses": {
-      "es": "Nada en el uso diario.",
-      "en": "Nothing day to day."
+      "en": "Nothing day to day.",
+      "es": "Nada en el uso diario."
     },
-    "allowed": {
-      "es": "Permitido",
-      "en": "Allowed"
+    "name": {
+      "en": "Typing data",
+      "es": "Datos de escritura"
     },
-    "blocked": {
-      "es": "Bloqueado",
-      "en": "Blocked"
-    },
+    "risk": "low",
     "source": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-textinput#allowlinguisticdatacollection",
-    "availability": "ready",
-    "isBlocked": false,
-    "canUndo": false,
-    "documentedHere": true
+    "undo": "full"
   },
   {
+    "about": {
+      "en": "Windows does not use your diagnostic data to pick tips, ads and offers.",
+      "es": "Windows no usa tus datos de diagnóstico para elegir consejos, anuncios y ofertas."
+    },
+    "allowed": {
+      "en": "Allowed",
+      "es": "Permitido"
+    },
+    "anyEdition": false,
+    "availability": "ready",
+    "blocked": {
+      "en": "Blocked",
+      "es": "Bloqueado"
+    },
+    "canUndo": false,
+    "category": "privacy",
+    "documentedHere": true,
     "id": "tailored-experiences",
-    "category": "privacy",
+    "isBlocked": false,
     "level": "basic",
-    "risk": "low",
-    "undo": "full",
-    "name": {
-      "es": "Sugerencias personalizadas",
-      "en": "Tailored suggestions"
-    },
-    "about": {
-      "es": "Windows no usa tus datos de diagnóstico para elegir consejos, anuncios y ofertas.",
-      "en": "Windows does not use your diagnostic data to pick tips, ads and offers."
-    },
     "loses": {
-      "es": "Que se ajusten a lo que usas. Seguirán saliendo, pero más genéricos.",
-      "en": "Suggestions that match what you use. You still get generic ones."
+      "en": "Suggestions that match what you use. You still get generic ones.",
+      "es": "Que se ajusten a lo que usas. Seguirán saliendo, pero más genéricos."
     },
-    "allowed": {
-      "es": "Permitido",
-      "en": "Allowed"
+    "name": {
+      "en": "Tailored suggestions",
+      "es": "Sugerencias personalizadas"
     },
-    "blocked": {
-      "es": "Bloqueado",
-      "en": "Blocked"
-    },
+    "risk": "low",
     "source": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-experience#allowtailoredexperienceswithdiagnosticdata",
-    "availability": "ready",
-    "isBlocked": false,
-    "canUndo": false,
-    "documentedHere": true
+    "undo": "full"
   },
   {
+    "about": {
+      "en": "Windows stops asking for your opinion with notifications.",
+      "es": "Windows deja de pedirte tu opinión con notificaciones."
+    },
+    "allowed": {
+      "en": "Allowed",
+      "es": "Permitido"
+    },
+    "anyEdition": false,
+    "availability": "ready",
+    "blocked": {
+      "en": "Blocked",
+      "es": "Bloqueado"
+    },
+    "canUndo": false,
+    "category": "privacy",
+    "documentedHere": true,
     "id": "feedback-requests",
-    "category": "privacy",
+    "isBlocked": false,
     "level": "basic",
-    "risk": "low",
-    "undo": "full",
-    "name": {
-      "es": "Encuestas de Windows",
-      "en": "Windows surveys"
-    },
-    "about": {
-      "es": "Windows deja de pedirte tu opinión con notificaciones.",
-      "en": "Windows stops asking for your opinion with notifications."
-    },
     "loses": {
-      "es": "Nada. Puedes seguir enviando opiniones desde la app.",
-      "en": "Nothing. You can still send feedback from the app."
+      "en": "Nothing. You can still send feedback from the app.",
+      "es": "Nada. Puedes seguir enviando opiniones desde la app."
     },
-    "allowed": {
-      "es": "Permitido",
-      "en": "Allowed"
+    "name": {
+      "en": "Windows surveys",
+      "es": "Encuestas de Windows"
     },
-    "blocked": {
-      "es": "Bloqueado",
-      "en": "Blocked"
-    },
+    "risk": "low",
     "source": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-experience#donotshowfeedbacknotifications",
-    "availability": "ready",
-    "isBlocked": false,
-    "canUndo": false,
-    "documentedHere": true
+    "undo": "full"
   },
   {
+    "about": {
+      "en": "The Settings app does not contact Microsoft to show tips and help.",
+      "es": "La app Configuración no se conecta a Microsoft para mostrar consejos y ayuda."
+    },
+    "allowed": {
+      "en": "Allowed",
+      "es": "Permitido"
+    },
+    "anyEdition": false,
+    "availability": "ready",
+    "blocked": {
+      "en": "Blocked",
+      "es": "Bloqueado"
+    },
+    "canUndo": false,
+    "category": "privacy",
+    "documentedHere": true,
     "id": "settings-tips",
-    "category": "privacy",
+    "isBlocked": false,
     "level": "basic",
-    "risk": "low",
-    "undo": "full",
-    "name": {
-      "es": "Consejos en Configuración",
-      "en": "Tips in Settings"
-    },
-    "about": {
-      "es": "La app Configuración no se conecta a Microsoft para mostrar consejos y ayuda.",
-      "en": "The Settings app does not contact Microsoft to show tips and help."
-    },
     "loses": {
-      "es": "La ayuda en línea dentro de Configuración.",
-      "en": "Online help inside Settings."
+      "en": "Online help inside Settings.",
+      "es": "La ayuda en línea dentro de Configuración."
     },
-    "allowed": {
-      "es": "Permitido",
-      "en": "Allowed"
+    "name": {
+      "en": "Tips in Settings",
+      "es": "Consejos en Configuración"
     },
-    "blocked": {
-      "es": "Bloqueado",
-      "en": "Blocked"
-    },
+    "risk": "low",
     "source": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-settings#allowonlinetips",
-    "availability": "ready",
-    "isBlocked": false,
-    "canUndo": false,
-    "documentedHere": true
+    "undo": "full"
   },
   {
-    "id": "search-highlights",
+    "about": {
+      "en": "Removes the pictures and news from the search box.",
+      "es": "Quita los dibujos y las noticias del cuadro de búsqueda."
+    },
+    "allowed": {
+      "en": "Allowed",
+      "es": "Permitido"
+    },
+    "anyEdition": false,
+    "availability": "ready",
+    "blocked": {
+      "en": "Blocked",
+      "es": "Bloqueado"
+    },
+    "canUndo": false,
     "category": "privacy",
+    "documentedHere": true,
+    "id": "search-highlights",
+    "isBlocked": false,
     "level": "basic",
-    "risk": "low",
-    "undo": "full",
-    "name": {
-      "es": "Contenido destacado en Buscar",
-      "en": "Search highlights"
-    },
-    "about": {
-      "es": "Quita los dibujos y las noticias del cuadro de búsqueda.",
-      "en": "Removes the pictures and news from the search box."
-    },
     "loses": {
-      "es": "Las efemérides y tendencias del buscador. Buscar funciona igual.",
-      "en": "The daily events and trends in search. Searching works the same."
+      "en": "The daily events and trends in search. Searching works the same.",
+      "es": "Las efemérides y tendencias del buscador. Buscar funciona igual."
     },
-    "allowed": {
-      "es": "Permitido",
-      "en": "Allowed"
+    "name": {
+      "en": "Search highlights",
+      "es": "Contenido destacado en Buscar"
     },
-    "blocked": {
-      "es": "Bloqueado",
-      "en": "Blocked"
-    },
+    "risk": "low",
     "source": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-search#allowsearchhighlights",
-    "availability": "ready",
-    "isBlocked": false,
-    "canUndo": false,
-    "documentedHere": true
+    "undo": "full"
   },
   {
-    "id": "widgets",
+    "about": {
+      "en": "Removes the widgets panel, with its news, and its taskbar button.",
+      "es": "Quita el panel de widgets, con sus noticias, y su botón de la barra de tareas."
+    },
+    "allowed": {
+      "en": "Allowed",
+      "es": "Permitido"
+    },
+    "anyEdition": false,
+    "availability": "ready",
+    "blocked": {
+      "en": "Blocked",
+      "es": "Bloqueado"
+    },
+    "canUndo": false,
     "category": "performance",
-    "level": "medium",
-    "risk": "low",
-    "undo": "full",
-    "name": {
-      "es": "Widgets",
-      "en": "Widgets"
-    },
-    "about": {
-      "es": "Quita el panel de widgets, con sus noticias, y su botón de la barra de tareas.",
-      "en": "Removes the widgets panel, with its news, and its taskbar button."
-    },
-    "loses": {
-      "es": "El tiempo, las noticias y los demás widgets.",
-      "en": "Weather, news and all other widgets."
-    },
-    "allowed": {
-      "es": "Permitido",
-      "en": "Allowed"
-    },
-    "blocked": {
-      "es": "Bloqueado",
-      "en": "Blocked"
-    },
-    "source": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-newsandinterests#allownewsandinterests",
-    "availability": "ready",
+    "documentedHere": true,
+    "id": "widgets",
     "isBlocked": false,
-    "canUndo": false,
-    "documentedHere": true
+    "level": "medium",
+    "loses": {
+      "en": "Weather, news and all other widgets.",
+      "es": "El tiempo, las noticias y los demás widgets."
+    },
+    "name": {
+      "en": "Widgets",
+      "es": "Widgets"
+    },
+    "risk": "low",
+    "source": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-newsandinterests#allownewsandinterests",
+    "undo": "full"
   },
   {
-    "id": "paint-ai",
-    "category": "ai",
-    "level": "medium",
-    "risk": "low",
-    "undo": "full",
-    "name": {
-      "es": "IA en Paint",
-      "en": "AI in Paint"
-    },
     "about": {
-      "es": "Apaga Cocreator, el relleno generativo y el creador de imágenes de Paint.",
-      "en": "Switches off Cocreator, generative fill and Image Creator in Paint."
-    },
-    "loses": {
-      "es": "Crear imágenes con IA en Paint. El resto de Paint sigue igual.",
-      "en": "Creating images with AI in Paint. The rest of Paint stays the same."
+      "en": "Switches off Cocreator, generative fill and Image Creator in Paint.",
+      "es": "Apaga Cocreator, el relleno generativo y el creador de imágenes de Paint."
     },
     "allowed": {
-      "es": "Permitido",
-      "en": "Allowed"
+      "en": "Allowed",
+      "es": "Permitido"
     },
-    "blocked": {
-      "es": "Bloqueado",
-      "en": "Blocked"
-    },
-    "source": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-windowsai#disablecocreator",
+    "anyEdition": false,
     "availability": "ready",
-    "isBlocked": false,
+    "blocked": {
+      "en": "Blocked",
+      "es": "Bloqueado"
+    },
     "canUndo": false,
-    "documentedHere": true
+    "category": "ai",
+    "documentedHere": true,
+    "id": "paint-ai",
+    "isBlocked": false,
+    "level": "medium",
+    "loses": {
+      "en": "Creating images with AI in Paint. The rest of Paint stays the same.",
+      "es": "Crear imágenes con IA en Paint. El resto de Paint sigue igual."
+    },
+    "name": {
+      "en": "AI in Paint",
+      "es": "IA en Paint"
+    },
+    "risk": "low",
+    "source": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-windowsai#disablecocreator",
+    "undo": "full"
+  },
+  {
+    "about": {
+      "en": "Edge does not use your history or favourites to personalise ads and news.",
+      "es": "Edge no usa tu historial ni tus favoritos para personalizar anuncios y noticias."
+    },
+    "allowed": {
+      "en": "Allowed",
+      "es": "Permitido"
+    },
+    "anyEdition": true,
+    "availability": "ready",
+    "blocked": {
+      "en": "Blocked",
+      "es": "Bloqueado"
+    },
+    "canUndo": false,
+    "category": "privacy",
+    "documentedHere": true,
+    "id": "edge-ads-data",
+    "isBlocked": false,
+    "level": "basic",
+    "loses": {
+      "en": "The personalisation. Edge will say that an organisation manages it.",
+      "es": "La personalización. Edge mostrará que lo gestiona una organización."
+    },
+    "name": {
+      "en": "Browsing data in Edge",
+      "es": "Datos de navegación en Edge"
+    },
+    "risk": "low",
+    "source": "https://learn.microsoft.com/en-us/deployedge/microsoft-edge-browser-policies/personalizationreportingenabled",
+    "undo": "full"
+  },
+  {
+    "about": {
+      "en": "Edge stops showing prompts to try its features.",
+      "es": "Edge deja de mostrar avisos para que pruebes sus funciones."
+    },
+    "allowed": {
+      "en": "Allowed",
+      "es": "Permitido"
+    },
+    "anyEdition": true,
+    "availability": "ready",
+    "blocked": {
+      "en": "Blocked",
+      "es": "Bloqueado"
+    },
+    "canUndo": false,
+    "category": "privacy",
+    "documentedHere": true,
+    "id": "edge-tips",
+    "isBlocked": false,
+    "level": "basic",
+    "loses": {
+      "en": "Tips about Edge. It will say that an organisation manages it.",
+      "es": "Los consejos sobre Edge. Mostrará que lo gestiona una organización."
+    },
+    "name": {
+      "en": "Edge recommendations",
+      "es": "Recomendaciones de Edge"
+    },
+    "risk": "low",
+    "source": "https://learn.microsoft.com/en-us/deployedge/microsoft-edge-browser-policies/showrecommendationsenabled",
+    "undo": "full"
+  },
+  {
+    "about": {
+      "en": "Switches off the AI features of Notepad.",
+      "es": "Apaga las funciones de IA del Bloc de notas."
+    },
+    "allowed": {
+      "en": "Allowed",
+      "es": "Permitido"
+    },
+    "anyEdition": false,
+    "availability": "ready",
+    "blocked": {
+      "en": "Blocked",
+      "es": "Bloqueado"
+    },
+    "canUndo": false,
+    "category": "ai",
+    "documentedHere": true,
+    "id": "notepad-ai",
+    "isBlocked": false,
+    "level": "medium",
+    "loses": {
+      "en": "Rewriting and summarising text with AI. The rest stays the same.",
+      "es": "Reescribir y resumir texto con IA. Lo demás sigue igual."
+    },
+    "name": {
+      "en": "AI in Notepad",
+      "es": "IA en el Bloc de notas"
+    },
+    "risk": "low",
+    "source": "https://learn.microsoft.com/en-us/windows/client-management/manage-notepad#disableaifeaturesinnotepad",
+    "undo": "full"
+  },
+  {
+    "about": {
+      "en": "Edge does not start with Windows or stay open after you close it.",
+      "es": "Edge no arranca con Windows ni se queda abierto después de cerrarlo."
+    },
+    "allowed": {
+      "en": "Allowed",
+      "es": "Permitido"
+    },
+    "anyEdition": true,
+    "availability": "ready",
+    "blocked": {
+      "en": "Blocked",
+      "es": "Bloqueado"
+    },
+    "canUndo": false,
+    "category": "startup-services",
+    "documentedHere": true,
+    "id": "edge-startup",
+    "isBlocked": false,
+    "level": "medium",
+    "loses": {
+      "en": "Edge may take a little longer to open. It will say that an organisation manages it.",
+      "es": "Edge puede tardar un poco más en abrirse. Mostrará que lo gestiona una organización."
+    },
+    "name": {
+      "en": "Edge when the PC starts",
+      "es": "Edge al encender el PC"
+    },
+    "risk": "low",
+    "source": "https://learn.microsoft.com/en-us/deployedge/microsoft-edge-browser-policies/startupboostenabled",
+    "undo": "full"
+  },
+  {
+    "about": {
+      "en": "Windows stops downloading and updating offline maps on its own.",
+      "es": "Windows deja de descargar y actualizar mapas sin conexión por su cuenta."
+    },
+    "allowed": {
+      "en": "Allowed",
+      "es": "Permitido"
+    },
+    "anyEdition": false,
+    "availability": "ready",
+    "blocked": {
+      "en": "Blocked",
+      "es": "Bloqueado"
+    },
+    "canUndo": false,
+    "category": "startup-services",
+    "documentedHere": true,
+    "id": "offline-maps",
+    "isBlocked": false,
+    "level": "medium",
+    "loses": {
+      "en": "Offline maps you already have will not update on their own.",
+      "es": "Los mapas sin conexión que ya tengas no se actualizarán solos."
+    },
+    "name": {
+      "en": "Automatic map downloads",
+      "es": "Descarga automática de mapas"
+    },
+    "risk": "low",
+    "source": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-maps#enableofflinemapsautoupdate",
+    "undo": "full"
+  },
+  {
+    "about": {
+      "en": "Uninstalls the Copilot app for your user.",
+      "es": "Desinstala la app Copilot de tu usuario."
+    },
+    "allowed": {
+      "en": "Installed",
+      "es": "Instalada"
+    },
+    "anyEdition": true,
+    "availability": "ready",
+    "blocked": {
+      "en": "Uninstalled",
+      "es": "Desinstalada"
+    },
+    "canUndo": false,
+    "category": "ai",
+    "documentedHere": true,
+    "id": "copilot",
+    "isBlocked": false,
+    "level": "medium",
+    "loses": {
+      "en": "The assistant. It does not remove Copilot inside Edge or Office.",
+      "es": "El asistente. No quita el Copilot que hay dentro de Edge u Office."
+    },
+    "name": {
+      "en": "Copilot app",
+      "es": "App Copilot"
+    },
+    "risk": "medium",
+    "source": "https://learn.microsoft.com/en-us/windows/client-management/manage-windows-copilot#remove-or-prevent-installation-of-the-microsoft-copilot-app",
+    "undo": "reinstall"
+  },
+  {
+    "about": {
+      "en": "Uninstalls the Weather app.",
+      "es": "Desinstala la app El Tiempo."
+    },
+    "allowed": {
+      "en": "Installed",
+      "es": "Instalada"
+    },
+    "anyEdition": true,
+    "availability": "ready",
+    "blocked": {
+      "en": "Uninstalled",
+      "es": "Desinstalada"
+    },
+    "canUndo": false,
+    "category": "preinstalled-apps",
+    "documentedHere": true,
+    "id": "app-weather",
+    "isBlocked": false,
+    "level": "medium",
+    "loses": {
+      "en": "The app and its saved cities.",
+      "es": "La app y sus ciudades guardadas."
+    },
+    "name": {
+      "en": "Weather",
+      "es": "El Tiempo"
+    },
+    "risk": "medium",
+    "source": "https://learn.microsoft.com/en-us/windows/application-management/remove-provisioned-apps-during-update",
+    "undo": "reinstall"
+  },
+  {
+    "about": {
+      "en": "Uninstalls Microsoft's card games.",
+      "es": "Desinstala los juegos de cartas de Microsoft."
+    },
+    "allowed": {
+      "en": "Installed",
+      "es": "Instalada"
+    },
+    "anyEdition": true,
+    "availability": "ready",
+    "blocked": {
+      "en": "Uninstalled",
+      "es": "Desinstalada"
+    },
+    "canUndo": false,
+    "category": "preinstalled-apps",
+    "documentedHere": true,
+    "id": "app-solitaire",
+    "isBlocked": false,
+    "level": "medium",
+    "loses": {
+      "en": "The games and any progress not saved to your account.",
+      "es": "Los juegos y las partidas que no estén en tu cuenta."
+    },
+    "name": {
+      "en": "Solitaire Collection",
+      "es": "Solitaire Collection"
+    },
+    "risk": "medium",
+    "source": "https://learn.microsoft.com/en-us/windows/application-management/remove-provisioned-apps-during-update",
+    "undo": "reinstall"
+  },
+  {
+    "about": {
+      "en": "Uninstalls the app that sends feedback to Microsoft.",
+      "es": "Desinstala la app para enviar opiniones a Microsoft."
+    },
+    "allowed": {
+      "en": "Installed",
+      "es": "Instalada"
+    },
+    "anyEdition": true,
+    "availability": "ready",
+    "blocked": {
+      "en": "Uninstalled",
+      "es": "Desinstalada"
+    },
+    "canUndo": false,
+    "category": "preinstalled-apps",
+    "documentedHere": true,
+    "id": "app-feedback-hub",
+    "isBlocked": false,
+    "level": "medium",
+    "loses": {
+      "en": "Sending bugs and suggestions from Windows.",
+      "es": "Enviar errores y sugerencias desde Windows."
+    },
+    "name": {
+      "en": "Feedback Hub",
+      "es": "Centro de opiniones"
+    },
+    "risk": "medium",
+    "source": "https://learn.microsoft.com/en-us/windows/application-management/remove-provisioned-apps-during-update",
+    "undo": "reinstall"
+  },
+  {
+    "about": {
+      "en": "Uninstalls the app that gathers your documents and Copilot.",
+      "es": "Desinstala la app que reúne tus documentos y Copilot."
+    },
+    "allowed": {
+      "en": "Installed",
+      "es": "Instalada"
+    },
+    "anyEdition": true,
+    "availability": "ready",
+    "blocked": {
+      "en": "Uninstalled",
+      "es": "Desinstalada"
+    },
+    "canUndo": false,
+    "category": "preinstalled-apps",
+    "documentedHere": true,
+    "id": "app-office-hub",
+    "isBlocked": false,
+    "level": "medium",
+    "loses": {
+      "en": "The shortcut to your documents. Word and Excel are not touched.",
+      "es": "El acceso directo a tus documentos. Word y Excel no se tocan."
+    },
+    "name": {
+      "en": "Microsoft 365 Copilot (formerly Office)",
+      "es": "Microsoft 365 Copilot (antes Office)"
+    },
+    "risk": "medium",
+    "source": "https://learn.microsoft.com/en-us/windows/application-management/remove-provisioned-apps-during-update",
+    "undo": "reinstall"
+  },
+  {
+    "about": {
+      "en": "Uninstalls Microsoft's video editor.",
+      "es": "Desinstala el editor de vídeo de Microsoft."
+    },
+    "allowed": {
+      "en": "Installed",
+      "es": "Instalada"
+    },
+    "anyEdition": true,
+    "availability": "ready",
+    "blocked": {
+      "en": "Uninstalled",
+      "es": "Desinstalada"
+    },
+    "canUndo": false,
+    "category": "preinstalled-apps",
+    "documentedHere": true,
+    "id": "app-clipchamp",
+    "isBlocked": false,
+    "level": "medium",
+    "loses": {
+      "en": "The app and any projects stored only on this PC.",
+      "es": "La app y los proyectos que solo estén en este PC."
+    },
+    "name": {
+      "en": "Clipchamp",
+      "es": "Clipchamp"
+    },
+    "risk": "medium",
+    "source": "https://techcommunity.microsoft.com/blog/windows-itpro-blog/policy-based-removal-of-pre-installed-microsoft-store-apps/4463835",
+    "undo": "reinstall"
+  },
+  {
+    "about": {
+      "en": "Microsoft Store apps stop working while you are not using them.",
+      "es": "Las apps de la Microsoft Store dejan de trabajar cuando no las usas."
+    },
+    "allowed": {
+      "en": "Allowed",
+      "es": "Permitido"
+    },
+    "anyEdition": false,
+    "availability": "ready",
+    "blocked": {
+      "en": "Blocked",
+      "es": "Bloqueado"
+    },
+    "canUndo": false,
+    "category": "performance",
+    "documentedHere": true,
+    "id": "background-apps",
+    "isBlocked": false,
+    "level": "max",
+    "loses": {
+      "en": "Their notifications and syncing while closed, such as mail or alarms.",
+      "es": "Sus avisos y su sincronización con la app cerrada, como correo o alarmas."
+    },
+    "name": {
+      "en": "Store apps in the background",
+      "es": "Apps de la Store en segundo plano"
+    },
+    "risk": "medium",
+    "source": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-privacy#letappsruninbackground",
+    "undo": "full"
+  },
+  {
+    "about": {
+      "en": "Windows open, minimise and maximise without animation. Needs signing out.",
+      "es": "Las ventanas se abren, minimizan y maximizan sin animación. Se nota al cerrar sesión."
+    },
+    "allowed": {
+      "en": "Allowed",
+      "es": "Permitido"
+    },
+    "anyEdition": false,
+    "availability": "ready",
+    "blocked": {
+      "en": "Blocked",
+      "es": "Bloqueado"
+    },
+    "canUndo": false,
+    "category": "performance",
+    "documentedHere": true,
+    "id": "window-animations",
+    "isBlocked": false,
+    "level": "max",
+    "loses": {
+      "en": "The visual effect.",
+      "es": "El efecto visual."
+    },
+    "name": {
+      "en": "Window animations",
+      "es": "Animaciones de las ventanas"
+    },
+    "risk": "low",
+    "source": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-admx-dwm#dwmdisallowanimations_2",
+    "undo": "full"
+  },
+  {
+    "about": {
+      "en": "Your voice is not sent to Microsoft to turn it into text.",
+      "es": "Tu voz no se envía a Microsoft para convertirla en texto."
+    },
+    "allowed": {
+      "en": "Allowed",
+      "es": "Permitido"
+    },
+    "anyEdition": false,
+    "availability": "ready",
+    "blocked": {
+      "en": "Blocked",
+      "es": "Bloqueado"
+    },
+    "canUndo": false,
+    "category": "privacy",
+    "documentedHere": true,
+    "id": "online-speech",
+    "isBlocked": false,
+    "level": "max",
+    "loses": {
+      "en": "Dictation and apps that depend on that service.",
+      "es": "El dictado y las apps que dependen de ese servicio."
+    },
+    "name": {
+      "en": "Online speech recognition",
+      "es": "Reconocimiento de voz en línea"
+    },
+    "risk": "medium",
+    "source": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-privacy#allowinputpersonalization",
+    "undo": "full"
+  },
+  {
+    "about": {
+      "en": "Windows does not save snapshots of your screen to search later.",
+      "es": "Windows no guarda capturas de tu pantalla para buscarlas después."
+    },
+    "allowed": {
+      "en": "Allowed",
+      "es": "Permitido"
+    },
+    "anyEdition": false,
+    "availability": "ready",
+    "blocked": {
+      "en": "Blocked",
+      "es": "Bloqueado"
+    },
+    "canUndo": false,
+    "category": "ai",
+    "documentedHere": true,
+    "id": "recall",
+    "isBlocked": false,
+    "level": "max",
+    "loses": {
+      "en": "Any snapshots you already have are deleted for good. Undo only allows new ones.",
+      "es": "Se borran para siempre las capturas que ya tengas. Deshacer solo permite guardar nuevas."
+    },
+    "name": {
+      "en": "Recall snapshots",
+      "es": "Capturas de Recall"
+    },
+    "risk": "high",
+    "source": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-windowsai#disableaidataanalysis",
+    "undo": "data-loss"
   }
 ]

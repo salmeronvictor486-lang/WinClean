@@ -7,15 +7,19 @@
 pub mod catalog;
 mod category;
 pub mod engine;
+pub mod journal;
+pub mod packages;
 pub mod platform;
 pub mod registry;
 pub mod restore_point;
+mod usage;
 mod user;
 
 pub use category::Category;
 pub use engine::{Outcome, Problem, SettingView};
 pub use platform::{Edition, WindowsGeneration};
 pub use restore_point::RestorePoint;
+pub use usage::Usage;
 
 use serde::Serialize;
 use std::sync::{Mutex, MutexGuard, PoisonError};
@@ -57,34 +61,66 @@ fn turn() -> MutexGuard<'static, ()> {
 }
 
 #[cfg(windows)]
-fn this_pc() -> engine::Engine<impl registry::Registry> {
+type ThisPc = engine::Engine<registry::WindowsRegistry, packages::WindowsPackages>;
+
+#[cfg(windows)]
+fn this_pc() -> ThisPc {
+    let user = user::session_user_sid();
     engine::Engine {
         registry: registry::WindowsRegistry,
+        packages: packages::WindowsPackages,
         machine: engine::Machine {
             build: platform::current_build(),
             edition: platform::current_edition(),
-            user: user::session_user_sid(),
+            runs_as_user: user.is_some() && user == user::process_user_sid(),
+            user,
         },
     }
 }
 
+#[cfg(not(windows))]
+type ThisPc = engine::Engine<registry::MemoryRegistry, packages::MemoryPackages>;
+
 /// Outside Windows there is nothing to change: every setting is unavailable.
 #[cfg(not(windows))]
-fn this_pc() -> engine::Engine<impl registry::Registry> {
+fn this_pc() -> ThisPc {
     engine::Engine {
         registry: registry::MemoryRegistry::default(),
+        packages: packages::MemoryPackages::default(),
         machine: engine::Machine {
             build: None,
             edition: Edition::Other,
             user: None,
+            runs_as_user: false,
         },
     }
 }
 
-/// Every setting with its current state. Read-only.
-pub fn settings() -> Vec<SettingView> {
+/// Everything the UI shows about this PC.
+#[derive(Debug, Clone, Serialize)]
+pub struct Overview {
+    pub settings: Vec<SettingView>,
+    /// Newest first.
+    pub history: Vec<journal::Entry>,
+    /// Measured just before the first change that is still active.
+    pub before: Option<journal::Baseline>,
+    pub now: Option<Usage>,
+}
+
+/// Every setting with its current state, history and measurements. Changes no
+/// setting; it only tidies WinClean's own notes.
+pub fn overview() -> Overview {
     let _turn = turn();
-    this_pc().settings()
+    let pc = this_pc();
+    if platform::is_elevated() {
+        pc.forget_returned_apps();
+    }
+    Overview {
+        settings: pc.settings(),
+        history: journal::history(&pc.registry),
+        before: journal::baseline(&pc.registry),
+        now: usage::measure(pc.machine.user.as_deref()),
+    }
 }
 
 /// Applies settings of the catalog, saving their previous values first.
@@ -93,7 +129,19 @@ pub fn apply(ids: &[String]) -> Vec<Outcome> {
     if !platform::is_elevated() {
         return engine::refuse(ids, Problem::NotAdmin);
     }
-    this_pc().apply(ids)
+    let pc = this_pc();
+    let at = journal::now();
+    let before = (!anything_active(&pc))
+        .then(|| usage::measure(pc.machine.user.as_deref()))
+        .flatten()
+        .map(|usage| journal::Baseline { at, usage });
+    let outcomes = pc.apply(ids);
+    // Losing the history or the measurement must not hide the real result.
+    if before.is_some() && outcomes.iter().any(|o| o.changed) {
+        let _ = journal::set_baseline(&pc.registry, before.as_ref());
+    }
+    let _ = journal::record(&pc.registry, journal::Kind::Apply, &outcomes, at);
+    outcomes
 }
 
 /// Brings back the exact values from before.
@@ -102,7 +150,17 @@ pub fn undo(ids: &[String]) -> Vec<Outcome> {
     if !platform::is_elevated() {
         return engine::refuse(ids, Problem::NotAdmin);
     }
-    this_pc().undo(ids)
+    let pc = this_pc();
+    let outcomes = pc.undo(ids);
+    if !anything_active(&pc) {
+        let _ = journal::set_baseline(&pc.registry, None);
+    }
+    let _ = journal::record(&pc.registry, journal::Kind::Undo, &outcomes, journal::now());
+    outcomes
+}
+
+fn anything_active(pc: &ThisPc) -> bool {
+    pc.settings().iter().any(|s| s.can_undo)
 }
 
 #[cfg(test)]

@@ -1,6 +1,6 @@
 import type { CategoryId } from "./types";
 
-type IconName = CategoryId | "home" | "active" | "manual" | "arrow" | "back" | "check" | "shield" | "minimize" | "maximize" | "close";
+type IconName = CategoryId | "home" | "active" | "history" | "manual" | "arrow" | "back" | "check" | "shield" | "minimize" | "maximize" | "close";
 
 // Own line icons on a 20x20 grid.
 const paths: Record<IconName, string> = {
@@ -12,6 +12,7 @@ const paths: Record<IconName, string> = {
   performance: '<path d="M3.7 14.5a7 7 0 1 1 12.6 0"/><path d="m10 11.5 3-3.7"/>',
   manual: '<path d="M3.5 6.5h6M14.5 6.5h2M3.5 13.5h2M10.5 13.5h6"/><circle cx="12" cy="6.5" r="2.2"/><circle cx="8" cy="13.5" r="2.2"/>',
   active: '<path d="M4 5.5v4h4"/><path d="M4.4 9.2a6 6 0 1 1-.3 3.3"/>',
+  history: '<circle cx="10" cy="10" r="6.5"/><path d="M10 6.2V10l2.6 1.6"/>',
   arrow: '<path d="M4 10h11.5M11.5 6l4 4-4 4"/>',
   back: '<path d="M16 10H4.5M8.5 6l-4 4 4 4"/>',
   check: '<path d="m5 10.4 3.3 3.3L15 6.8"/>',

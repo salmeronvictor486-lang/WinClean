@@ -31,7 +31,11 @@ tocar un equipo real.
 7. **Nunca aflojar.** Si el valor actual ya es igual o más estricto, no se toca.
 8. **Todo o nada.** Cada valor se lee después de escribirlo. Si uno falla, el ajuste entero vuelve a
    como estaba.
-9. **Órdenes con permiso explícito.** La ventana solo puede llamar a cinco órdenes, declaradas en
+9. **Apps con nombre exacto.** Las apps se quitan con la API de Windows y solo por el nombre de familia que está en el
+   catálogo, nunca con PowerShell. Si WinClean se abre con otra cuenta de administrador no se ofrecen, porque Windows
+   quitaría las de esa cuenta.
+10. **El historial solo informa.** Nunca se usa para deshacer.
+11. **Órdenes con permiso explícito.** La ventana solo puede llamar a cinco órdenes, declaradas en
    `build.rs` y permitidas en `capabilities/default.json`.
 
 ## Límites conocidos
@@ -41,11 +45,12 @@ Telemetría, Copilot y Recall están comprobados en la documentación de Microso
 | Tema | Límite |
 |---|---|
 | Telemetría | El valor 0 (desactivada) solo funciona en Enterprise, Education y Server. En Home y Pro lo mínimo es el nivel «obligatorio». [Fuente](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-system) |
-| Copilot | `TurnOffWindowsCopilot` está obsoleta y no sirve para la app nueva. La política que quita la app exige varias condiciones y su página se contradice sobre Pro: la tabla de ediciones lo excluye y el texto lo incluye. Habrá que tratarla como una app desinstalable. [Fuente](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-windowsai) |
+| Copilot | `TurnOffWindowsCopilot` está obsoleta y no sirve para la app nueva. La política que quita la app exige varias condiciones y su página se contradice sobre Pro: la tabla de ediciones lo excluye y el texto lo incluye. Por eso se desinstala la app, como explica Microsoft. [Fuente](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-windowsai) |
 | Windows Home | Microsoft documenta estas políticas para Pro, Enterprise y Education. En Home la app las ofrece con un aviso y **sin marcar**, porque puede que no tengan efecto. |
 | «Permitido» | Significa que ninguna política lo bloquea. Puede que ya lo hayas apagado tú en Configuración. |
 | Recall | La política figura para Pro, Enterprise y Education, no para Home. Desactivarlo borra las capturas guardadas, y eso **no se puede deshacer**. [Fuente](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-windowsai) |
-| Apps eliminadas | Deshacer significa reinstalar la app. Sus datos locales pueden perderse. Por eso no estarán en «Recomendado». |
+| Apps eliminadas | Deshacer significa reinstalar la app. Sus datos locales pueden perderse. Por eso nunca salen marcadas. |
+| Servicios | No hay ninguna página de Microsoft que recomiende apagar servicios en un PC doméstico, así que no se tocan. La categoría trata Edge y los mapas. |
 | Restauración | Crear un punto puede fallar si la protección del sistema está desactivada. La app avisa y pregunta. Si ya hay uno de las últimas 24 horas, Windows usa ese. [Fuente](https://learn.microsoft.com/en-us/windows/win32/sr/calling-srsetrestorepoint) |
 
 ## Niveles y modo manual
@@ -56,15 +61,15 @@ manual.
 | Nivel | Qué toca | Riesgo |
 |---|---|---|
 | Básico (el recomendado) | Publicidad, sugerencias y telemetría opcional | Solo bajo |
-| Intermedio | Además, funciones de IA y apps preinstaladas | Hasta medio |
-| Máximo | Además, arranque, servicios opcionales y efectos visuales | Hasta alto |
+| Intermedio | Además, Copilot y otra IA, widgets, apps preinstaladas y Edge al arrancar | Hasta medio |
+| Máximo | Además, Recall, voz en línea, segundo plano y animaciones | Hasta alto |
 | Manual | Solo lo que elija el usuario, uno a uno con interruptores | El de cada ajuste |
 
 - **Aviso previo.** Antes de aplicar se ve cada cambio: valor de ahora, valor después, qué se
   pierde, riesgo y si se puede deshacer. Cada línea se puede desmarcar. El modo
   manual pasa por el mismo aviso.
 - **Aviso posterior.** Al terminar se muestra qué se aplicó, qué falló y cómo deshacerlo.
-- **Lo que no tiene vuelta atrás nunca sale marcado.** Hay que elegirlo a mano.
+- **Las apps y lo que borra datos nunca salen marcados.** Hay que elegirlo a mano.
 - **«Máximo» no se salta ninguna protección** ni promete una mejora concreta. La app enseñará las
   medidas reales de antes y después.
 
@@ -81,12 +86,13 @@ manual.
 La lista completa, con sus claves y sus fuentes, está en [SETTINGS.md](SETTINGS.md). Se genera desde
 el catálogo con `npm run generate`, y un test falla si se queda antigua.
 
-Descartados en la fase 2:
+Descartados:
 
 - **Consejos de Windows** y **funciones para consumidores** (`AllowWindowsTips` y
   `AllowWindowsConsumerFeatures`): Microsoft excluye la edición Pro.
 - **Click to Do**: la política solo figura para versiones Insider.
-- **Reconocimiento de voz en línea**: apagarlo quita el dictado, así que no es un cambio «básico».
+- **Barra lateral de Edge** (`HubsSidebarEnabled`): ya no controla el botón de Copilot.
+- **Lista de apps de Windows** (`RemoveDefaultMicrosoftStorePackages`): solo Enterprise y Education.
 
 ## Fases
 

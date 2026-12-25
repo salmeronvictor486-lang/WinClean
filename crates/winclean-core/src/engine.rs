@@ -8,12 +8,15 @@
 //! administrators can write. Being in the registry, a Windows restore point
 //! brings back the settings and this record together.
 
-use crate::catalog::{self, Level, Risk, Scope, Setting, Text, Value};
+use crate::catalog::{self, Action, Level, Risk, Scope, Setting, Text, Undo, Value};
+use crate::packages::{Packages, Reinstall};
 use crate::registry::{Hive, RawValue, Registry};
 use crate::{Category, Edition};
 use serde::{Deserialize, Serialize};
 use std::io;
 
+/// WinClean's own key. The history and the measurement are values here.
+pub const HOME: &str = r"SOFTWARE\WinClean";
 pub const BACKUPS: &str = r"SOFTWARE\WinClean\Backups";
 const RECORD_VERSION: u32 = 1;
 
@@ -24,10 +27,14 @@ pub struct Machine {
     pub edition: Edition,
     /// SID of the person using the session, if it could be identified.
     pub user: Option<String>,
+    /// `false` when another account accepted the administrator prompt. Windows
+    /// can then only uninstall apps of that other account.
+    pub runs_as_user: bool,
 }
 
-pub struct Engine<R: Registry> {
+pub struct Engine<R: Registry, P: Packages> {
     pub registry: R,
+    pub packages: P,
     pub machine: Machine,
 }
 
@@ -38,6 +45,7 @@ pub enum Availability {
     Ready,
     WrongWindows,
     NoUser,
+    OtherAccount,
     Unreadable,
 }
 
@@ -49,8 +57,7 @@ pub struct SettingView {
     pub category: Category,
     pub level: Level,
     pub risk: Risk,
-    /// Every setting so far brings back the exact previous value.
-    pub undo: &'static str,
+    pub undo: Undo,
     pub name: Text,
     pub about: Text,
     pub loses: Text,
@@ -62,7 +69,7 @@ pub struct SettingView {
     pub is_blocked: bool,
     /// `true` when WinClean changed it, so it can be undone.
     pub can_undo: bool,
-    /// Microsoft documents these policies for Pro, Enterprise and Education.
+    /// Microsoft documents it for this edition of Windows.
     pub documented_here: bool,
 }
 
@@ -73,6 +80,7 @@ pub enum Problem {
     NotAdmin,
     WrongWindows,
     NoUser,
+    OtherAccount,
     /// The current values could not be read or saved. Nothing was changed.
     BackupFailed,
     /// A write failed and everything is as it was.
@@ -82,6 +90,8 @@ pub enum Problem {
     NothingToUndo,
     /// Undo failed at least in part. The backup is kept to try again.
     UndoFailed,
+    /// Not an error: the Store is open so the user can install the app.
+    FinishInStore,
 }
 
 #[derive(Debug)]
@@ -132,9 +142,32 @@ fn with_parents(key: &str) -> impl Iterator<Item = &str> {
     std::iter::successors(Some(key), |k| k.rfind('\\').map(|end| &k[..end]))
 }
 
-impl<R: Registry> Engine<R> {
+impl<R: Registry, P: Packages> Engine<R, P> {
     pub fn settings(&self) -> Vec<SettingView> {
         catalog::CATALOG.iter().map(|s| self.view(s)).collect()
+    }
+
+    /// Someone installed a removed app again: there is nothing left to undo, and
+    /// the uninstaller must not warn about it.
+    pub fn forget_returned_apps(&self) {
+        for s in catalog::CATALOG {
+            let (Action::App(family), Ok(hive)) = (s.action, self.hive(s)) else {
+                continue;
+            };
+            if matches!(self.load(s, &hive), Ok(Some(_)))
+                && matches!(self.packages.is_installed(family), Ok(true))
+            {
+                let _ = self.forget(s, &hive);
+            }
+        }
+    }
+
+    /// Is everything already as WinClean would leave it?
+    fn is_done(&self, s: &Setting, hive: &Hive) -> io::Result<bool> {
+        match s.action {
+            Action::Registry(_) => Ok(all_blocked(s, &self.read_all(s, hive)?)),
+            Action::App(family) => Ok(!self.packages.is_installed(family)?),
+        }
     }
 
     fn view(&self, s: &'static Setting) -> SettingView {
@@ -142,11 +175,14 @@ impl<R: Registry> Engine<R> {
         let mut can_undo = false;
         let availability = match self.hive(s) {
             Err(Problem::NoUser) => Availability::NoUser,
+            Err(Problem::OtherAccount) => Availability::OtherAccount,
             Err(_) => Availability::WrongWindows,
-            Ok(hive) => match (self.read_all(s, &hive), self.load(s, &hive)) {
-                (Ok(now), Ok(record)) => {
-                    is_blocked = all_blocked(s, &now);
-                    can_undo = record.is_some();
+            Ok(hive) => match (self.is_done(s, &hive), self.load(s, &hive)) {
+                (Ok(done), Ok(record)) => {
+                    is_blocked = done;
+                    // An app that is back needs no undo, whoever installed it.
+                    let is_app = matches!(s.action, Action::App(_));
+                    can_undo = record.is_some() && (done || !is_app);
                     Availability::Ready
                 }
                 _ => Availability::Unreadable,
@@ -157,7 +193,7 @@ impl<R: Registry> Engine<R> {
             category: s.category,
             level: s.level,
             risk: s.risk,
-            undo: "full",
+            undo: s.undo,
             name: s.name,
             about: s.about,
             loses: s.loses,
@@ -167,7 +203,7 @@ impl<R: Registry> Engine<R> {
             availability,
             is_blocked,
             can_undo,
-            documented_here: self.machine.edition == Edition::ProOrHigher,
+            documented_here: s.any_edition || self.machine.edition == Edition::ProOrHigher,
         }
     }
 
@@ -189,12 +225,13 @@ impl<R: Registry> Engine<R> {
     fn apply_one(&self, id: &str) -> Result<bool, Failure> {
         let s = find(id)?;
         let hive = self.hive(s).map_err(|p| fail(p, "not available here"))?;
+        let done = self.is_done(s, &hive);
+        if done.map_err(|e| fail(Problem::BackupFailed, e))? {
+            return Ok(false);
+        }
         let before = self
             .read_all(s, &hive)
             .map_err(|e| fail(Problem::BackupFailed, e))?;
-        if all_blocked(s, &before) {
-            return Ok(false);
-        }
 
         // If WinClean already changed this setting once, the oldest backup is
         // the one that matters: keep it.
@@ -208,7 +245,11 @@ impl<R: Registry> Engine<R> {
             })?;
         }
 
-        let Err(error) = self.write_all(s, &hive, &before) else {
+        let result = match s.action {
+            Action::Registry(_) => self.write_all(s, &hive, &before),
+            Action::App(family) => self.packages.remove(family),
+        };
+        let Err(error) = result else {
             return Ok(true);
         };
         self.restore_all(s, &hive, &before).map_err(|undo_error| {
@@ -231,6 +272,12 @@ impl<R: Registry> Engine<R> {
             .load(s, &hive)
             .map_err(|e| fail(Problem::UndoFailed, e))?
             .ok_or_else(|| fail(Problem::NothingToUndo, "no saved values"))?;
+        if let Action::App(family) = s.action {
+            let result = self.packages.reinstall(family);
+            if result.map_err(|e| fail(Problem::UndoFailed, e))? == Reinstall::StoreOpened {
+                return Err(fail(Problem::FinishInStore, "the Store was opened"));
+            }
+        }
         self.restore_all(s, &hive, &record.values)
             .and_then(|()| self.forget(s, &hive))
             .map_err(|e| fail(Problem::UndoFailed, e))
@@ -244,6 +291,9 @@ impl<R: Registry> Engine<R> {
         match s.scope {
             Scope::Machine => Ok(Hive::Machine),
             Scope::User => match &self.machine.user {
+                Some(_) if matches!(s.action, Action::App(_)) && !self.machine.runs_as_user => {
+                    Err(Problem::OtherAccount)
+                }
                 Some(sid) => Ok(Hive::User(sid.clone())),
                 None => Err(Problem::NoUser),
             },
@@ -251,7 +301,7 @@ impl<R: Registry> Engine<R> {
     }
 
     fn read_all(&self, s: &Setting, hive: &Hive) -> io::Result<Vec<Saved>> {
-        s.values
+        s.values()
             .iter()
             .map(|v| {
                 let mut missing_keys = 0;
@@ -271,7 +321,7 @@ impl<R: Registry> Engine<R> {
     }
 
     fn write_all(&self, s: &Setting, hive: &Hive, before: &[Saved]) -> io::Result<()> {
-        for (v, old) in s.values.iter().zip(before) {
+        for (v, old) in s.values().iter().zip(before) {
             if is_blocked(v, old) {
                 continue;
             }
@@ -285,7 +335,7 @@ impl<R: Registry> Engine<R> {
     /// Puts every value back, even if one of them fails.
     fn restore_all(&self, s: &Setting, hive: &Hive, saved: &[Saved]) -> io::Result<()> {
         let mut result = Ok(());
-        for (v, old) in s.values.iter().zip(saved).rev() {
+        for (v, old) in s.values().iter().zip(saved).rev() {
             result = result.and(self.restore_one(hive, v, old));
         }
         result
@@ -324,11 +374,11 @@ impl<R: Registry> Engine<R> {
         let record: Record =
             serde_json::from_str(&raw.as_string().ok_or_else(damaged)?).map_err(|_| damaged())?;
         // Never write anything that is not exactly this setting.
-        let same_values = record.values.len() == s.values.len()
+        let same_values = record.values.len() == s.values().len()
             && record
                 .values
                 .iter()
-                .zip(s.values)
+                .zip(s.values())
                 .all(|(old, v)| old.name == v.name);
         if record.version != RECORD_VERSION || record.hive != *hive || !same_values {
             return Err(damaged());
@@ -340,9 +390,7 @@ impl<R: Registry> Engine<R> {
         let record = Record {
             version: RECORD_VERSION,
             hive: hive.clone(),
-            applied_at: std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .map_or(0, |d| d.as_secs()),
+            applied_at: crate::journal::now(),
             values: values.to_vec(),
         };
         let raw = RawValue::string(&serde_json::to_string(&record)?);
@@ -385,7 +433,7 @@ fn is_blocked(v: &Value, now: &Saved) -> bool {
 }
 
 fn all_blocked(s: &Setting, now: &[Saved]) -> bool {
-    s.values.iter().zip(now).all(|(v, n)| is_blocked(v, n))
+    s.values().iter().zip(now).all(|(v, n)| is_blocked(v, n))
 }
 
 fn outcome(id: &str, result: Result<bool, Failure>) -> Outcome {
@@ -412,23 +460,28 @@ pub(crate) fn refuse(ids: &[String], problem: Problem) -> Vec<Outcome> {
 mod tests {
     use super::*;
     use crate::catalog::CATALOG;
+    use crate::packages::MemoryPackages;
     use crate::registry::MemoryRegistry;
 
     const SID: &str = "S-1-5-21-1-2-3-1001";
     const M: Hive = Hive::Machine;
     const DATA: &str = r"SOFTWARE\Policies\Microsoft\Windows\DataCollection";
 
-    fn engine() -> Engine<MemoryRegistry> {
+    type TestEngine = Engine<MemoryRegistry, MemoryPackages>;
+
+    fn engine() -> TestEngine {
         let registry = MemoryRegistry::default();
         registry.create_key(&M, r"SOFTWARE\Policies\Microsoft\Windows");
         registry.create_key(&M, r"SOFTWARE\Microsoft\Windows\CurrentVersion\Policies");
         registry.create_key(&Hive::User(SID.into()), r"Software\Policies");
         Engine {
             registry,
+            packages: MemoryPackages::with_everything_installed(),
             machine: Machine {
                 build: Some(26100),
                 edition: Edition::ProOrHigher,
                 user: Some(SID.into()),
+                runs_as_user: true,
             },
         }
     }
@@ -441,7 +494,7 @@ mod tests {
         vec![id.to_owned()]
     }
 
-    fn view(e: &Engine<MemoryRegistry>, id: &str) -> SettingView {
+    fn view(e: &TestEngine, id: &str) -> SettingView {
         e.settings().into_iter().find(|s| s.id == id).unwrap()
     }
 
@@ -618,7 +671,7 @@ mod tests {
         let mut e = engine();
         e.machine.build = Some(19045);
         for s in e.settings() {
-            let only_11 = ["widgets", "paint-ai"].contains(&s.id);
+            let only_11 = catalog::find(s.id).unwrap().min_build > 19045;
             assert_eq!(s.availability == Availability::WrongWindows, only_11);
         }
         assert_eq!(
@@ -630,5 +683,67 @@ mod tests {
             .apply(&all())
             .iter()
             .all(|o| o.problem == Some(Problem::WrongWindows)));
+    }
+
+    #[test]
+    fn apps_go_and_come_back() {
+        let e = engine();
+        let before = e.registry.snapshot();
+        assert!(e.apply(&ids("app-weather"))[0].changed);
+        assert!(view(&e, "app-weather").is_blocked && view(&e, "app-weather").can_undo);
+        assert!(!view(&e, "app-solitaire").is_blocked);
+        assert!(e.undo(&ids("app-weather"))[0].changed);
+        assert!(!view(&e, "app-weather").is_blocked);
+        assert_eq!(e.registry.snapshot(), before);
+    }
+
+    #[test]
+    fn an_app_that_only_the_store_can_bring_back_is_not_forgotten() {
+        let mut e = engine();
+        e.packages.only_from_store = true;
+        let before = e.registry.snapshot();
+        e.apply(&ids("copilot"));
+        let o = &e.undo(&ids("copilot"))[0];
+        assert_eq!(o.problem, Some(Problem::FinishInStore));
+        assert!(view(&e, "copilot").can_undo);
+        // The user installs it from the Store.
+        e.packages
+            .installed
+            .borrow_mut()
+            .push("Microsoft.Copilot_8wekyb3d8bbwe");
+        assert!(!view(&e, "copilot").can_undo);
+        e.forget_returned_apps();
+        assert_eq!(e.registry.snapshot(), before);
+        assert!(e.apply(&ids("copilot"))[0].changed);
+    }
+
+    #[test]
+    fn an_app_that_cannot_be_removed_leaves_no_trace() {
+        let mut e = engine();
+        e.packages.fails = true;
+        let before = e.registry.snapshot();
+        let o = &e.apply(&ids("copilot"))[0];
+        assert_eq!(o.problem, Some(Problem::WriteFailed));
+        assert_eq!(e.registry.snapshot(), before);
+    }
+
+    #[test]
+    fn apps_of_another_account_are_never_removed() {
+        let mut e = engine();
+        e.machine.runs_as_user = false;
+        assert_eq!(
+            e.apply(&ids("copilot"))[0].problem,
+            Some(Problem::OtherAccount)
+        );
+        assert_eq!(view(&e, "copilot").availability, Availability::OtherAccount);
+        assert!(e.apply(&ids("tailored-experiences"))[0].changed);
+    }
+
+    #[test]
+    fn home_only_confirms_what_microsoft_documents_for_it() {
+        let mut e = engine();
+        e.machine.edition = Edition::Home;
+        assert!(!view(&e, "widgets").documented_here);
+        assert!(view(&e, "edge-startup").documented_here);
     }
 }
