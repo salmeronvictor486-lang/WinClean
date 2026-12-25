@@ -1,0 +1,27 @@
+name: Proponer un ajuste · Suggest a setting
+description: Algo de Windows que te gustaría poder apagar.
+labels: [setting]
+body:
+  - type: input
+    id: what
+    attributes:
+      label: ¿Qué quieres apagar? · What do you want to switch off?
+    validations: { required: true }
+  - type: input
+    id: source
+    attributes:
+      label: Página de Microsoft que lo documenta · Microsoft page that documents it
+      description: Sin ella no puede entrar. Si no la encuentras, dilo y la buscamos. · It cannot go in without one. If you cannot find it, say so.
+      placeholder: https://learn.microsoft.com/...
+    validations: { required: true }
+  - type: textarea
+    id: loses
+    attributes:
+      label: ¿Qué se pierde al apagarlo? · What is lost when it is off?
+  - type: checkboxes
+    id: never
+    attributes:
+      label: Límites · Limits
+      options:
+        - label: No toca Defender, el cortafuegos, Windows Update, SmartScreen, UAC ni WebView2. · It does not touch any of those.
+          required: true

@@ -5,12 +5,13 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  workflow_call: # release.yml runs exactly these checks before publishing
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -21,11 +22,11 @@ jobs:
     steps:
       # Only official GitHub actions: this app runs as administrator, so the
       # build chain is kept as small as possible.
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -33,7 +34,7 @@ jobs:
       - name: Install the pinned Rust toolchain
         run: rustup toolchain install
 
-      - uses: actions/cache@v5
+      - uses: actions/cache@v6
         with:
           path: |
             ~/.cargo/registry
@@ -54,6 +55,24 @@ jobs:
 
       - name: Tests
         run: cargo test --workspace --locked
+
+      # A tiny Store-style app of our own, to prove that uninstalling works.
+      - name: Install a test app
+        shell: powershell
+        run: |
+          reg add HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock /v AllowDevelopmentWithoutDevLicense /t REG_DWORD /d 1 /f
+          $folder = "$env:RUNNER_TEMP\test-app"
+          Copy-Item crates\winclean-core\tests\test-app $folder -Recurse
+          Copy-Item src-tauri\icons\128x128.png $folder\logo.png
+          Copy-Item $env:SystemRoot\System32\whoami.exe $folder\app.exe
+          Add-AppxPackage -Register $folder\AppxManifest.xml
+          $family = (Get-AppxPackage WinClean.TestApp).PackageFamilyName
+          if (-not $family) { throw "The test app was not installed" }
+          "WINCLEAN_TEST_APP=$family" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
+
+      # This machine is thrown away afterwards, so it is safe to really change it.
+      - name: Apply and undo every setting on the real registry
+        run: cargo test -p winclean-core --test real_windows --locked -- --ignored --nocapture
 
       - name: Build the installer
         run: npm run tauri build -- -- --locked
@@ -81,6 +100,10 @@ jobs:
           if ($app.HasExited) { throw "WinClean closed on start with code $($app.ExitCode)" }
           "Window title: '$($app.MainWindowTitle)'"
           if ($app.MainWindowTitle -ne "WinClean") { throw "Main window not found" }
+          # Server has no System Restore: the helper must say so (2), not crash.
+          $helper = Start-Process "$env:ProgramFiles\WinClean\winclean.exe" -ArgumentList "--create-restore-point" -Wait -PassThru
+          "Restore point helper: $($helper.ExitCode)"
+          if ($helper.ExitCode -notin 0, 2) { throw "The restore point helper failed" }
           Add-Type -AssemblyName System.Drawing, System.Windows.Forms
           $area = [Windows.Forms.Screen]::PrimaryScreen.Bounds
           $image = New-Object Drawing.Bitmap $area.Width, $area.Height

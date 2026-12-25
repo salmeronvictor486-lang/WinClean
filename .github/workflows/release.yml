@@ -1,0 +1,44 @@
+name: Release
+
+# Runs every CI check and leaves a DRAFT release with the installer. A person
+# always reads it, tries it and publishes it. Steps: docs/RELEASING.md
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  draft:
+    name: Draft release
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: WinClean-Setup.exe
+          path: installer
+
+      - name: Create the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="$(node -p 'require("./package.json").version')"
+          notes="docs/releases/$version.md"
+          test -f "$notes" || { echo "Write $notes first"; exit 1; }
+          file="$(find installer -type f -name '*.exe')"
+          test "$(head -c 2 "$file")" = MZ || { echo "This is not an installer: $file"; exit 1; }
+          test "$file" = WinClean-Setup.exe || cp "$file" WinClean-Setup.exe
+          { cat "$notes"; printf '\n**SHA-256** `%s`\n' "$(sha256sum WinClean-Setup.exe | cut -d' ' -f1)"; } > notes.md
+          gh release create "v$version" WinClean-Setup.exe --repo "$GITHUB_REPOSITORY" \
+            --draft --prerelease --target "$GITHUB_SHA" --title "WinClean $version" --notes-file notes.md

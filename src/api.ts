@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import type { AppInfo, PlannedChange } from "./types";
+import type { AppInfo, Outcome, Overview, RestorePoint } from "./types";
 
 // VITE_MOCK=1 is set only for browser previews and screenshots. It is replaced
 // at build time, so normal builds contain no simulated data at all.
@@ -13,12 +13,32 @@ export async function getAppInfo(): Promise<AppInfo> {
   return invoke<AppInfo>("app_info");
 }
 
-/** The settings engine arrives in phase 2; until then the real app has none. */
-export async function getChanges(): Promise<PlannedChange[]> {
+export async function getOverview(): Promise<Overview> {
   if (import.meta.env.VITE_MOCK === "1") {
-    return (await import("./mock")).mockChanges;
+    return (await import("./mock")).mockOverview();
   }
-  return [];
+  return invoke<Overview>("overview");
+}
+
+export async function applySettings(ids: string[]): Promise<Outcome[]> {
+  if (import.meta.env.VITE_MOCK === "1") {
+    return (await import("./mock")).mockApply(ids);
+  }
+  return invoke<Outcome[]>("apply_settings", { ids });
+}
+
+export async function undoSettings(ids: string[]): Promise<Outcome[]> {
+  if (import.meta.env.VITE_MOCK === "1") {
+    return (await import("./mock")).mockUndo(ids);
+  }
+  return invoke<Outcome[]>("undo_settings", { ids });
+}
+
+export async function createRestorePoint(): Promise<RestorePoint> {
+  if (import.meta.env.VITE_MOCK === "1") {
+    return (await import("./mock")).mockRestorePoint();
+  }
+  return invoke<RestorePoint>("create_restore_point");
 }
 
 export type WindowAction = "minimize" | "maximize" | "close";

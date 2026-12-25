@@ -1,5 +1,14 @@
 fn main() {
-    let mut attributes = tauri_build::Attributes::new();
+    // Listing the commands makes Tauri refuse any that the capability file does
+    // not allow explicitly.
+    let mut attributes =
+        tauri_build::Attributes::new().app_manifest(tauri_build::AppManifest::new().commands(&[
+            "app_info",
+            "overview",
+            "apply_settings",
+            "undo_settings",
+            "create_restore_point",
+        ]));
 
     // Release builds ask Windows for administrator rights (UAC prompt) through
     // an embedded manifest. Debug builds and tests do not, so `cargo test` and

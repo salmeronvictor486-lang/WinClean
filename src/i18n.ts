@@ -1,4 +1,4 @@
-import type { CategoryId, LevelId, Mode, Risk, Undo, WindowsGeneration } from "./types";
+import type { CategoryId, LevelId, Mode, Problem, Risk, Setting, Undo, WindowsGeneration } from "./types";
 
 export type Lang = "es" | "en";
 
@@ -15,7 +15,8 @@ export interface Strings {
   notIncluded: string;
   never: string;
   review: (n: number) => string;
-  notReady: string;
+  allDone: string;
+  loading: string;
   choose: string;
   manualSteps: string[];
   manualLead: string;
@@ -30,9 +31,46 @@ export interface Strings {
   back: string;
   apply: (n: number) => string;
   summary: (count: Record<Undo, number>) => string;
-  emptyTitle: string;
-  emptyBody: string;
-  build: string;
+  youLose: string;
+  notTicked: string;
+  notInstalled: string;
+  history: string;
+  historyKind: Record<"apply" | "undo", string>;
+  historyFailed: Record<"apply" | "undo", string>;
+  historyEmpty: string;
+  beforeAfter: string;
+  before: string;
+  of: string;
+  measured: (date: string) => string;
+  notMeasured: string;
+  memory: string;
+  processes: string;
+  startupPrograms: string;
+  usageNote: string;
+  unavailable: Record<Exclude<Setting["availability"], "ready">, string>;
+  alreadyBlocked: string;
+  byWinClean: string;
+  undocumented: string;
+  undocumentedTag: string;
+  active: string;
+  activeBody: string;
+  activeNone: string;
+  undoOne: string;
+  undoAll: (n: number) => string;
+  working: Record<"restore" | "apply" | "undo", string>;
+  restoreNote: string;
+  restoreProblem: Record<"disabled" | "failed", string>;
+  restoreBody: string;
+  goOn: string;
+  resultTitle: Record<"apply" | "undo", (failed: number) => string>;
+  resultBody: Record<"apply" | "undo", string>;
+  storeTitle: string;
+  storeBody: string;
+  done: string;
+  unchanged: string;
+  finish: string;
+  problems: Record<Problem, string>;
+  unexpected: string;
   admin: string;
   yes: string;
   no: string;
@@ -70,12 +108,12 @@ export const strings: Record<Lang, Strings> = {
       medium: {
         name: "Intermedio",
         hint: "Más limpio",
-        body: "Añade las funciones de IA y las apps que no usas. Tú decides cuáles se van.",
+        body: "Añade las funciones de IA, los widgets y lo que arranca solo. Las apps se quitan solo si las marcas tú.",
       },
       max: {
         name: "Máximo",
         hint: "Avanzado",
-        body: "Reduce también lo que arranca solo y los efectos visuales. Perderás algunas funciones.",
+        body: "Reduce también lo que trabaja en segundo plano y los efectos visuales. Perderás algunas funciones.",
       },
       manual: {
         name: "Manual",
@@ -86,16 +124,19 @@ export const strings: Record<Lang, Strings> = {
     areas: [
       { from: "basic", text: "Publicidad y sugerencias" },
       { from: "basic", text: "Telemetría opcional" },
-      { from: "medium", text: "Copilot y otras funciones de IA" },
-      { from: "medium", text: "Apps preinstaladas" },
-      { from: "max", text: "Arranque y servicios opcionales" },
-      { from: "max", text: "Animaciones y efectos" },
+      { from: "medium", text: "Copilot e IA en Paint y Bloc de notas" },
+      { from: "medium", text: "Widgets y apps preinstaladas" },
+      { from: "medium", text: "Edge y mapas en segundo plano" },
+      { from: "max", text: "Recall y voz en línea" },
+      { from: "max", text: "Apps en segundo plano" },
+      { from: "max", text: "Animaciones de las ventanas" },
     ],
     included: "Incluido",
     notIncluded: "No incluido",
     never: "WinClean nunca toca Defender, el cortafuegos ni Windows Update.",
     review: (n) => (n === 1 ? "Revisar 1 cambio" : `Revisar ${n} cambios`),
-    notReady: "Los ajustes llegan en la siguiente versión. Esta todavía no cambia nada.",
+    allDone: "No queda nada que cambiar en este nivel.",
+    loading: "Leyendo el estado de Windows…",
     choose: "Elegir ajustes",
     manualSteps: [
       "Entra en una categoría y cambia lo que quieras",
@@ -114,22 +155,91 @@ export const strings: Record<Lang, Strings> = {
     undo: {
       full: "Se puede deshacer",
       reinstall: "Se reinstala, sin sus datos",
-      none: "No se puede deshacer",
+      "data-loss": "Borra datos para siempre",
     },
     restorePoint: "Crear antes un punto de restauración",
     back: "Volver",
     apply: (n) => (n === 1 ? "Aplicar 1 cambio" : `Aplicar ${n} cambios`),
-    summary: ({ full, reinstall, none }) => {
+    summary: ({ full, reinstall, "data-loss": none }) => {
       if (full + reinstall + none === 0) return "Nada marcado";
       if (reinstall + none === 0) return "Todo se puede deshacer";
-      return [full && `${full} con deshacer`, reinstall && `${reinstall} a reinstalar`, none && `${none} sin vuelta atrás`]
+      return [full && `${full} con deshacer`, reinstall && `${reinstall} a reinstalar`, none && `${none} con borrado de datos`]
         .filter(Boolean)
         .join(" · ");
     },
-    emptyTitle: "Todavía no hay ajustes",
-    emptyBody:
-      "Llegan en la siguiente versión, cada uno con su explicación, su riesgo y cómo deshacerlo.",
-    build: "Compilación",
+    youLose: "Pierdes:",
+    notTicked: "Las apps y lo que borra datos no vienen marcados. Márcalos tú si quieres quitarlos.",
+    notInstalled: "No está instalada",
+    history: "Historial",
+    historyKind: { apply: "Aplicado", undo: "Deshecho" },
+    historyFailed: { apply: "No aplicado", undo: "No deshecho" },
+    historyEmpty: "Aquí verás cada cambio que hagas, con su fecha.",
+    beforeAfter: "Antes y después",
+    before: "Antes",
+    of: "de",
+    measured: (date) => `«Antes» se midió el ${date}, justo antes del primer cambio.`,
+    notMeasured: "Al aplicar el primer cambio, WinClean guardará estas cifras para que puedas comparar.",
+    memory: "Memoria en uso",
+    processes: "Procesos abiertos",
+    startupPrograms: "Programas de arranque",
+    usageNote:
+      "Estas cifras suben y bajan solas según lo que tengas abierto. Para comparar bien, reinicia y abre los mismos programas. El arranque cuenta también los que hayas apagado en el Administrador de tareas.",
+    unavailable: {
+      "wrong-windows": "No existe en tu versión de Windows",
+      "no-user": "No se ha podido identificar con seguridad tu usuario",
+      "other-account": "Abre WinClean desde la cuenta que usa esta app",
+      unreadable: "No se ha podido leer su estado",
+    },
+    alreadyBlocked: "Ya estaba bloqueado, no por WinClean",
+    byWinClean: "Cambiado por WinClean",
+    undocumented:
+      "Microsoft no confirma que estos ajustes funcionen en tu edición de Windows. Puedes probarlos y deshacerlos, pero no vienen marcados.",
+    undocumentedTag: "Sin confirmar en tu edición",
+    active: "Cambios activos",
+    activeBody: "Lo que WinClean tiene cambiado ahora. Deshacer recupera el valor exacto que había antes. Las apps se vuelven a instalar.",
+    activeNone: "WinClean no tiene nada cambiado en este PC.",
+    undoOne: "Deshacer",
+    undoAll: (n) => (n === 1 ? "Deshacer todo (1)" : `Deshacer todo (${n})`),
+    working: {
+      restore: "Creando el punto de restauración. Puede tardar unos minutos…",
+      apply: "Aplicando los cambios…",
+      undo: "Deshaciendo los cambios…",
+    },
+    restoreNote: "Si hay uno de las últimas 24 horas, Windows usa ese.",
+    restoreProblem: {
+      disabled: "Windows tiene desactivados los puntos de restauración",
+      failed: "Windows no ha podido crear el punto de restauración",
+    },
+    restoreBody:
+      "Todavía no se ha cambiado nada. WinClean guarda igualmente los valores anteriores, así que podrás deshacer los cambios desde la app.",
+    goOn: "Aplicar sin punto de restauración",
+    resultTitle: {
+      apply: (failed) => (failed ? "Algunos cambios no se han aplicado" : "Cambios aplicados"),
+      undo: (failed) => (failed ? "Algunos cambios no se han deshecho" : "Cambios deshechos"),
+    },
+    resultBody: {
+      apply: "Algunos se notan después de reiniciar. Puedes deshacerlos cuando quieras en «Cambios activos».",
+      undo: "Vuelven los valores que había antes. Algunos se notan después de reiniciar.",
+    },
+    storeTitle: "Falta un paso en la Microsoft Store",
+    storeBody: "Windows ya no guarda copia de alguna app, así que hay que descargarla otra vez.",
+    done: "Hecho",
+    unchanged: "Ya estaba así",
+    finish: "Volver al inicio",
+    problems: {
+      "unknown-setting": "Este ajuste no existe en WinClean.",
+      "not-admin": "Hace falta abrir WinClean como administrador. No se ha cambiado nada.",
+      "wrong-windows": "No existe en tu versión de Windows. No se ha cambiado nada.",
+      "no-user": "No se ha podido identificar con seguridad tu usuario. No se ha cambiado nada.",
+      "other-account": "WinClean se abrió con otra cuenta de administrador y solo podría quitar las apps de esa cuenta. No se ha cambiado nada.",
+      "backup-failed": "No se ha podido guardar el valor anterior, así que no se ha cambiado nada.",
+      "write-failed": "Windows no ha dejado cambiarlo. Todo está como antes.",
+      incomplete: "Se ha quedado a medias. Los valores anteriores están guardados: prueba a deshacerlo.",
+      "nothing-to-undo": "No hay ningún valor anterior guardado.",
+      "undo-failed": "No se ha podido deshacer del todo. Los valores siguen guardados para volver a intentarlo.",
+      "finish-in-store": "Se ha abierto la Microsoft Store: instálala desde ahí. Si son varias, deshazlas de una en una.",
+    },
+    unexpected: "Algo ha fallado. Mira en «Cambios activos» qué ha quedado cambiado.",
     admin: "Administrador",
     yes: "Sí",
     no: "No",
@@ -165,12 +275,12 @@ export const strings: Record<Lang, Strings> = {
       medium: {
         name: "Medium",
         hint: "Cleaner",
-        body: "Adds AI features and apps you do not use. You decide which ones go.",
+        body: "Adds AI features, widgets and what starts on its own. Apps are removed only if you tick them.",
       },
       max: {
         name: "Maximum",
         hint: "Advanced",
-        body: "Also reduces what starts on its own and visual effects. You will lose some features.",
+        body: "Also reduces what works in the background and visual effects. You will lose some features.",
       },
       manual: {
         name: "Manual",
@@ -181,16 +291,19 @@ export const strings: Record<Lang, Strings> = {
     areas: [
       { from: "basic", text: "Ads and suggestions" },
       { from: "basic", text: "Optional telemetry" },
-      { from: "medium", text: "Copilot and other AI features" },
-      { from: "medium", text: "Preinstalled apps" },
-      { from: "max", text: "Startup and optional services" },
-      { from: "max", text: "Animations and effects" },
+      { from: "medium", text: "Copilot, and AI in Paint and Notepad" },
+      { from: "medium", text: "Widgets and preinstalled apps" },
+      { from: "medium", text: "Edge and maps in the background" },
+      { from: "max", text: "Recall and online speech" },
+      { from: "max", text: "Apps running in the background" },
+      { from: "max", text: "Window animations" },
     ],
     included: "Included",
     notIncluded: "Not included",
     never: "WinClean never touches Defender, the firewall or Windows Update.",
     review: (n) => (n === 1 ? "Review 1 change" : `Review ${n} changes`),
-    notReady: "Settings arrive in the next version. This one does not change anything yet.",
+    allDone: "There is nothing left to change at this level.",
+    loading: "Reading the state of Windows…",
     choose: "Choose settings",
     manualSteps: [
       "Open a category and change what you want",
@@ -209,21 +322,91 @@ export const strings: Record<Lang, Strings> = {
     undo: {
       full: "Can be undone",
       reinstall: "Reinstall only, data is lost",
-      none: "Cannot be undone",
+      "data-loss": "Deletes data for good",
     },
     restorePoint: "Create a restore point first",
     back: "Back",
     apply: (n) => (n === 1 ? "Apply 1 change" : `Apply ${n} changes`),
-    summary: ({ full, reinstall, none }) => {
+    summary: ({ full, reinstall, "data-loss": none }) => {
       if (full + reinstall + none === 0) return "Nothing ticked";
       if (reinstall + none === 0) return "Everything can be undone";
-      return [full && `${full} can be undone`, reinstall && `${reinstall} reinstall only`, none && `${none} cannot be undone`]
+      return [full && `${full} can be undone`, reinstall && `${reinstall} reinstall only`, none && `${none} deleting data`]
         .filter(Boolean)
         .join(" · ");
     },
-    emptyTitle: "No settings yet",
-    emptyBody: "They arrive in the next version, each with its explanation, risk and how to undo it.",
-    build: "Build",
+    youLose: "You lose:",
+    notTicked: "Apps and anything that deletes data are not ticked. Tick them yourself to remove them.",
+    notInstalled: "Not installed",
+    history: "History",
+    historyKind: { apply: "Applied", undo: "Undone" },
+    historyFailed: { apply: "Not applied", undo: "Not undone" },
+    historyEmpty: "Every change you make will show here, with its date.",
+    beforeAfter: "Before and after",
+    before: "Before",
+    of: "of",
+    measured: (date) => `“Before” was measured on ${date}, just before the first change.`,
+    notMeasured: "When you apply the first change, WinClean will save these figures so you can compare.",
+    memory: "Memory in use",
+    processes: "Running processes",
+    startupPrograms: "Startup programs",
+    usageNote:
+      "These figures go up and down on their own depending on what is open. For a fair comparison, restart and open the same programs. Startup also counts the ones you have switched off in Task Manager.",
+    unavailable: {
+      "wrong-windows": "Your version of Windows does not have it",
+      "no-user": "Your user could not be identified safely",
+      "other-account": "Open WinClean from the account that uses this app",
+      unreadable: "Its state could not be read",
+    },
+    alreadyBlocked: "Already blocked, not by WinClean",
+    byWinClean: "Changed by WinClean",
+    undocumented:
+      "Microsoft does not confirm that these settings work on your edition of Windows. You can try and undo them, but they are not ticked for you.",
+    undocumentedTag: "Not confirmed on your edition",
+    active: "Active changes",
+    activeBody: "What WinClean has changed right now. Undo brings back the exact previous value. Apps are installed again.",
+    activeNone: "WinClean has nothing changed on this PC.",
+    undoOne: "Undo",
+    undoAll: (n) => `Undo everything (${n})`,
+    working: {
+      restore: "Creating the restore point. It can take a few minutes…",
+      apply: "Applying the changes…",
+      undo: "Undoing the changes…",
+    },
+    restoreNote: "If there is one from the last 24 hours, Windows uses it.",
+    restoreProblem: {
+      disabled: "Restore points are switched off in Windows",
+      failed: "Windows could not create the restore point",
+    },
+    restoreBody:
+      "Nothing has been changed yet. WinClean still saves the previous values, so you will be able to undo the changes from the app.",
+    goOn: "Apply without a restore point",
+    resultTitle: {
+      apply: (failed) => (failed ? "Some changes were not applied" : "Changes applied"),
+      undo: (failed) => (failed ? "Some changes were not undone" : "Changes undone"),
+    },
+    resultBody: {
+      apply: "Some show up after a restart. You can undo them at any time in “Active changes”.",
+      undo: "The previous values are back. Some show up after a restart.",
+    },
+    storeTitle: "One step left in the Microsoft Store",
+    storeBody: "Windows no longer keeps a copy of some app, so it has to be downloaded again.",
+    done: "Done",
+    unchanged: "Already like that",
+    finish: "Back to home",
+    problems: {
+      "unknown-setting": "WinClean does not have this setting.",
+      "not-admin": "WinClean must be opened as administrator. Nothing was changed.",
+      "wrong-windows": "Your version of Windows does not have it. Nothing was changed.",
+      "no-user": "Your user could not be identified safely. Nothing was changed.",
+      "other-account": "WinClean was opened with another administrator account and could only remove that account's apps. Nothing was changed.",
+      "backup-failed": "The previous value could not be saved, so nothing was changed.",
+      "write-failed": "Windows did not allow the change. Everything is as before.",
+      incomplete: "It was left halfway. The previous values are saved: try to undo it.",
+      "nothing-to-undo": "There is no previous value saved.",
+      "undo-failed": "It could not be fully undone. The values are still saved, so you can try again.",
+      "finish-in-store": "The Microsoft Store is open: install it from there. If there are several, undo them one at a time.",
+    },
+    unexpected: "Something failed. Check “Active changes” to see what was changed.",
     admin: "Administrator",
     yes: "Yes",
     no: "No",

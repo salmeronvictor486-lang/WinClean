@@ -27,22 +27,50 @@ impl WindowsGeneration {
     }
 }
 
-/// Windows build number (e.g. `22631`), or `None` if not on Windows / unreadable.
-#[cfg(windows)]
-pub fn current_build() -> Option<u32> {
-    use winreg::enums::HKEY_LOCAL_MACHINE;
-    use winreg::RegKey;
+/// Microsoft documents most policies for Pro, Enterprise and Education only.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Edition {
+    Home,
+    ProOrHigher,
+    /// Windows Server, or an edition we do not know.
+    Other,
+}
 
-    let key = RegKey::predef(HKEY_LOCAL_MACHINE)
+impl Edition {
+    /// Classifies the `EditionID` that Windows keeps in the registry.
+    pub fn from_id(id: &str) -> Self {
+        let is = |names: &[&str]| names.iter().any(|n| id.starts_with(n));
+        if is(&["Core"]) {
+            Self::Home
+        } else if is(&["Professional", "Enterprise", "Education", "IoTEnterprise"]) {
+            Self::ProOrHigher
+        } else {
+            Self::Other
+        }
+    }
+}
+
+#[cfg(windows)]
+fn windows_info(name: &str) -> Option<String> {
+    winreg::RegKey::predef(winreg::enums::HKEY_LOCAL_MACHINE)
         .open_subkey(r"SOFTWARE\Microsoft\Windows NT\CurrentVersion")
-        .ok()?;
-    let text: String = key.get_value("CurrentBuildNumber").ok()?;
-    text.trim().parse().ok()
+        .and_then(|key| key.get_value(name))
+        .ok()
 }
 
 #[cfg(not(windows))]
-pub fn current_build() -> Option<u32> {
+fn windows_info(_name: &str) -> Option<String> {
     None
+}
+
+/// Windows build number (e.g. `22631`), or `None` if not on Windows / unreadable.
+pub fn current_build() -> Option<u32> {
+    windows_info("CurrentBuildNumber")?.trim().parse().ok()
+}
+
+pub fn current_edition() -> Edition {
+    windows_info("EditionID").map_or(Edition::Other, |id| Edition::from_id(&id))
 }
 
 /// `true` if this process runs with an elevated (administrator) token.
@@ -94,6 +122,19 @@ mod tests {
         assert_eq!(WindowsGeneration::from_build(Some(21999)), Windows10);
         assert_eq!(WindowsGeneration::from_build(Some(22000)), Windows11);
         assert_eq!(WindowsGeneration::from_build(Some(26100)), Windows11); // 24H2
+    }
+
+    #[test]
+    fn classifies_editions() {
+        for id in ["Core", "CoreN", "CoreSingleLanguage", "CoreCountrySpecific"] {
+            assert_eq!(Edition::from_id(id), Edition::Home);
+        }
+        for id in ["Professional", "ProfessionalWorkstation", "EnterpriseS"] {
+            assert_eq!(Edition::from_id(id), Edition::ProOrHigher);
+        }
+        for id in ["ServerDatacenter", ""] {
+            assert_eq!(Edition::from_id(id), Edition::Other);
+        }
     }
 
     /// Runs against the real registry of the CI machine.

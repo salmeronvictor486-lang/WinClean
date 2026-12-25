@@ -1,0 +1,35 @@
+name: Algo falla · Something is broken
+description: Un ajuste que no funciona, que no se deshace o un error en la app.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Escribe en español o en inglés. · Write in Spanish or English.
+  - type: textarea
+    id: what
+    attributes:
+      label: ¿Qué ha pasado y qué esperabas? · What happened, and what did you expect?
+    validations: { required: true }
+  - type: input
+    id: setting
+    attributes:
+      label: Ajuste afectado, si es uno · Setting, if it is about one
+      placeholder: "Widgets"
+  - type: input
+    id: windows
+    attributes:
+      label: Windows (edición y compilación, abajo a la izquierda en WinClean) · Edition and build
+      placeholder: "Windows 11 Home, 26100"
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes:
+      label: Versión de WinClean · WinClean version
+      placeholder: "0.1.0"
+    validations: { required: true }
+  - type: dropdown
+    id: undo
+    attributes:
+      label: ¿«Deshacer» lo ha arreglado? · Did "Undo" fix it?
+      options: ["Sí · Yes", "No", "No lo he probado · Not tried"]
+    validations: { required: true }

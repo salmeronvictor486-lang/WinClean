@@ -21,19 +21,19 @@
   <img alt="Windows 10 | 11" src="https://img.shields.io/badge/Windows-10_%7C_11-3d3d44?labelColor=17191a">
   <img alt="Rust + Tauri 2" src="https://img.shields.io/badge/Rust-Tauri_2-3d3d44?labelColor=17191a">
   <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-3d3d44?labelColor=17191a"></a>
-  <img alt="Status: in development" src="https://img.shields.io/badge/status-in_development-9fe3d6?labelColor=17191a">
+  <img alt="Status: first test version" src="https://img.shields.io/badge/status-first_test_version-9fe3d6?labelColor=17191a">
 </p>
 
 > [!IMPORTANT]
-> **WinClean is in development and there is no release yet.** The interface works, but the app does not change anything
-> in Windows yet. This page describes the design; [Status](#status) shows exactly what is ready.
+> **WinClean is new.** It applies and undoes [25 settings](docs/SETTINGS.md), all documented by Microsoft, but so far only
+> automatic tests on Windows Server have run them. Try it on a virtual machine or create a restore point first.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/readme/home-dark-en.webp">
   <img alt="WinClean home screen: Basic, Medium, Maximum and Manual, with what each one includes" src="docs/readme/home-light-en.webp" width="100%">
 </picture>
 
-<sub>Images show the interface with sample settings. The final list depends on what can be verified in Microsoft's documentation.</sub>
+<sub>Images show the real settings on a simulated PC.</sub>
 
 ## Install
 
@@ -47,7 +47,7 @@
 To remove it: **Settings → Apps → Installed apps → WinClean → Uninstall**.
 
 > [!NOTE]
-> The first release is not out yet, so Releases is still empty.
+> If Releases is empty, the first version is still being tested.
 
 <details>
 <summary><b>With commands, step by step</b></summary>
@@ -88,18 +88,18 @@ If it says the file cannot be found, check that the download is in your Download
 | | What it covers | Risk |
 |---|---|---|
 | **Basic** | Ads, suggestions and optional telemetry | Low only |
-| **Medium** | Basic, plus AI features and preinstalled apps | Up to medium |
-| **Maximum** | Medium, plus startup, optional services and visual effects | Up to high |
+| **Medium** | Basic, plus Copilot, AI in Paint and Notepad, widgets, preinstalled apps, and Edge starting with Windows | Up to medium |
+| **Maximum** | Medium, plus Recall, online speech, apps running in the background and window animations | Up to high |
 | **Manual** | Only what you switch off yourself | Shown on each setting |
 
 New to this? Start with Basic. You can always come back for more.
 
 ## See everything before it happens
 
-<img alt="Review screen: each change shows its current value, the new one, what is lost and its risk. Recall is not ticked because it cannot be undone" src="docs/readme/review-en.webp" width="100%">
+<img alt="Review screen: each change shows its current value, the new one, what is lost and its risk" src="docs/readme/review-en.webp" width="100%">
 
 Every level ends on this screen. Each line says what you have now, what you will have, what you lose and how risky it is.
-Untick anything you want to keep. **Changes that cannot be undone are never ticked for you.**
+Untick anything you want to keep. **Apps, and anything that deletes data, are never ticked for you.**
 
 ## Or decide one by one
 
@@ -116,10 +116,19 @@ flowchart LR
 ```
 
 The previous value is saved **before** each change. If it cannot be saved, the change is not made. You can also create a
-Windows restore point first. Two honest exceptions:
+Windows restore point first.
 
-- **Uninstalled apps** can be installed again, but their local data may be lost.
-- **Removing Recall** deletes its saved snapshots for good.
+- **To undo:** open **Active changes** and choose **Undo** on one setting, or **Undo everything**.
+- **Apps** are installed again, from Windows itself or from the Microsoft Store. Data they kept on the PC may be lost.
+- **Recall:** Windows deletes the snapshots you already have, and nothing can bring those back.
+- **Before uninstalling WinClean**, undo what you do not want to keep: uninstalling undoes nothing. The uninstaller warns you.
+
+## Real figures, no promises
+
+<img alt="Before and after: memory in use, running processes and startup programs, with the history below" src="docs/readme/history-en.webp" width="100%">
+
+WinClean measures your PC just before the first change and shows today's figures next to it. Below is the history of everything
+you have applied and undone. The example shows a simulated PC.
 
 ## What it will never touch
 
@@ -134,7 +143,9 @@ Many tools promise to switch everything off. According to Microsoft's own docume
 | | The real limit |
 |---|---|
 | **Telemetry** | Home and Pro always send "required" data. Only Enterprise, Education and Server can turn it off. [Source](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-system) |
-| **Copilot** | The old "turn off" policy is deprecated and does not cover the new app. [Source](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-windowsai) |
+| **Copilot** | The old "turn off" policy is deprecated and does not cover the new app, so WinClean uninstalls the app. Copilot inside Edge and Office stays. [Source](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-windowsai) |
+| **Windows Home** | Microsoft documents most of these settings only for Pro, Enterprise and Education. They may have no effect on Home, so WinClean says so and does not tick them. Edge settings and apps do not have that limit. [Source](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-privacy) |
+| **Services** | We found no Microsoft page that recommends switching off services on a home PC, so WinClean does not touch them. |
 | **Recall** | The policy is listed for Pro, Enterprise and Education, not for Home. [Source](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-windowsai) |
 
 If a setting cannot be verified in official documentation, it does not go in.
@@ -143,19 +154,22 @@ If a setting cannot be verified in official documentation, it does not go in.
 
 - [x] Interface in English and Spanish, light and dark
 - [x] Installer built, installed and started on Windows by CI
-- [ ] Settings engine with undo, and the first 8 to 10 low-risk settings
-- [ ] Levels and manual mode connected to real settings, history and "Undo all"
-- [ ] Before and after: memory in use, processes and startup programs
-- [ ] Security review and first release
+- [x] Engine that saves first and can undo, and checks each value after writing it
+- [x] Levels and manual mode connected to real settings, and "Undo everything"
+- [x] Copilot, Recall, preinstalled apps, startup, background and animations: 25 settings
+- [x] History, and before and after
+- [ ] Every setting confirmed on real Windows 10, 11 Home and 11 Pro
+- [ ] Signed installer, and `winget`
 
-CI runs on Windows Server. Testing on real Windows 10 and 11 machines is still pending.
+CI runs on Windows Server. On every change it applies and undoes the registry settings on a real machine and checks that
+everything ends up identical, and it uninstalls a test app. What comes next is in the [roadmap](docs/ROADMAP.md).
 
 ## Questions
 
 <details>
 <summary><b>Will it make my PC faster?</b></summary>
 
-It depends on your PC, so WinClean makes no promises. It will show real figures from before and after, so you can judge.
+It depends on your PC, so WinClean makes no promises. It shows real figures from before and after, so you can judge.
 </details>
 
 <details>
@@ -193,8 +207,10 @@ The design decisions are in the [project plan](docs/PLAN.md) (in Spanish).
 
 ## Contributing
 
-Ideas and bug reports are welcome in [Issues](../../issues). To suggest a setting, include a link to the Microsoft page that
-documents it.
+You do not need to know Rust. The most useful thing right now is to **try it and [say what works and what does
+not](../../issues/new/choose)** on your version of Windows. To suggest a setting, include the Microsoft page that documents it.
+
+[How to contribute](CONTRIBUTING.md) · [Roadmap](docs/ROADMAP.md) · [Report a security problem](SECURITY.md)
 
 ## License
 
