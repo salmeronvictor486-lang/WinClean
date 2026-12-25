@@ -204,7 +204,7 @@ pub struct Cleaned {
     /// Files and bytes deleted.
     #[serde(flatten)]
     pub size: Size,
-    /// Files or folders that some program is using, so they stay.
+    /// Files or folders that are in use or protected, so they stay.
     pub kept: u64,
     pub problem: Option<Problem>,
 }
@@ -338,26 +338,34 @@ fn old_entry(path: PathBuf, meta: &Metadata, now: SystemTime) -> Option<Entry> {
         Some(())
     };
     look(meta)?;
-    let mut folders = Vec::new();
     if meta.is_dir() {
-        folders.push(path.clone());
-    }
-    while let Some(folder) = folders.pop() {
-        for child in fs::read_dir(folder).ok()? {
-            let child = child.ok()?;
-            // Does not follow links, which count here as plain files.
-            let meta = child.metadata().ok()?;
-            look(&meta)?;
-            if meta.is_dir() {
-                folders.push(child.path());
-            }
-        }
+        for_each_inside(&path, |_, meta| look(meta))?;
     }
     Some(Entry {
         path,
         is_dir: meta.is_dir(),
         size,
     })
+}
+
+/// Everything inside a folder, without following links, which count as plain
+/// files. Stops with `None` as soon as `look` says so or something is unreadable.
+fn for_each_inside(
+    folder: &Path,
+    mut look: impl FnMut(&Path, &Metadata) -> Option<()>,
+) -> Option<()> {
+    let mut folders = vec![folder.to_owned()];
+    while let Some(folder) = folders.pop() {
+        for child in fs::read_dir(folder).ok()? {
+            let child = child.ok()?;
+            let meta = child.metadata().ok()?;
+            look(&child.path(), &meta)?;
+            if meta.is_dir() {
+                folders.push(child.path());
+            }
+        }
+    }
+    Some(())
 }
 
 /// Deletes the old content of a place: how much, and how many had to stay.
@@ -378,17 +386,43 @@ pub fn clean_target(target: &Path, now: SystemTime) -> io::Result<(Size, u64)> {
     Ok((size, kept))
 }
 
-/// Renames the folder first: Windows refuses while a program has something open
-/// inside, and then nothing in it is lost. `remove_dir_all` does not follow
+/// Renames the folder first: Windows refuses while a program has a file open
+/// inside, and then nothing in it is lost. That does not notice programs that
+/// run from there, so each file is checked too. `remove_dir_all` does not follow
 /// links, even if someone puts one there in the middle.
 fn remove_folder(path: &Path) -> io::Result<()> {
     static COUNT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
     let n = COUNT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let aside = path.with_file_name(format!("winclean-{}-{n}", std::process::id()));
     rename(path, &aside)?;
-    fs::remove_dir_all(&aside).inspect_err(|_| {
+    let free = for_each_inside(&aside, |path, meta| {
+        (meta.is_dir() || is_free(path)).then_some(())
+    });
+    let deleted = match free {
+        Some(()) => fs::remove_dir_all(&aside),
+        None => Err(io::ErrorKind::ResourceBusy.into()),
+    };
+    deleted.inspect_err(|_| {
         let _ = rename(&aside, path);
     })
+}
+
+/// Windows does not let anyone write to a program or library that is running.
+/// Opening it changes nothing.
+#[cfg(windows)]
+fn is_free(path: &Path) -> bool {
+    use std::os::windows::fs::OpenOptionsExt;
+    use windows::Win32::Storage::FileSystem::FILE_FLAG_OPEN_REPARSE_POINT;
+    fs::File::options()
+        .write(true)
+        .custom_flags(FILE_FLAG_OPEN_REPARSE_POINT.0)
+        .open(path)
+        .is_ok()
+}
+
+#[cfg(not(windows))]
+fn is_free(_path: &Path) -> bool {
+    true
 }
 
 /// `fs::rename` can move folders that are in use; this one never does.

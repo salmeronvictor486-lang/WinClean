@@ -1,6 +1,6 @@
 import type { CategoryId } from "./types";
 
-type IconName = CategoryId | "home" | "active" | "history" | "manual" | "arrow" | "back" | "check" | "shield" | "minimize" | "maximize" | "close";
+type IconName = CategoryId | "home" | "cleanup" | "screen" | "active" | "history" | "manual" | "arrow" | "back" | "check" | "shield" | "minimize" | "maximize" | "close";
 
 // Own line icons on a 20x20 grid.
 const paths: Record<IconName, string> = {
@@ -10,6 +10,9 @@ const paths: Record<IconName, string> = {
   "preinstalled-apps": '<rect x="3.5" y="3.5" width="5.2" height="5.2" rx="1.3"/><rect x="11.3" y="3.5" width="5.2" height="5.2" rx="1.3"/><rect x="3.5" y="11.3" width="5.2" height="5.2" rx="1.3"/><path d="M12 14h4"/>',
   "startup-services": '<path d="M10 3v6.5"/><path d="M6.3 5.3a6 6 0 1 0 7.4 0"/>',
   performance: '<path d="M3.7 14.5a7 7 0 1 1 12.6 0"/><path d="m10 11.5 3-3.7"/>',
+  gaming: '<path d="M6.2 5.5h7.6a3.7 3.7 0 0 1 3.6 3l.7 4a2 2 0 0 1-3.5 1.6L13 12.3H7l-1.6 1.8A2 2 0 0 1 1.9 12.5l.7-4a3.7 3.7 0 0 1 3.6-3z"/><path d="M7 7.7v2.4M5.8 8.9h2.4M12.8 8.9h.01"/>',
+  cleanup: '<path d="M4 5.8h12M8 5.8V3.8h4v2M5.5 5.8l.7 10.7h7.6l.7-10.7"/><path d="M8.5 9v4.5M11.5 9v4.5"/>',
+  screen: '<rect x="2.8" y="4" width="14.4" height="9.6" rx="1.3"/><path d="M7.5 16.5h5M10 13.6v2.9"/>',
   manual: '<path d="M3.5 6.5h6M14.5 6.5h2M3.5 13.5h2M10.5 13.5h6"/><circle cx="12" cy="6.5" r="2.2"/><circle cx="8" cy="13.5" r="2.2"/>',
   active: '<path d="M4 5.5v4h4"/><path d="M4.4 9.2a6 6 0 1 1-.3 3.3"/>',
   history: '<circle cx="10" cy="10" r="6.5"/><path d="M10 6.2V10l2.6 1.6"/>',

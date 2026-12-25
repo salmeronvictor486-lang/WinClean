@@ -1,8 +1,20 @@
 // SIMULATED PC, only bundled when VITE_MOCK=1 (screenshots / browser preview).
 // The settings are the real catalog (`npm run generate`), but nothing is
-// changed anywhere. URL options: ?admin=0 ?edition=home ?fail=<id> ?restore=disabled ?store=1
+// changed anywhere. URL options: ?admin=0 ?edition=home ?fail=<id> ?restore=disabled ?store=1 ?hz=ok
+import { version } from "../package.json";
+import cleanup from "./mock-cleanup.json";
 import catalog from "./mock-settings.json";
-import type { AppInfo, HistoryEntry, Outcome, Overview, RestorePoint, Setting, Usage } from "./types";
+import type {
+  AppInfo,
+  Cleaned,
+  Found,
+  HistoryEntry,
+  Outcome,
+  Overview,
+  RestorePoint,
+  Setting,
+  Usage,
+} from "./types";
 
 const params = new URLSearchParams(location.search);
 const edition = params.get("edition") === "home" ? "home" : "pro-or-higher";
@@ -12,6 +24,15 @@ const settings = (catalog as (Setting & { anyEdition: boolean })[]).map((s) => (
 }));
 
 const usage: Usage = { memoryUsedMb: 6144, memoryTotalMb: 16384, processes: 187, startupPrograms: 6 };
+const display = { hz: params.get("hz") === "ok" ? 144 : 60, maxHz: 144 };
+/** Megabytes and files in each place. */
+const junk: Record<string, [number, number]> = {
+  "clean-user-temp": [1843, 2316],
+  "clean-windows-temp": [412, 187],
+  "clean-app-dumps": [96, 4],
+  "clean-system-dumps": [0, 0],
+  "clean-recycle-bin": [734, 58],
+};
 let history: HistoryEntry[] = [];
 let before: Overview["before"] = null;
 
@@ -19,7 +40,7 @@ const wait = (ms: number): Promise<void> => new Promise((done) => setTimeout(don
 
 export function mockAppInfo(): AppInfo {
   return {
-    version: "0.1.0",
+    version,
     isWindows: true,
     windowsBuild: 26100,
     windowsGeneration: "windows11",
@@ -29,7 +50,7 @@ export function mockAppInfo(): AppInfo {
 }
 
 export function mockOverview(): Overview {
-  return { settings: settings.map((s) => ({ ...s })), history: [...history], before, now: usage };
+  return { settings: settings.map((s) => ({ ...s })), history: [...history], before, now: usage, cleanup, display };
 }
 
 async function change(ids: string[], blocked: boolean): Promise<Outcome[]> {
@@ -60,6 +81,30 @@ async function change(ids: string[], blocked: boolean): Promise<Outcome[]> {
 
 export const mockApply = (ids: string[]): Promise<Outcome[]> => change(ids, true);
 export const mockUndo = (ids: string[]): Promise<Outcome[]> => change(ids, false);
+
+export async function mockScan(): Promise<Found[]> {
+  await wait(350);
+  return cleanup.map(({ id }) => {
+    const [mb, files] = junk[id] ?? [0, 0];
+    return { id, availability: "ready", bytes: mb * 1024 * 1024, files };
+  });
+}
+
+export async function mockClean(ids: string[]): Promise<Cleaned[]> {
+  await wait(350);
+  const at = Math.floor(Date.now() / 1000);
+  const cleaned = ids.map((id): Cleaned => {
+    if (id === params.get("fail")) return { id, bytes: 0, files: 0, kept: 0, problem: "clean-failed" };
+    const [mb, files] = junk[id] ?? [0, 0];
+    junk[id] = [0, 0];
+    return { id, bytes: mb * 1024 * 1024, files, kept: id === "clean-user-temp" ? 3 : 0, problem: null };
+  });
+  history = [
+    ...cleaned.map((c) => ({ at, id: c.id, kind: "clean", ok: !c.problem, bytes: c.bytes }) as const),
+    ...history,
+  ];
+  return cleaned;
+}
 
 export async function mockRestorePoint(): Promise<RestorePoint> {
   await wait(250);

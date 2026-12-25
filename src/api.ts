@@ -1,6 +1,14 @@
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import type { AppInfo, Outcome, Overview, RestorePoint } from "./types";
+import type {
+  AppInfo,
+  Cleaned,
+  Found,
+  Outcome,
+  Overview,
+  RestorePoint,
+  SettingsPage,
+} from "./types";
 
 // VITE_MOCK=1 is set only for browser previews and screenshots. It is replaced
 // at build time, so normal builds contain no simulated data at all.
@@ -39,6 +47,25 @@ export async function createRestorePoint(): Promise<RestorePoint> {
     return (await import("./mock")).mockRestorePoint();
   }
   return invoke<RestorePoint>("create_restore_point");
+}
+
+export async function scanCleanup(): Promise<Found[]> {
+  if (import.meta.env.VITE_MOCK === "1") {
+    return (await import("./mock")).mockScan();
+  }
+  return invoke<Found[]>("scan_cleanup");
+}
+
+export async function clean(ids: string[]): Promise<Cleaned[]> {
+  if (import.meta.env.VITE_MOCK === "1") {
+    return (await import("./mock")).mockClean(ids);
+  }
+  return invoke<Cleaned[]>("clean", { ids });
+}
+
+export async function openSettingsPage(page: SettingsPage): Promise<boolean> {
+  if (isPreview) return true;
+  return invoke<boolean>("open_settings_page", { page });
 }
 
 export type WindowAction = "minimize" | "maximize" | "close";

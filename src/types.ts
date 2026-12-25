@@ -5,7 +5,8 @@ export type CategoryId =
   | "ai"
   | "preinstalled-apps"
   | "startup-services"
-  | "performance";
+  | "performance"
+  | "gaming";
 
 export type WindowsGeneration = "windows10" | "windows11" | "unsupported";
 
@@ -43,7 +44,8 @@ export interface Text {
 export interface Setting {
   id: string;
   category: CategoryId;
-  level: LevelId;
+  /** "gaming" is in no preset: only in the games page. */
+  level: LevelId | "gaming";
   risk: Risk;
   undo: Undo;
   name: Text;
@@ -53,7 +55,7 @@ export interface Setting {
   allowed: Text;
   blocked: Text;
   source: string;
-  availability: "ready" | "wrong-windows" | "no-user" | "other-account" | "unreadable";
+  availability: "ready" | "wrong-windows" | "no-user" | "other-account" | "not-offered" | "unreadable";
   isBlocked: boolean;
   /** WinClean changed it and has its previous values. */
   canUndo: boolean;
@@ -67,13 +69,15 @@ export type Problem =
   | "wrong-windows"
   | "no-user"
   | "other-account"
+  | "not-offered"
   | "backup-failed"
   | "write-failed"
   | "incomplete"
   | "nothing-to-undo"
   | "undo-failed"
   /** Not an error: the Store is open so the user can install the app. */
-  | "finish-in-store";
+  | "finish-in-store"
+  | "clean-failed";
 
 export interface Outcome {
   id: string;
@@ -93,8 +97,10 @@ export interface HistoryEntry {
   /** Seconds since 1970. */
   at: number;
   id: string;
-  kind: "apply" | "undo";
+  kind: "apply" | "undo" | "clean";
   ok: boolean;
+  /** Only when cleaning. */
+  bytes?: number;
 }
 
 export interface Overview {
@@ -104,6 +110,38 @@ export interface Overview {
   /** Measured just before the first change that is still active. */
   before: { at: number; usage: Usage } | null;
   now: Usage | null;
+  cleanup: CleanupItem[];
+  /** Main screen. `null` if the driver does not say. */
+  display: { hz: number; maxHz: number } | null;
 }
+
+/** Something that can be deleted. This cannot be undone. */
+export interface CleanupItem {
+  id: string;
+  name: Text;
+  about: Text;
+  loses: Text;
+  ticked: boolean;
+  source: string;
+  places: string[];
+}
+
+export interface Found {
+  id: string;
+  availability: Setting["availability"];
+  bytes: number;
+  files: number;
+}
+
+export interface Cleaned {
+  id: string;
+  bytes: number;
+  files: number;
+  /** Files or folders in use or protected, so they stay. */
+  kept: number;
+  problem: Problem | null;
+}
+
+export type SettingsPage = "storage" | "display" | "game-mode" | "startup-apps";
 
 export type RestorePoint = "ready" | "disabled" | "failed";

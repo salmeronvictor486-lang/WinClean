@@ -1,10 +1,13 @@
 import "./styles.css";
 import {
   applySettings,
+  clean,
   createRestorePoint,
   getAppInfo,
   getOverview,
   isPreview,
+  openSettingsPage,
+  scanCleanup,
   undoSettings,
   windowAction,
   type WindowAction,
@@ -14,15 +17,19 @@ import { backdrop, icon } from "./icons";
 import type {
   AppInfo,
   CategoryId,
+  Cleaned,
+  Found,
   LevelId,
   Mode,
   Outcome,
   Overview,
   Setting,
+  SettingsPage,
   Undo,
   Usage,
 } from "./types";
 
+/** Games have their own page. */
 const CATEGORIES: CategoryId[] = [
   "privacy",
   "ai",
@@ -33,8 +40,14 @@ const CATEGORIES: CategoryId[] = [
 const LEVELS: LevelId[] = ["basic", "medium", "max"];
 const MODES: Mode[] = [...LEVELS, "manual"];
 
+/** Settings of other categories that also help while playing. */
+const ALSO_FOR_GAMES = ["background-apps", "widgets", "edge-startup", "window-animations"];
+
 type View =
   | "home"
+  | "cleanup"
+  | "clean-confirm"
+  | "clean-result"
   | "review"
   | "active"
   | "history"
@@ -49,6 +62,8 @@ const state = {
   /** Page that "Back" returns to from the review screen. */
   cameFrom: "home" as View,
   mode: "basic" as Mode,
+  /** What the review screen shows. */
+  reviewing: "basic" as Mode | "gaming",
   /** Changes picked one by one in the category pages. */
   manual: new Set<string>(),
   info: null as AppInfo | null,
@@ -58,7 +73,14 @@ const state = {
   history: [] as Overview["history"],
   before: null as Overview["before"],
   now: null as Usage | null,
-  busy: "apply" as "restore" | "apply" | "undo",
+  cleanup: [] as Overview["cleanup"],
+  display: null as Overview["display"],
+  /** `null` until it has been worked out. */
+  found: null as Found[] | null,
+  scanFailed: false,
+  toClean: new Set<string>(),
+  cleaned: { items: [] as Cleaned[], crashed: false },
+  busy: "apply" as "restore" | "apply" | "undo" | "clean",
   restoreProblem: "failed" as "disabled" | "failed",
   result: { kind: "apply" as "apply" | "undo", outcomes: [] as Outcome[], crashed: false },
   selected: new Set<string>(),
@@ -81,10 +103,31 @@ function undoable(): Setting[] {
 }
 
 /** Each level includes the ones before it. Manual has only what was picked. */
-function changesFor(mode: Mode): Setting[] {
+function changesFor(mode: Mode | "gaming"): Setting[] {
   if (mode === "manual") return pending().filter((s) => state.manual.has(s.id));
+  if (mode === "gaming") return pending().filter(isForGames);
   const max = LEVELS.indexOf(mode);
-  return pending().filter((s) => LEVELS.indexOf(s.level) <= max);
+  return pending().filter((s) => s.level !== "gaming" && LEVELS.indexOf(s.level) <= max);
+}
+
+function isForGames(s: Setting): boolean {
+  return s.category === "gaming" || ALSO_FOR_GAMES.includes(s.id);
+}
+
+/** As Windows shows it: 1 GB = 1024 MB. */
+function size(bytes: number): string {
+  const units = ["KB", "MB", "GB"];
+  let value = bytes / 1024;
+  let unit = 0;
+  while (value >= 1000 && unit < units.length - 1) {
+    value /= 1024;
+    unit++;
+  }
+  const digits = unit === 2 ? 1 : 0;
+  const text = new Intl.NumberFormat(state.lang, { maximumFractionDigits: digits }).format(
+    bytes && value < 1 ? 1 : value,
+  );
+  return `${text} ${units[unit]}`;
 }
 
 /** Error details come from Windows, so they are never treated as HTML. */
@@ -169,7 +212,7 @@ function homeView(): string {
 
 function reviewView(): string {
   const t = strings[state.lang];
-  const list = changesFor(state.mode);
+  const list = changesFor(state.reviewing);
   const picked = list.filter((c) => state.selected.has(c.id));
   const allowed = state.info?.isElevated === true;
   const count: Record<Undo, number> = { full: 0, reinstall: 0, "data-loss": 0 };
@@ -197,7 +240,7 @@ function reviewView(): string {
       <h1>${t.reviewTitle}</h1>
       <p class="lead">${t.reviewBody}</p>
       ${editionNote(list)}
-      ${state.mode !== "manual" && list.some((s) => s.undo !== "full") ? `<p class="notice">${t.notTicked}</p>` : ""}
+      ${state.reviewing !== "manual" && list.some((s) => s.undo !== "full") ? `<p class="notice">${t.notTicked}</p>` : ""}
       <ul class="changes">${rows}</ul>
     </div>
     <footer class="bar">
@@ -272,6 +315,183 @@ function categoryView(id: CategoryId): string {
     </footer>`;
 }
 
+function openButton(page: SettingsPage, label: string, about = label): string {
+  return `<button class="small" data-key="open-${page}" data-open="${page}" aria-label="${about}">${label}</button>`;
+}
+
+function gamingView(): string {
+  const t = strings[state.lang];
+  const g = t.gaming;
+  const { display } = state;
+  const slow = display !== null && display.hz < display.maxHz;
+  const forGames = state.settings.filter(isForGames);
+  const list = [
+    ...forGames.filter((s) => s.category === "gaming"),
+    ...forGames.filter((s) => s.category !== "gaming"),
+  ];
+  const count = changesFor("gaming").length;
+  const check = (page: SettingsPage, title: string, tip: string, kind = ""): string => `
+    <li class="check ${kind}">
+      ${icon(kind === "ok" ? "check" : page === "display" ? "screen" : page === "game-mode" ? "gaming" : "startup-services")}
+      <span class="change-main"><span class="change-name">${title}</span>${tip ? `<span class="change-loses">${tip}</span>` : ""}</span>
+      ${kind === "ok" ? "" : openButton(page, g.open, `${g.open}: ${title}`)}
+    </li>`;
+  const rows = list
+    .map((s) =>
+      s.availability !== "ready" || s.isBlocked
+        ? fixedRow(s)
+        : `<li><div class="change fixed">
+            ${describe(s)}
+            <span class="change-state">${s.allowed[state.lang]}${icon("arrow")}<b>${s.blocked[state.lang]}</b></span>
+            ${tags(s)}
+          </div></li>`,
+    )
+    .join("");
+  return `
+    <div class="page">
+      <h1>${g.title}</h1>
+      <p class="lead">${g.lead}</p>
+      <h2 class="section">${g.checks}</h2>
+      <ul class="changes checks">
+        ${
+          display === null
+            ? ""
+            : slow
+              ? check("display", g.screen(display.hz, display.maxHz), g.screenTip, "warn")
+              : check("display", g.screenOk(display.hz), "", "ok")
+        }
+        ${check("game-mode", g.mode, g.modeTip)}
+        ${check("startup-apps", g.startup, g.startupTip)}
+      </ul>
+      <h2 class="section">${g.changes}</h2>
+      <p class="lead">${g.battery}</p>
+      ${editionNote(list)}
+      <ul class="changes">${rows}</ul>
+      <p class="notice">${g.leftOut}</p>
+    </div>
+    <footer class="bar">
+      <p class="never">${icon("shield")}${t.never}</p>
+      ${
+        state.loading || state.failed
+          ? ""
+          : count
+            ? `<button class="primary" data-key="review" data-go="review-gaming">${t.review(count)}${icon("arrow")}</button>`
+            : `<p class="note">${g.done}</p>`
+      }
+    </footer>`;
+}
+
+/** Ticked places that really have something to delete. */
+function picksToClean(): Found[] {
+  return (state.found ?? []).filter((f) => f.files > 0 && state.toClean.has(f.id));
+}
+
+function total(list: { bytes: number }[]): number {
+  return list.reduce((sum, item) => sum + item.bytes, 0);
+}
+
+function cleanupView(): string {
+  const t = strings[state.lang];
+  const c = t.clean;
+  const number = new Intl.NumberFormat(state.lang);
+  const picks = picksToClean();
+  const rows = state.cleanup
+    .map((item) => {
+      const found = state.found?.find((f) => f.id === item.id);
+      const usable = found?.availability === "ready" && found.files > 0;
+      const amount = !found
+        ? `<span class="change-state">${state.scanFailed ? "" : c.scanning}</span>`
+        : found.availability !== "ready"
+          ? `<span class="change-state">${t.unavailable[found.availability]}</span>`
+          : found.files === 0
+            ? `<span class="change-state">${c.empty}</span>`
+            : `<span class="change-state"><b class="amount">${size(found.bytes)}</b></span>
+               <span class="tags">${c.files(found.files, number.format(found.files))}</span>`;
+      return `
+      <li>
+        <label class="change${usable ? "" : " none"}">
+          <input type="checkbox" data-key="clean-${item.id}" data-clean="${item.id}"${usable && state.toClean.has(item.id) ? " checked" : ""}${usable ? "" : " disabled"}>
+          <span class="change-main">
+            <span class="change-name">${item.name[state.lang]}</span>
+            <span class="change-about">${item.about[state.lang]}</span>
+            <span class="change-loses">${t.youLose} ${item.loses[state.lang]}</span>
+            ${item.places.length ? `<code>${item.places.join(" · ")}</code>` : ""}
+          </span>
+          ${amount}
+        </label>
+      </li>`;
+    })
+    .join("");
+  return `
+    <div class="page">
+      <h1>${c.title}</h1>
+      <p class="lead">${c.lead}</p>
+      ${state.scanFailed ? `<p class="notice" role="status">${c.scanFailed}</p>` : ""}
+      <ul class="changes">${rows}</ul>
+      <div class="notice with-button"><p>${c.more}</p>${openButton("storage", c.openStorage)}</div>
+    </div>
+    <footer class="bar">
+      <p class="never" role="status">${state.found === null ? "" : picks.length ? c.noUndo : c.nothing}</p>
+      <button class="primary" data-key="clean" data-go="clean-confirm"${picks.length && state.info?.isElevated ? "" : " disabled"}>${c.ask(size(total(picks)))}${icon("arrow")}</button>
+    </footer>`;
+}
+
+function cleanConfirmView(): string {
+  const t = strings[state.lang];
+  const c = t.clean;
+  const picks = picksToClean();
+  const rows = picks
+    .map((f) => {
+      const item = state.cleanup.find((i) => i.id === f.id);
+      return `<li class="outcome"><span class="change-main"><span class="change-name">${item?.name[state.lang]}</span>
+        <span class="change-loses">${t.youLose} ${item?.loses[state.lang]}</span></span><span>${size(f.bytes)}</span></li>`;
+    })
+    .join("");
+  return `
+    <div class="page">
+      <button class="back" data-key="back" data-go="cleanup-again">${icon("back")}${t.back}</button>
+      <h1>${c.confirm(size(total(picks)))}</h1>
+      <p class="lead">${c.confirmBody}</p>
+      <ul class="changes plain">${rows}</ul>
+      <p class="notice">${c.confirmTip}</p>
+    </div>
+    <footer class="bar">
+      <p class="never"></p>
+      <button class="small" data-key="cancel" data-go="cleanup-again">${t.back}</button>
+      <button class="primary danger" data-key="sure" data-run="clean">${c.sure}</button>
+    </footer>`;
+}
+
+function cleanResultView(): string {
+  const t = strings[state.lang];
+  const c = t.clean;
+  const { items, crashed } = state.cleaned;
+  const freed = total(items);
+  const rows = items
+    .map((r) => {
+      const item = state.cleanup.find((i) => i.id === r.id);
+      const note = r.problem ? t.problems[r.problem] : r.kept ? c.kept(r.kept) : "";
+      return `<li class="outcome ${r.problem ? "bad" : "good"}">
+        ${icon(r.problem ? "close" : "check")}
+        <span class="change-main"><span class="change-name">${item ? item.name[state.lang] : escape(r.id)}</span>
+          ${note ? `<span class="change-loses">${note}</span>` : ""}</span>
+        <span>${r.problem ? "" : size(r.bytes)}</span>
+      </li>`;
+    })
+    .join("");
+  return `
+    <div class="page">
+      <h1>${freed ? c.freed(size(freed)) : c.freedNone}</h1>
+      <p class="lead" role="status">${crashed ? c.crashed : freed ? c.freedBody : ""}</p>
+      <ul class="changes">${rows}</ul>
+    </div>
+    <footer class="bar">
+      <p class="never"></p>
+      <button class="small" data-key="again" data-go="cleanup">${t.cleanup}</button>
+      <button class="primary" data-key="finish" data-go="home">${t.finish}</button>
+    </footer>`;
+}
+
 function activeView(): string {
   const t = strings[state.lang];
   const list = undoable();
@@ -303,11 +523,12 @@ function historyView(): string {
     `<tr><th scope="row">${label}</th><td>${before ? value(before.usage) : "—"}</td><td>${now ? value(now) : "—"}</td></tr>`;
   const entries = history
     .map((e) => {
-      const setting = state.settings.find((s) => s.id === e.id);
+      const setting = [...state.settings, ...state.cleanup].find((s) => s.id === e.id);
+      const freed = e.ok && e.bytes ? ` · ${size(e.bytes)}` : "";
       return `<li class="outcome ${e.ok ? "good" : "bad"}">
         ${icon(e.ok ? (e.kind === "undo" ? "active" : "check") : "close")}
         <span class="change-name">${setting ? setting.name[state.lang] : escape(e.id)}</span>
-        <span>${e.ok ? t.historyKind[e.kind] : t.historyFailed[e.kind]} · ${date.format(e.at * 1000)}</span>
+        <span>${e.ok ? t.historyKind[e.kind] : t.historyFailed[e.kind]}${freed} · ${date.format(e.at * 1000)}</span>
       </li>`;
     })
     .join("");
@@ -385,6 +606,14 @@ function mainView(view: View): string {
   switch (view) {
     case "home":
       return homeView();
+    case "cleanup":
+      return cleanupView();
+    case "clean-confirm":
+      return cleanConfirmView();
+    case "clean-result":
+      return cleanResultView();
+    case "gaming":
+      return gamingView();
     case "review":
       return reviewView();
     case "active":
@@ -408,12 +637,12 @@ function render(): void {
   document.documentElement.lang = state.lang;
 
   const busy = view === "busy";
-  const navItem = (id: "home" | "active" | "history" | CategoryId, label: string): string => {
+  const navItem = (id: "home" | "cleanup" | "active" | "history" | CategoryId, label: string): string => {
     const picked =
       id === "active"
         ? undoable().length
         : changesFor("manual").filter((c) => c.category === id).length;
-    const active = view === id || (view === "review" && id === state.cameFrom);
+    const active = view === id || (view === "review" && id === state.cameFrom) || (view === "clean-confirm" && id === "cleanup");
     return `<button class="nav-item" data-key="nav-${id}" data-go="${id}"${active ? ' aria-current="page"' : ""}${busy ? " disabled" : ""}>${icon(id)}${label}${picked ? `<span class="count">${picked}</span>` : ""}</button>`;
   };
 
@@ -449,6 +678,8 @@ function render(): void {
     </header>
     <nav class="sidebar">
       ${navItem("home", t.home)}
+      ${navItem("cleanup", t.cleanup)}
+      ${navItem("gaming", t.categories.gaming)}
       ${navItem("active", t.active)}
       ${navItem("history", t.history)}
       <p class="group">${t.settings}</p>
@@ -494,7 +725,7 @@ async function run(kind: "apply" | "undo", work: () => Promise<Outcome[]>): Prom
 }
 
 function applyPicked(): Promise<void> {
-  const ids = changesFor(state.mode)
+  const ids = changesFor(state.reviewing)
     .map((s) => s.id)
     .filter((id) => state.selected.has(id));
   return run("apply", () => applySettings(ids));
@@ -516,13 +747,48 @@ async function startApply(): Promise<void> {
   await applyPicked();
 }
 
-function openReview(): void {
+/** Looks again every time the page is opened. Only the last look counts. */
+async function scan(): Promise<void> {
+  state.found = null;
+  state.scanFailed = false;
+  state.toClean = new Set(state.cleanup.filter((i) => i.ticked).map((i) => i.id));
+  const look = ++scans;
+  try {
+    const found = await scanCleanup();
+    if (look === scans) state.found = found;
+  } catch (error: unknown) {
+    console.error("scan failed", error);
+    if (look === scans) state.scanFailed = true;
+  }
+  if (state.view === "cleanup") render();
+}
+let scans = 0;
+
+async function cleanPicked(): Promise<void> {
+  const ids = picksToClean().map((f) => f.id);
+  state.busy = "clean";
+  state.view = "busy";
+  render();
+  state.cleaned = { items: [], crashed: false };
+  try {
+    state.cleaned.items = await clean(ids);
+    await refresh();
+  } catch (error: unknown) {
+    console.error("clean failed", error);
+    state.cleaned.crashed = true;
+  }
+  state.view = "clean-result";
+  render();
+}
+
+function openReview(what: Mode | "gaming"): void {
+  state.reviewing = what;
   state.cameFrom = state.view;
   // Levels never pre-select what cannot be fully undone or what Microsoft does not
   // confirm for this edition. In manual mode every line was picked by hand.
   state.selected = new Set(
-    changesFor(state.mode)
-      .filter((c) => state.mode === "manual" || (c.undo === "full" && c.documentedHere))
+    changesFor(what)
+      .filter((c) => what === "manual" || (c.undo === "full" && c.documentedHere))
       .map((c) => c.id),
   );
   state.view = "review";
@@ -531,9 +797,17 @@ function openReview(): void {
 root.addEventListener("click", (event) => {
   const button = (event.target as HTMLElement).closest<HTMLButtonElement>("button");
   if (!button) return;
-  const { go, level, lang, undo, run: task, window: action } = button.dataset;
+  const { go, level, lang, undo, open, run: task, window: action } = button.dataset;
   if (action) {
     void windowAction(action as WindowAction);
+    return;
+  }
+  if (open) {
+    void openSettingsPage(open as SettingsPage);
+    return;
+  }
+  if (task === "clean") {
+    void cleanPicked();
     return;
   }
   if (task === "apply") {
@@ -549,11 +823,17 @@ root.addEventListener("click", (event) => {
     void run("undo", () => undoSettings(ids));
     return;
   }
-  if (go === "review") openReview();
+  if (go === "review") openReview(state.mode);
+  else if (go === "review-gaming") openReview("gaming");
+  else if (go === "cleanup-again") state.view = "cleanup";
+  else if (go === "cleanup") {
+    state.view = "cleanup";
+    void scan();
+  }
   else if (go === "review-again") state.view = "review";
   else if (go === "review-manual") {
     state.mode = "manual";
-    openReview();
+    openReview("manual");
   } else if (go === "history") {
     state.view = "history";
     // Measure again every time the page is opened.
@@ -571,6 +851,13 @@ root.addEventListener("change", (event) => {
   const input = event.target as HTMLInputElement;
   const id = input.dataset.pick;
   const toggled = input.dataset.switch;
+  const place = input.dataset.clean;
+  if (place) {
+    if (input.checked) state.toClean.add(place);
+    else state.toClean.delete(place);
+    render();
+    return;
+  }
   if (toggled) {
     // Switch off = the feature goes away = one more picked change.
     if (input.checked) state.manual.delete(toggled);

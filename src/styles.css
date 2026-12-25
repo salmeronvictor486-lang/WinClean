@@ -256,3 +256,19 @@ input.switch:checked::after { background: var(--on-accent); transform: translate
 .usage td:nth-child(n + 2) { width: 26%; font-size: 17px; }
 .section { margin-top: 34px; font-size: 18px; font-weight: 600; }
 .section + .changes { margin-top: 10px; }
+
+/* Cleanup and games */
+.change-main code { display: block; margin-top: 3px; color: var(--muted); font: 12px/1.5 Consolas, monospace; overflow-wrap: anywhere; }
+.change-state .amount { font-size: 17px; font-variant-numeric: tabular-nums; }
+.change.none .change-main { opacity: 0.6; }
+.change .tags { color: var(--muted); }
+.change .tags .low { color: var(--low); }
+.plain .outcome { grid-template-columns: minmax(0, 1fr) auto; }
+.with-button { display: flex; align-items: center; gap: 18px; }
+.with-button .small { margin-left: auto; }
+.primary.danger { background: var(--high); color: var(--bg); }
+.check { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 11px 0; }
+.check .icon { color: var(--muted); }
+.check.ok .icon { color: var(--accent); }
+.check.warn .icon, .check.warn .change-name { color: var(--medium); }
+@media (prefers-color-scheme: light) { .primary.danger { color: #fff; } }
