@@ -40,3 +40,12 @@ nadie pueda cambiar el archivo de una versión ya publicada.
 
 Las copias instaladas buscan las versiones en el repositorio que las compiló. Si se cambia de nombre o de cuenta, GitHub redirige
 las peticiones mientras nadie cree otro repositorio con el nombre antiguo.
+
+## La web
+
+Está en `site/index.html`, con los dos idiomas en el mismo archivo: `[[español||English]]`. Se abre en inglés; el español queda en `/es/`. `npm run site` la genera en
+`dist-site/` con la lista de ajustes del catálogo y la interfaz real con datos simulados como demostración. El texto de la versión sale
+de `package.json` y el botón de descarga busca solo el instalador más nuevo.
+
+Se publica sola al llegar un cambio a `main`. Hace falta activarlo una vez en **Settings → Pages → Source: GitHub Actions**.
+La letra es Mona Sans, con licencia SIL OFL (`site/font/LICENSE.txt`).
