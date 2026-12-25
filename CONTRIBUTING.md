@@ -22,7 +22,7 @@ You need [Node 22](https://nodejs.org) and [Rust](https://rustup.rs). On Windows
 | `npm run demo` | The interface in your browser with a simulated PC. Works on any system |
 | `cargo test --workspace` | The tests. They do not change your PC |
 
-Do **not** run the tests marked `--ignored` on your own PC: they really apply every setting. CI runs them on a throwaway machine.
+Do **not** run the tests marked `--ignored` on your own PC: they really apply every setting and delete temporary files. CI runs them on a throwaway machine.
 
 ### Add a setting
 
@@ -59,7 +59,7 @@ Necesitas [Node 22](https://nodejs.org) y [Rust](https://rustup.rs). En Windows,
 | `npm run demo` | La interfaz en el navegador con un PC simulado. Sirve en cualquier sistema |
 | `cargo test --workspace` | Los tests. No cambian tu PC |
 
-**No** ejecutes en tu PC los tests marcados con `--ignored`: aplican los ajustes de verdad. La CI los pasa en una máquina
+**No** ejecutes en tu PC los tests marcados con `--ignored`: aplican los ajustes de verdad y borran archivos temporales. La CI los pasa en una máquina
 de usar y tirar.
 
 ### Añade un ajuste

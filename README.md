@@ -25,7 +25,7 @@
 </p>
 
 > [!IMPORTANT]
-> **WinClean is new.** It applies and undoes [25 settings](docs/SETTINGS.md), all documented by Microsoft, but so far only
+> **WinClean is new.** It applies and undoes [39 settings](docs/SETTINGS.md), all documented by Microsoft, but so far only
 > automatic tests on Windows Server have run them. Try it on a virtual machine or create a restore point first.
 
 <picture>
@@ -46,8 +46,7 @@
 
 To remove it: **Settings → Apps → Installed apps → WinClean → Uninstall**.
 
-> [!NOTE]
-> If Releases is empty, the first version is still being tested.
+To update, install the new version on top: your changes and their undo copy are kept.
 
 <details>
 <summary><b>With commands, step by step</b></summary>
@@ -107,6 +106,27 @@ Untick anything you want to keep. **Apps, and anything that deletes data, are ne
 
 Flip the switches you want in each category. They only build a list: nothing is applied until you review it.
 
+## Free up space
+
+<img alt="Cleanup: temporary files, crash dumps and the Recycle Bin, with the size of each" src="docs/readme/cleanup-en.webp" width="100%">
+
+**Cleanup** works out how much temporary files, crash dumps and the Recycle Bin take, and deletes only what you tick.
+
+- **This cannot be undone**, so it always asks first. Only temporary files are ticked for you.
+- It only deletes what has not changed for **more than 7 days**. If a program is using something, that folder stays whole.
+- The Recycle Bin is the exception: if you tick it, all of it is emptied.
+- It does not touch Windows Update leftovers or previous versions of Windows. It takes you to Settings for those.
+
+## Get it ready to play
+
+<img alt="Games: screen refresh rate, Game Mode and settings that cut background work" src="docs/readme/gaming-en.webp" width="100%">
+
+**Games** gathers what cuts background work: game recording, Power Throttling, the High performance plan, widgets, Edge, background
+apps and animations. It also tells you if your screen runs at fewer hertz than it can.
+
+You review everything first and can undo all of it, including the exact power plan you had. We do not promise more FPS: it depends
+on your PC and the game. And we do not trade Windows protections for performance.
+
 ## How undo works
 
 ```mermaid
@@ -120,6 +140,7 @@ Windows restore point first.
 
 - **To undo:** open **Active changes** and choose **Undo** on one setting, or **Undo everything**.
 - **Apps** are installed again, from Windows itself or from the Microsoft Store. Data they kept on the PC may be lost.
+- **Cleanup:** what you delete there does not come back. It does not go to the Recycle Bin.
 - **Recall:** Windows deletes the snapshots you already have, and nothing can bring those back.
 - **Before uninstalling WinClean**, undo what you do not want to keep: uninstalling undoes nothing. The uninstaller warns you.
 
@@ -156,13 +177,14 @@ If a setting cannot be verified in official documentation, it does not go in.
 - [x] Installer built, installed and started on Windows by CI
 - [x] Engine that saves first and can undo, and checks each value after writing it
 - [x] Levels and manual mode connected to real settings, and "Undo everything"
-- [x] Copilot, Recall, preinstalled apps, startup, background and animations: 25 settings
+- [x] Copilot, Recall, preinstalled apps, startup, background, animations and games: 39 settings
 - [x] History, and before and after
+- [x] Cleanup of temporary files, crash dumps and the Recycle Bin
 - [ ] Every setting confirmed on real Windows 10, 11 Home and 11 Pro
 - [ ] Signed installer, and `winget`
 
 CI runs on Windows Server. On every change it applies and undoes the registry settings on a real machine and checks that
-everything ends up identical, and it uninstalls a test app. What comes next is in the [roadmap](docs/ROADMAP.md).
+everything ends up identical, deletes test temporary files and uninstalls a test app. What comes next is in the [roadmap](docs/ROADMAP.md).
 
 ## Questions
 
@@ -170,6 +192,13 @@ everything ends up identical, and it uninstalls a test app. What comes next is i
 <summary><b>Will it make my PC faster?</b></summary>
 
 It depends on your PC, so WinClean makes no promises. It shows real figures from before and after, so you can judge.
+</details>
+
+<details>
+<summary><b>Does it free RAM, clean the registry or clear the browser cache?</b></summary>
+
+No. Forcing memory out makes Windows load it again, cleaning the registry can break programs, and the browser cache is better
+cleared from the browser itself. WinClean only does what it can explain with a Microsoft page.
 </details>
 
 <details>

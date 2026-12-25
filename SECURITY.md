@@ -13,6 +13,7 @@ how to repeat it and in which version. Only the latest release gets fixes.
 - Escribir algo que no está en el catálogo · Writing anything that is not in the catalog
 - Que un usuario sin permisos altere lo que se restaura · A standard user changing what gets restored
 - Que «Deshacer» no devuelva el valor anterior · "Undo" not bringing back the previous value
+- Borrar algo fuera de los sitios de Limpieza · Deleting anything outside the Cleanup places
 - Cualquier conexión a internet desde la app · Any internet connection made by the app
 
 El diseño de seguridad está en el [plan](docs/PLAN.md#decisiones-de-seguridad).

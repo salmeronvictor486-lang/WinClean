@@ -25,7 +25,7 @@
 </p>
 
 > [!IMPORTANT]
-> **WinClean es nuevo.** Aplica y deshace [25 ajustes](docs/SETTINGS.md), todos documentados por Microsoft, pero de momento solo
+> **WinClean es nuevo.** Aplica y deshace [39 ajustes](docs/SETTINGS.md), todos documentados por Microsoft, pero de momento solo
 > han pasado pruebas automáticas en Windows Server. Pruébalo en una máquina virtual o crea antes un punto de restauración.
 
 <picture>
@@ -46,8 +46,7 @@
 
 Para quitarlo: **Configuración → Aplicaciones → Aplicaciones instaladas → WinClean → Desinstalar**.
 
-> [!NOTE]
-> Si Releases está vacío, la primera versión todavía se está probando.
+Para actualizar, instala la versión nueva encima: tus cambios y su copia para deshacer se conservan.
 
 <details>
 <summary><b>Con comandos, paso a paso</b></summary>
@@ -108,6 +107,27 @@ Desmarca lo que quieras conservar. **Las apps y lo que borra datos nunca salen m
 
 Apaga lo que quieras en cada categoría. Solo estás haciendo una lista: nada se aplica hasta que la revisas.
 
+## Libera espacio
+
+<img alt="Limpieza: archivos temporales, volcados y papelera, con lo que ocupa cada uno" src="docs/readme/cleanup-es.webp" width="100%">
+
+**Limpieza** calcula cuánto ocupan los archivos temporales, los volcados de fallos y la papelera, y borra solo lo que marques.
+
+- **Esto no se puede deshacer**, así que siempre pregunta antes. De serie solo vienen marcados los temporales.
+- Solo borra lo que lleva **más de 7 días** sin cambios. Si un programa está usando algo, esa carpeta se queda entera.
+- La papelera es la excepción: si la marcas, se vacía entera.
+- No toca los restos de Windows Update ni las versiones anteriores de Windows. Te lleva a Configuración para eso.
+
+## Prepáralo para jugar
+
+<img alt="Juegos: hercios de la pantalla, Modo de juego y ajustes para que haya menos trabajo de fondo" src="docs/readme/gaming-es.webp" width="100%">
+
+**Juegos** reúne lo que reduce el trabajo de fondo: grabación de partidas, ahorro de energía por programa, plan Alto rendimiento,
+widgets, Edge, apps en segundo plano y animaciones. También te avisa si tu pantalla va a menos hercios de los que puede.
+
+Todo se revisa antes y se puede deshacer, incluido el plan de energía exacto que tenías. No prometemos más FPS: depende de tu PC y
+del juego. Y no apagamos protecciones de Windows a cambio de rendimiento.
+
 ## Cómo funciona deshacer
 
 ```mermaid
@@ -121,6 +141,7 @@ primero un punto de restauración de Windows.
 
 - **Para deshacer:** abre **Cambios activos** y pulsa **Deshacer** en un ajuste, o **Deshacer todo**.
 - **Las apps** se vuelven a instalar, desde el propio Windows o desde la Microsoft Store. Los datos que guardaban en el PC pueden perderse.
+- **Limpieza:** lo que borras ahí no vuelve. No pasa por la papelera.
 - **Recall:** Windows borra las capturas que ya tengas, y esas no se pueden recuperar.
 - **Antes de desinstalar WinClean**, deshaz lo que no quieras conservar: desinstalar no deshace nada. El desinstalador te avisa.
 
@@ -157,13 +178,14 @@ Si un ajuste no se puede verificar en documentación oficial, no entra.
 - [x] Instalador creado, instalado y arrancado en Windows por la CI
 - [x] Motor con copia previa y deshacer, que comprueba cada valor después de escribirlo
 - [x] Niveles y modo manual conectados a ajustes reales, y «Deshacer todo»
-- [x] Copilot, Recall, apps preinstaladas, arranque, segundo plano y animaciones: 25 ajustes
+- [x] Copilot, Recall, apps preinstaladas, arranque, segundo plano, animaciones y juegos: 39 ajustes
 - [x] Historial, y antes y después
+- [x] Limpieza de archivos temporales, volcados y papelera
 - [ ] Cada ajuste confirmado en Windows 10, 11 Home y 11 Pro reales
 - [ ] Instalador firmado, y `winget`
 
 La CI usa Windows Server. En cada cambio aplica y deshace los ajustes del registro en una máquina real y comprueba que todo queda
-idéntico, y desinstala una app de prueba. Lo que viene después está en la [hoja de ruta](docs/ROADMAP.md).
+idéntico, borra archivos temporales de prueba y desinstala una app de prueba. Lo que viene después está en la [hoja de ruta](docs/ROADMAP.md).
 
 ## Preguntas
 
@@ -171,6 +193,13 @@ idéntico, y desinstala una app de prueba. Lo que viene después está en la [ho
 <summary><b>¿Hará que mi PC vaya más rápido?</b></summary>
 
 Depende de tu PC, así que WinClean no promete nada. Muestra cifras reales de antes y después para que lo juzgues tú.
+</details>
+
+<details>
+<summary><b>¿Libera memoria RAM, limpia el registro o borra la caché del navegador?</b></summary>
+
+No. Vaciar la memoria a la fuerza obliga a Windows a volver a cargarla, limpiar el registro puede romper programas y la caché del
+navegador se borra mejor desde el propio navegador. WinClean solo hace lo que puede explicar con una página de Microsoft.
 </details>
 
 <details>
