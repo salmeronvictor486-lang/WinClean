@@ -8,7 +8,7 @@
 
 use std::process::Command;
 use std::time::{Duration, SystemTime};
-use winclean_core::catalog::{Action, Scope, CATALOG, HIGH_PERFORMANCE};
+use winclean_core::catalog::{Action, Scope, BALANCED, CATALOG, HIGH_PERFORMANCE};
 use winclean_core::journal::Kind;
 use winclean_core::packages::{Packages, WindowsPackages};
 use winclean_core::power::{PowerPlans, WindowsPowerPlans};
@@ -85,6 +85,8 @@ fn every_setting_applies_and_undo_leaves_the_registry_identical() {
     let user = whoami.trim().rsplit('"').nth(1).expect("a SID").to_owned();
 
     let before = everything(&user);
+    // Servers already use High performance, so start from another plan.
+    WindowsPowerPlans.activate(BALANCED).unwrap();
     let plan = WindowsPowerPlans.active().unwrap();
     let start = overview();
     let now = start.now.expect("measurements");
@@ -127,7 +129,7 @@ fn every_setting_applies_and_undo_leaves_the_registry_identical() {
         }
     }
 
-    if usable.iter().any(|id| id == "high-performance") {
+    if WindowsPowerPlans.exists(HIGH_PERFORMANCE).unwrap() {
         let output = Command::new("powercfg")
             .arg("/getactivescheme")
             .output()
