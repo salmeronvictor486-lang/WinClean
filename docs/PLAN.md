@@ -26,8 +26,14 @@ tocar un equipo real.
 5. **Usuario real.** Si se eleva con otra cuenta, `HKCU` es el de esa cuenta. WinClean busca el
    usuario de la sesión y escribe en `HKEY_USERS\<SID>`. Si no puede identificarlo con seguridad,
    bloquea los ajustes de usuario y lo explica.
-6. **Sin red.** Sin plugins de Tauri y con una política (CSP) que bloquea conexiones externas desde
-   la interfaz.
+6. **Red, solo para actualizarse** (`update.rs`). La interfaz no puede conectarse a ningún sitio (CSP), y no hay plugins de Tauri.
+   - Dos peticiones a GitHub por HTTPS: cuál es la última versión y, si el usuario pulsa «Actualizar», su instalador. No llevan
+     datos del PC. La comprobación al abrir se puede apagar.
+   - De la respuesta solo se usan el número de versión (`1.2.3` exacto) y la huella SHA-256. La dirección la construye el programa,
+     nunca se instala una versión anterior y, si la huella no coincide, el archivo no se guarda.
+   - El instalador se guarda en la carpeta de WinClean, donde solo escribe un administrador, para que nadie lo cambie antes de abrirlo.
+   - **Límite:** la confianza está en la cuenta de GitHub, igual que al descargarlo a mano. Quien la controle podría publicar una
+     versión falsa. Por eso la cuenta necesita verificación en dos pasos, y lo siguiente es firmar el instalador.
 7. **Nunca aflojar.** Si el valor actual ya es igual o más estricto, no se toca.
 8. **Todo o nada.** Cada valor se lee después de escribirlo. Si uno falla, el ajuste entero vuelve a
    como estaba.
@@ -35,8 +41,14 @@ tocar un equipo real.
    catálogo, nunca con PowerShell. Si WinClean se abre con otra cuenta de administrador no se ofrecen, porque Windows
    quitaría las de esa cuenta.
 10. **El historial solo informa.** Nunca se usa para deshacer.
-11. **Órdenes con permiso explícito.** La ventana solo puede llamar a cinco órdenes, declaradas en
+11. **Órdenes con permiso explícito.** La ventana solo puede llamar a diez órdenes, declaradas en
    `build.rs` y permitidas en `capabilities/default.json`.
+12. **Borrar tiene reglas propias**, porque no se puede deshacer (`cleanup.rs`):
+    - Solo una lista fija de sitios. La interfaz envía un `id`, nunca una ruta, y siempre pide confirmación.
+    - Solo lo que lleva más de 7 días sin cambios ni creado hace menos. Una carpeta se borra entera o se queda entera.
+    - Nunca sigue enlaces ni uniones de carpetas, así que nadie puede desviar el borrado a otro sitio.
+    - Las carpetas del usuario se limpian **con los permisos del usuario**, no con los de administrador.
+    - Antes de borrar una carpeta se renombra y se comprueba que ningún programa la usa ni se ejecuta desde ella.
 
 ## Límites conocidos
 
@@ -50,6 +62,8 @@ Telemetría, Copilot y Recall están comprobados en la documentación de Microso
 | «Permitido» | Significa que ninguna política lo bloquea. Puede que ya lo hayas apagado tú en Configuración. |
 | Recall | La política figura para Pro, Enterprise y Education, no para Home. Desactivarlo borra las capturas guardadas, y eso **no se puede deshacer**. [Fuente](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-windowsai) |
 | Apps eliminadas | Deshacer significa reinstalar la app. Sus datos locales pueden perderse. Por eso nunca salen marcadas. |
+| Limpieza | Lo borrado no se recupera. No se tocan los restos de Windows Update, `Windows.old`, la caché de sombreadores ni los informes de errores. |
+| Alto rendimiento | Los equipos con espera moderna, como muchos portátiles, solo tienen el plan Equilibrado. Ahí no se ofrece. [Fuente](https://learn.microsoft.com/en-us/windows/win32/power/power-policy-settings) |
 | Servicios | No hay ninguna página de Microsoft que recomiende apagar servicios en un PC doméstico, así que no se tocan. La categoría trata Edge y los mapas. |
 | Restauración | Crear un punto puede fallar si la protección del sistema está desactivada. La app avisa y pregunta. Si ya hay uno de las últimas 24 horas, Windows usa ese. [Fuente](https://learn.microsoft.com/en-us/windows/win32/sr/calling-srsetrestorepoint) |
 
@@ -64,6 +78,9 @@ manual.
 | Intermedio | Además, Copilot y otra IA, widgets, apps preinstaladas y Edge al arrancar | Hasta medio |
 | Máximo | Además, Recall, voz en línea, segundo plano y animaciones | Hasta alto |
 | Manual | Solo lo que elija el usuario, uno a uno con interruptores | El de cada ajuste |
+
+La página **Juegos** es un perfil aparte. Sus ajustes propios no entran en ningún nivel, porque gastan más
+energía o solo importan al jugar.
 
 - **Aviso previo.** Antes de aplicar se ve cada cambio: valor de ahora, valor después, qué se
   pierde, riesgo y si se puede deshacer. Cada línea se puede desmarcar. El modo
@@ -93,6 +110,10 @@ Descartados:
 - **Click to Do**: la política solo figura para versiones Insider.
 - **Barra lateral de Edge** (`HubsSidebarEnabled`): ya no controla el botón de Copilot.
 - **Lista de apps de Windows** (`RemoveDefaultMicrosoftStorePackages`): solo Enterprise y Education.
+- **Programación de GPU por hardware**, **Modo de juego** por registro y **`NetworkThrottlingIndex`**: no hemos encontrado una
+  página de Microsoft que documente el valor o lo recomiende. Para el Modo de juego se abre Configuración.
+- **Integridad de memoria (VBS)**: apagarla puede dar rendimiento, pero quita una protección.
+- **Obtener ayuda** y las piezas de **Xbox**: Windows y muchos juegos las necesitan.
 
 ## Fases
 

@@ -28,6 +28,8 @@ pub enum Level {
     Basic,
     Medium,
     Max,
+    /// In no preset: it spends more power or only matters for games.
+    Gaming,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -56,6 +58,8 @@ pub enum Action {
     Registry(&'static [Value]),
     /// Uninstalls a Store app, by package family name, for the current user.
     App(&'static str),
+    /// Makes a power plan of Windows the active one, by GUID.
+    PowerPlan(&'static str),
 }
 
 /// Whose part of the registry a setting lives in.
@@ -117,7 +121,7 @@ impl Setting {
     pub fn values(&self) -> &'static [Value] {
         match self.action {
             Action::Registry(values) => values,
-            Action::App(_) => &[],
+            Action::App(_) | Action::PowerPlan(_) => &[],
         }
     }
 }
@@ -128,6 +132,10 @@ const INSTALLED: Text = text("Instalada", "Installed");
 const REMOVED: Text = text("Desinstalada", "Uninstalled");
 const WINDOWS_10: u32 = 19041;
 const WINDOWS_11: u32 = 22000;
+
+/// Power plans that Windows brings.
+pub const BALANCED: &str = "381b4222-f694-41f0-9685-ff5bb260df2e";
+pub const HIGH_PERFORMANCE: &str = "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c";
 
 pub static CATALOG: &[Setting] = &[
     Setting {
@@ -474,7 +482,7 @@ value(r"SOFTWARE\Policies\Microsoft\Edge", "BackgroundModeEnabled", 0)]),
     Setting {
         id: "app-office-hub", category: Category::PreinstalledApps, level: Level::Medium, risk: Risk::Medium, undo: Undo::Reinstall,
         scope: Scope::User, min_build: WINDOWS_10, any_edition: true,
-        name: text("Microsoft 365 Copilot (antes Office)", "Microsoft 365 Copilot (formerly Office)"), about: text("Desinstala la app que reúne tus documentos y Copilot.", "Uninstalls the app that gathers your documents and Copilot."), loses: text("El acceso directo a tus documentos. Word y Excel no se tocan.", "The shortcut to your documents. Word and Excel are not touched."),
+        name: text("Microsoft Copilot (antes Office)", "Microsoft Copilot (formerly Office)"), about: text("Desinstala la app que reúne tus documentos y Copilot. Microsoft la está uniendo con la app Copilot.", "Uninstalls the app that gathers your documents and Copilot. Microsoft is merging the Copilot app into it."), loses: text("El acceso directo a tus documentos. Word y Excel no se tocan.", "The shortcut to your documents. Word and Excel are not touched."),
         allowed: INSTALLED, blocked: REMOVED,
         source: "https://learn.microsoft.com/en-us/windows/application-management/remove-provisioned-apps-during-update",
         action: Action::App("Microsoft.MicrosoftOfficeHub_8wekyb3d8bbwe"),
@@ -523,6 +531,118 @@ value(r"SOFTWARE\Policies\Microsoft\Edge", "BackgroundModeEnabled", 0)]),
         allowed: ALLOWED, blocked: BLOCKED,
         source: "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-windowsai#disableaidataanalysis",
         action: Action::Registry(&[value(r"SOFTWARE\Policies\Microsoft\Windows\WindowsAI", "DisableAIDataAnalysis", 1)]),
+    },
+    Setting {
+        id: "app-news", category: Category::PreinstalledApps, level: Level::Medium, risk: Risk::Medium, undo: Undo::Reinstall,
+        scope: Scope::User, min_build: WINDOWS_10, any_edition: true,
+        name: text("Noticias", "News"), about: text("Desinstala la app Microsoft Noticias.", "Uninstalls the Microsoft News app."), loses: text("La app y los temas que sigues.", "The app and the topics you follow."),
+        allowed: INSTALLED, blocked: REMOVED,
+        source: "https://learn.microsoft.com/en-us/windows/configuration/policy-based-inbox-app-removal/policy-based-inbox-app-removal",
+        action: Action::App("Microsoft.BingNews_8wekyb3d8bbwe"),
+    },
+    Setting {
+        id: "app-tips", category: Category::PreinstalledApps, level: Level::Medium, risk: Risk::Medium, undo: Undo::Reinstall,
+        scope: Scope::User, min_build: WINDOWS_10, any_edition: true,
+        name: text("Sugerencias", "Tips"), about: text("Desinstala la app que enseña trucos de Windows.", "Uninstalls the app that teaches Windows tricks."), loses: text("Los tutoriales. También están en la web de Microsoft.", "The tutorials. They are also on Microsoft's website."),
+        allowed: INSTALLED, blocked: REMOVED,
+        source: "https://learn.microsoft.com/en-us/windows/application-management/remove-provisioned-apps-during-update",
+        action: Action::App("Microsoft.Getstarted_8wekyb3d8bbwe"),
+    },
+    Setting {
+        id: "app-people", category: Category::PreinstalledApps, level: Level::Medium, risk: Risk::Medium, undo: Undo::Reinstall,
+        scope: Scope::User, min_build: WINDOWS_10, any_edition: true,
+        name: text("Contactos", "People"), about: text("Desinstala la antigua app de contactos.", "Uninstalls the old contacts app."), loses: text("La app. Los contactos de tu cuenta siguen en ella.", "The app. Contacts in your account stay there."),
+        allowed: INSTALLED, blocked: REMOVED,
+        source: "https://learn.microsoft.com/en-us/windows/application-management/remove-provisioned-apps-during-update",
+        action: Action::App("Microsoft.People_8wekyb3d8bbwe"),
+    },
+    Setting {
+        id: "app-maps", category: Category::PreinstalledApps, level: Level::Medium, risk: Risk::Medium, undo: Undo::Reinstall,
+        scope: Scope::User, min_build: WINDOWS_10, any_edition: true,
+        name: text("Mapas", "Maps"), about: text("Desinstala la app Mapas de Windows.", "Uninstalls the Windows Maps app."), loses: text("La app, sus sitios guardados y los mapas descargados.", "The app, its saved places and downloaded maps."),
+        allowed: INSTALLED, blocked: REMOVED,
+        source: "https://learn.microsoft.com/en-us/windows/application-management/remove-provisioned-apps-during-update",
+        action: Action::App("Microsoft.WindowsMaps_8wekyb3d8bbwe"),
+    },
+    Setting {
+        id: "app-skype", category: Category::PreinstalledApps, level: Level::Medium, risk: Risk::Medium, undo: Undo::Reinstall,
+        scope: Scope::User, min_build: WINDOWS_10, any_edition: true,
+        name: text("Skype", "Skype"), about: text("Desinstala la app Skype.", "Uninstalls the Skype app."), loses: text("La app y lo que solo esté guardado en este PC.", "The app and anything stored only on this PC."),
+        allowed: INSTALLED, blocked: REMOVED,
+        source: "https://learn.microsoft.com/en-us/windows/application-management/remove-provisioned-apps-during-update",
+        action: Action::App("Microsoft.SkypeApp_kzf8qxf38zg5c"),
+    },
+    Setting {
+        id: "app-viewer", category: Category::PreinstalledApps, level: Level::Medium, risk: Risk::Medium, undo: Undo::Reinstall,
+        scope: Scope::User, min_build: WINDOWS_10, any_edition: true,
+        name: text("Visor 3D", "3D Viewer"), about: text("Desinstala el visor de modelos 3D.", "Uninstalls the 3D model viewer."), loses: text("Abrir modelos 3D con doble clic.", "Opening 3D models with a double click."),
+        allowed: INSTALLED, blocked: REMOVED,
+        source: "https://learn.microsoft.com/en-us/windows/application-management/remove-provisioned-apps-during-update",
+        action: Action::App("Microsoft.Microsoft3DViewer_8wekyb3d8bbwe"),
+    },
+    Setting {
+        id: "app-movies", category: Category::PreinstalledApps, level: Level::Medium, risk: Risk::Medium, undo: Undo::Reinstall,
+        scope: Scope::User, min_build: WINDOWS_10, any_edition: true,
+        name: text("Películas y TV", "Films & TV"), about: text("Desinstala la app Películas y TV.", "Uninstalls the Films & TV app."), loses: text("La app y los vídeos que hayas descargado con ella.", "The app and any videos you downloaded with it."),
+        allowed: INSTALLED, blocked: REMOVED,
+        source: "https://learn.microsoft.com/en-us/windows/application-management/remove-provisioned-apps-during-update",
+        action: Action::App("Microsoft.ZuneVideo_8wekyb3d8bbwe"),
+    },
+    Setting {
+        id: "app-onenote", category: Category::PreinstalledApps, level: Level::Max, risk: Risk::Medium, undo: Undo::Reinstall,
+        scope: Scope::User, min_build: WINDOWS_10, any_edition: true,
+        name: text("OneNote para Windows 10", "OneNote for Windows 10"), about: text("Desinstala la versión antigua de OneNote. La de Office no se toca.", "Uninstalls the old version of OneNote. The Office one is not touched."), loses: text("Las notas que no se hayan sincronizado con tu cuenta.", "Any notes not yet synced to your account."),
+        allowed: INSTALLED, blocked: REMOVED,
+        source: "https://learn.microsoft.com/en-us/windows/application-management/remove-provisioned-apps-during-update",
+        action: Action::App("Microsoft.Office.OneNote_8wekyb3d8bbwe"),
+    },
+    Setting {
+        id: "app-mail", category: Category::PreinstalledApps, level: Level::Max, risk: Risk::Medium, undo: Undo::Reinstall,
+        scope: Scope::User, min_build: WINDOWS_10, any_edition: true,
+        name: text("Correo y Calendario", "Mail and Calendar"), about: text("Desinstala las apps Correo y Calendario.", "Uninstalls the Mail and Calendar apps."), loses: text("Los mensajes que solo estén en este PC. Los de tu cuenta siguen en ella.", "Messages stored only on this PC. Those in your account stay there."),
+        allowed: INSTALLED, blocked: REMOVED,
+        source: "https://learn.microsoft.com/en-us/microsoft-365-apps/outlook/get-started/control-install",
+        action: Action::App("microsoft.windowscommunicationsapps_8wekyb3d8bbwe"),
+    },
+    Setting {
+        id: "app-outlook", category: Category::PreinstalledApps, level: Level::Max, risk: Risk::Medium, undo: Undo::Reinstall,
+        scope: Scope::User, min_build: WINDOWS_10, any_edition: true,
+        name: text("Outlook nuevo", "New Outlook"), about: text("Desinstala el Outlook gratuito que viene con Windows. El de Office no se toca.", "Uninstalls the free Outlook that comes with Windows. The Office one is not touched."), loses: text("La app. Tendrás que volver a añadir tus cuentas si la reinstalas.", "The app. You will need to add your accounts again if you reinstall it."),
+        allowed: INSTALLED, blocked: REMOVED,
+        source: "https://learn.microsoft.com/en-us/microsoft-365-apps/outlook/get-started/control-install",
+        action: Action::App("Microsoft.OutlookForWindows_8wekyb3d8bbwe"),
+    },
+    Setting {
+        id: "app-teams", category: Category::PreinstalledApps, level: Level::Max, risk: Risk::Medium, undo: Undo::Reinstall,
+        scope: Scope::User, min_build: WINDOWS_10, any_edition: true,
+        name: text("Microsoft Teams", "Microsoft Teams"), about: text("Desinstala Teams de tu usuario.", "Uninstalls Teams for your user."), loses: text("Las llamadas y reuniones de Teams. No lo quites si lo usas para clase o el trabajo.", "Teams calls and meetings. Keep it if you use it for school or work."),
+        allowed: INSTALLED, blocked: REMOVED,
+        source: "https://learn.microsoft.com/en-us/microsoftteams/teams-client-vdi-requirements-deploy",
+        action: Action::App("MSTeams_8wekyb3d8bbwe"),
+    },
+    Setting {
+        id: "game-recording", category: Category::Gaming, level: Level::Gaming, risk: Risk::Low, undo: Undo::Full,
+        scope: Scope::Machine, min_build: WINDOWS_10, any_edition: false,
+        name: text("Grabación de partidas", "Game recording"), about: text("Windows no graba ni emite tus partidas, tampoco en segundo plano.", "Windows does not record or broadcast your games, not even in the background."), loses: text("Grabar clips con la barra de juegos (Win + G). OBS y otros programas siguen igual.", "Recording clips with the Game Bar (Win + G). OBS and other programs still work."),
+        allowed: ALLOWED, blocked: BLOCKED,
+        source: "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-applicationmanagement#allowgamedvr",
+        action: Action::Registry(&[value(r"SOFTWARE\Policies\Microsoft\Windows\GameDVR", "AllowGameDVR", 0)]),
+    },
+    Setting {
+        id: "power-throttling", category: Category::Gaming, level: Level::Gaming, risk: Risk::Medium, undo: Undo::Full,
+        scope: Scope::Machine, min_build: WINDOWS_10, any_edition: false,
+        name: text("Ahorro de energía por programa", "Power Throttling"), about: text("Windows deja de frenar a los programas en segundo plano para gastar menos.", "Windows stops slowing down background programs to save power."), loses: text("Batería: el PC gasta más. En un portátil sin enchufar no compensa.", "Battery: the PC uses more power. Not worth it on an unplugged laptop."),
+        allowed: text("Activado", "On"), blocked: text("Apagado", "Off"),
+        source: "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-admx-power#powerthrottlingturnoff",
+        action: Action::Registry(&[value(r"SYSTEM\CurrentControlSet\Control\Power\PowerThrottling", "PowerThrottlingOff", 1)]),
+    },
+    Setting {
+        id: "high-performance", category: Category::Gaming, level: Level::Gaming, risk: Risk::Medium, undo: Undo::Full,
+        scope: Scope::Machine, min_build: WINDOWS_10, any_edition: true,
+        name: text("Plan de energía Alto rendimiento", "High performance power plan"), about: text("Pone el plan de Windows que da prioridad a la velocidad y no al consumo.", "Uses the Windows plan that puts speed before power use."), loses: text("Más consumo, calor y ruido. Al deshacer vuelve el plan que tenías.", "More power use, heat and noise. Undoing brings back the plan you had."),
+        allowed: text("Otro plan", "Another plan"), blocked: text("Activo", "Active"),
+        source: "https://learn.microsoft.com/en-us/windows/win32/power/power-policy-settings",
+        action: Action::PowerPlan(HIGH_PERFORMANCE),
     },
 ];
 
@@ -590,10 +710,14 @@ mod tests {
                         "DesktopAppInstaller",
                         "SecHealthUI",
                         "WebView",
+                        // Games need these to sign in and start.
+                        "Xbox",
+                        "GamingApp",
                     ] {
                         assert!(!family.contains(keep), "{} removes {keep}", s.id);
                     }
                 }
+                Action::PowerPlan(plan) => assert!(crate::power::is_guid(plan)),
             }
             for v in s.values() {
                 let place = (s.scope == Scope::User, v.key.to_lowercase(), v.name);
@@ -631,6 +755,15 @@ mod tests {
         for s in CATALOG.iter().filter(|s| s.level == Level::Basic) {
             assert_eq!(s.risk, Risk::Low, "{}", s.id);
             assert_eq!(s.undo, Undo::Full, "{}", s.id);
+        }
+    }
+
+    #[test]
+    fn gaming_settings_are_in_no_preset_and_undo_exactly() {
+        for s in CATALOG {
+            let gaming = s.category == Category::Gaming;
+            assert_eq!(gaming, s.level == Level::Gaming, "{}", s.id);
+            assert!(!gaming || s.undo == Undo::Full, "{}", s.id);
         }
     }
 

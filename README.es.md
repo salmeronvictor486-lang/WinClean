@@ -4,7 +4,7 @@
 
 <p align="center">
   <b>Menos telemetría, menos anuncios y ninguna sorpresa.</b><br>
-  Un panel de control para Windows 11 y 10 que explica cada cambio<br>antes de hacerlo y recuerda cómo deshacerlo.
+  Un programa gratis y de código abierto para limpiar y optimizar Windows 11 y 10.<br>Explica cada cambio antes de hacerlo y recuerda cómo deshacerlo.
 </p>
 
 <table align="center">
@@ -25,7 +25,7 @@
 </p>
 
 > [!IMPORTANT]
-> **WinClean es nuevo.** Aplica y deshace [25 ajustes](docs/SETTINGS.md), todos documentados por Microsoft, pero de momento solo
+> **WinClean es nuevo.** Aplica y deshace [39 ajustes](docs/SETTINGS.md), todos documentados por Microsoft, pero de momento solo
 > han pasado pruebas automáticas en Windows Server. Pruébalo en una máquina virtual o crea antes un punto de restauración.
 
 <picture>
@@ -35,19 +35,26 @@
 
 <sub>Las imágenes muestran los ajustes reales en un equipo simulado.</sub>
 
+## Míralo en 30 segundos
+
+<p align="center">
+  <a href="docs/video/winclean-es.mp4"><img alt="Vídeo de WinClean: avisos que se barren, los tres niveles, la pantalla de revisión y deshacer" src="docs/video/winclean-es.webp" width="300"></a><br>
+  <sub><a href="docs/video/winclean-es.mp4">Verlo con sonido</a></sub>
+</p>
+
 ## Instalar
 
 ### Con el instalador (recomendado)
 
-1. Descarga **`WinClean-Setup.exe`** desde [Releases](../../releases).
+1. Descarga **`WinClean-Setup.exe`** desde la [última versión](../../releases/latest).
 2. Haz doble clic. Si SmartScreen avisa, elige **Más información → Ejecutar de todas formas**: el instalador aún no está firmado.
 3. Acepta el permiso de administrador y sigue los pasos.
 4. Abre **WinClean** desde el menú Inicio.
 
 Para quitarlo: **Configuración → Aplicaciones → Aplicaciones instaladas → WinClean → Desinstalar**.
 
-> [!NOTE]
-> Si Releases está vacío, la primera versión todavía se está probando.
+**Para actualizar:** WinClean te avisa cuando hay una versión nueva y tú pulsas **Actualizar**. Se conservan tus cambios y su copia
+para deshacer. La 0.1.0 todavía no lo tenía: desde ella, descarga una vez el instalador nuevo e instálalo encima.
 
 <details>
 <summary><b>Con comandos, paso a paso</b></summary>
@@ -108,6 +115,27 @@ Desmarca lo que quieras conservar. **Las apps y lo que borra datos nunca salen m
 
 Apaga lo que quieras en cada categoría. Solo estás haciendo una lista: nada se aplica hasta que la revisas.
 
+## Libera espacio
+
+<img alt="Limpieza: archivos temporales, volcados y papelera, con lo que ocupa cada uno" src="docs/readme/cleanup-es.webp" width="100%">
+
+**Limpieza** calcula cuánto ocupan los archivos temporales, los volcados de fallos y la papelera, y borra solo lo que marques.
+
+- **Esto no se puede deshacer**, así que siempre pregunta antes. De serie solo vienen marcados los temporales.
+- Solo borra lo que lleva **más de 7 días** sin cambios. Si un programa está usando algo, esa carpeta se queda entera.
+- La papelera es la excepción: si la marcas, se vacía entera.
+- No toca los restos de Windows Update ni las versiones anteriores de Windows. Te lleva a Configuración para eso.
+
+## Prepáralo para jugar
+
+<img alt="Juegos: hercios de la pantalla, Modo de juego y ajustes para que haya menos trabajo de fondo" src="docs/readme/gaming-es.webp" width="100%">
+
+**Juegos** reúne lo que reduce el trabajo de fondo: grabación de partidas, ahorro de energía por programa, plan Alto rendimiento,
+widgets, Edge, apps en segundo plano y animaciones. También te avisa si tu pantalla va a menos hercios de los que puede.
+
+Todo se revisa antes y se puede deshacer, incluido el plan de energía exacto que tenías. No prometemos más FPS: depende de tu PC y
+del juego. Y no apagamos protecciones de Windows a cambio de rendimiento.
+
 ## Cómo funciona deshacer
 
 ```mermaid
@@ -121,6 +149,7 @@ primero un punto de restauración de Windows.
 
 - **Para deshacer:** abre **Cambios activos** y pulsa **Deshacer** en un ajuste, o **Deshacer todo**.
 - **Las apps** se vuelven a instalar, desde el propio Windows o desde la Microsoft Store. Los datos que guardaban en el PC pueden perderse.
+- **Limpieza:** lo que borras ahí no vuelve. No pasa por la papelera.
 - **Recall:** Windows borra las capturas que ya tengas, y esas no se pueden recuperar.
 - **Antes de desinstalar WinClean**, deshaz lo que no quieras conservar: desinstalar no deshace nada. El desinstalador te avisa.
 
@@ -157,13 +186,15 @@ Si un ajuste no se puede verificar en documentación oficial, no entra.
 - [x] Instalador creado, instalado y arrancado en Windows por la CI
 - [x] Motor con copia previa y deshacer, que comprueba cada valor después de escribirlo
 - [x] Niveles y modo manual conectados a ajustes reales, y «Deshacer todo»
-- [x] Copilot, Recall, apps preinstaladas, arranque, segundo plano y animaciones: 25 ajustes
+- [x] Copilot, Recall, apps preinstaladas, arranque, segundo plano, animaciones y juegos: 39 ajustes
 - [x] Historial, y antes y después
+- [x] Limpieza de archivos temporales, volcados y papelera
+- [x] Versiones nuevas avisadas e instaladas desde la app
 - [ ] Cada ajuste confirmado en Windows 10, 11 Home y 11 Pro reales
 - [ ] Instalador firmado, y `winget`
 
 La CI usa Windows Server. En cada cambio aplica y deshace los ajustes del registro en una máquina real y comprueba que todo queda
-idéntico, y desinstala una app de prueba. Lo que viene después está en la [hoja de ruta](docs/ROADMAP.md).
+idéntico, borra archivos temporales de prueba y desinstala una app de prueba. Lo que viene después está en la [hoja de ruta](docs/ROADMAP.md).
 
 ## Preguntas
 
@@ -171,6 +202,13 @@ idéntico, y desinstala una app de prueba. Lo que viene después está en la [ho
 <summary><b>¿Hará que mi PC vaya más rápido?</b></summary>
 
 Depende de tu PC, así que WinClean no promete nada. Muestra cifras reales de antes y después para que lo juzgues tú.
+</details>
+
+<details>
+<summary><b>¿Libera memoria RAM, limpia el registro o borra la caché del navegador?</b></summary>
+
+No. Vaciar la memoria a la fuerza obliga a Windows a volver a cargarla, limpiar el registro puede romper programas y la caché del
+navegador se borra mejor desde el propio navegador. WinClean solo hace lo que puede explicar con una página de Microsoft.
 </details>
 
 <details>
@@ -182,7 +220,11 @@ Algunos ajustes afectan a todo el equipo, y Windows solo deja que los cambie un 
 <details>
 <summary><b>¿Se conecta a internet?</b></summary>
 
-WinClean no tiene telemetría ni código que se conecte a internet. El instalador puede descargar WebView2, el componente de
+Solo para actualizarse. Al abrirse pregunta a GitHub cuál es la última versión, y la descarga si pulsas **Actualizar**. No envía
+nada sobre ti ni sobre tu PC, pero GitHub ve tu dirección IP, como cualquier web. Puedes apagar esa comprobación: pulsa el número
+de versión, abajo a la izquierda.
+
+No tiene telemetría. El instalador puede descargar WebView2, el componente de
 Microsoft que dibuja la ventana, si tu equipo no lo tiene.
 </details>
 

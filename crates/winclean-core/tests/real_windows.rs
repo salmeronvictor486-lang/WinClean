@@ -1,14 +1,18 @@
-//! Applies and undoes every setting on the real registry.
+//! Applies and undoes every setting on the real registry, and really deletes
+//! temporary files.
 //!
 //! It changes the PC it runs on, so it is ignored by default. CI runs it on a
 //! throwaway machine:
-//!   cargo test -p winclean-core --test real_windows -- --ignored
+//!   cargo test -p winclean-core --test real_windows -- --ignored --test-threads 1
 #![cfg(windows)]
 
 use std::process::Command;
-use winclean_core::catalog::{Action, Scope, CATALOG};
+use std::time::{Duration, SystemTime};
+use winclean_core::catalog::{Action, Scope, BALANCED, CATALOG, HIGH_PERFORMANCE};
+use winclean_core::journal::Kind;
 use winclean_core::packages::{Packages, WindowsPackages};
-use winclean_core::{apply, overview, undo};
+use winclean_core::power::{PowerPlans, WindowsPowerPlans};
+use winclean_core::{apply, clean, overview, scan_cleanup, undo, update, UpdateProblem};
 use winreg::enums::{HKEY_LOCAL_MACHINE, HKEY_USERS};
 use winreg::RegKey;
 
@@ -33,6 +37,10 @@ fn everything(user: &str) -> Vec<String> {
             if path == r"SOFTWARE\WinClean" && name == "History" {
                 continue;
             }
+            // Windows' own counters and the plan in use, checked separately.
+            if path.starts_with(r"SYSTEM\") && !path.ends_with("PowerThrottling") {
+                continue;
+            }
             out.push(format!("{path} | {name} = {value:?}"));
         }
         for name in key.enum_keys().flatten() {
@@ -51,6 +59,10 @@ fn everything(user: &str) -> Vec<String> {
             r"SOFTWARE\Microsoft\Windows\CurrentVersion\Policies".to_owned(),
         ),
         (&machine, r"SOFTWARE\WinClean".to_owned()),
+        (
+            &machine,
+            r"SYSTEM\CurrentControlSet\Control\Power".to_owned(),
+        ),
         (&users, format!(r"{user}\Software\Policies")),
     ] {
         if let Ok(key) = root.open_subkey(&path) {
@@ -73,6 +85,9 @@ fn every_setting_applies_and_undo_leaves_the_registry_identical() {
     let user = whoami.trim().rsplit('"').nth(1).expect("a SID").to_owned();
 
     let before = everything(&user);
+    // Servers already use High performance, so start from another plan.
+    WindowsPowerPlans.activate(BALANCED).unwrap();
+    let plan = WindowsPowerPlans.active().unwrap();
     let start = overview();
     let now = start.now.expect("measurements");
     println!("{now:?}");
@@ -114,15 +129,102 @@ fn every_setting_applies_and_undo_leaves_the_registry_identical() {
         }
     }
 
+    if WindowsPowerPlans.exists(HIGH_PERFORMANCE).unwrap() {
+        let output = Command::new("powercfg")
+            .arg("/getactivescheme")
+            .output()
+            .unwrap();
+        let output = String::from_utf8_lossy(&output.stdout).to_lowercase();
+        assert!(output.contains(HIGH_PERFORMANCE), "{output}");
+    }
+
     let after = overview();
     assert!(after.before.is_some());
-    assert_eq!(after.history.len(), usable.len());
+    let applied = after.history.iter().filter(|e| e.kind == Kind::Apply);
+    assert_eq!(applied.count(), usable.len());
 
     for o in undo(&usable) {
         assert!(o.changed && o.problem.is_none(), "undo {o:?}");
     }
     assert_eq!(everything(&user), before);
+    assert_eq!(WindowsPowerPlans.active().unwrap(), plan);
     assert!(overview().before.is_none());
+}
+
+/// Creates a file as if it had been there for a month.
+fn old_file(path: &std::path::Path) {
+    use std::os::windows::fs::FileTimesExt;
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    std::fs::write(path, "x".repeat(1000)).unwrap();
+    let then = SystemTime::now() - Duration::from_secs(30 * 24 * 60 * 60);
+    let times = std::fs::FileTimes::new()
+        .set_created(then)
+        .set_modified(then);
+    let file = std::fs::File::options().write(true).open(path).unwrap();
+    file.set_times(times).unwrap();
+}
+
+#[test]
+#[ignore = "deletes temporary files"]
+fn cleaning_deletes_only_what_is_old() {
+    // CI starts the desktop first: the user's rights come from there.
+    let windows = std::path::PathBuf::from(std::env::var("SystemRoot").unwrap());
+    let local = std::path::PathBuf::from(std::env::var("LOCALAPPDATA").unwrap());
+    let places = [
+        ("clean-user-temp", local.join("Temp")),
+        ("clean-windows-temp", windows.join("Temp")),
+        ("clean-app-dumps", local.join("CrashDumps")),
+        ("clean-system-dumps", windows.join("Minidump")),
+    ];
+    let ids: Vec<String> = places.iter().map(|(id, _)| id.to_string()).collect();
+    for (_, place) in &places {
+        old_file(&place.join("winclean-ci-old.tmp"));
+        std::fs::write(place.join("winclean-ci-new.tmp"), "x").unwrap();
+    }
+    let found = scan_cleanup();
+    println!("{found:#?}");
+    for id in &ids {
+        let place = found.iter().find(|f| f.id == *id).unwrap();
+        assert!(place.size.files >= 1 && place.size.bytes >= 1000, "{id}");
+    }
+    let cleaned = clean(&ids);
+    println!("{cleaned:#?}");
+    for (c, (id, place)) in cleaned.iter().zip(&places) {
+        assert!(c.problem.is_none() && c.size.files >= 1, "{c:?}");
+        assert!(!place.join("winclean-ci-old.tmp").exists(), "{id}");
+        assert!(place.join("winclean-ci-new.tmp").exists(), "{id}");
+    }
+    let history = overview().history;
+    assert!(ids.iter().all(|id| history.iter().any(|e| e.id == *id)));
+
+    // A file sent to the Recycle Bin the way Explorer does it.
+    let trash = local.join("Temp").join("winclean-ci-trash.txt");
+    std::fs::write(&trash, "x".repeat(2000)).unwrap();
+    let script = format!(
+        "Add-Type -AssemblyName Microsoft.VisualBasic; \
+         [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile('{}', 'OnlyErrorDialogs', 'SendToRecycleBin')",
+        trash.display()
+    );
+    let sent = Command::new("powershell")
+        .args(["-NoProfile", "-Command", &script])
+        .status()
+        .unwrap();
+    assert!(sent.success() && !trash.exists());
+    let bin = || {
+        let found = scan_cleanup();
+        found
+            .into_iter()
+            .find(|f| f.id == "clean-recycle-bin")
+            .unwrap()
+            .size
+    };
+    assert!(bin().files >= 1, "{:?}", bin());
+    let emptied = &clean(&["clean-recycle-bin".to_owned()])[0];
+    assert!(
+        emptied.problem.is_none() && emptied.size.files >= 1,
+        "{emptied:?}"
+    );
+    assert_eq!(bin().files, 0);
 }
 
 /// CI registers a small test app first and gives its family name here.
@@ -136,4 +238,32 @@ fn an_installed_app_is_found_and_removed() {
     assert!(!WindowsPackages
         .is_installed("No.Such_8wekyb3d8bbwe")
         .unwrap());
+}
+
+/// SHA-256 of the installer published as 0.1.0. Published files never change.
+const FIRST_INSTALLER: &str = "f6d5e245e06aa99653c7c88709e78cda8fd68f499220b1d7d7fa40a069531174";
+
+#[test]
+#[ignore = "downloads an installer"]
+fn updates_come_from_github_and_must_match_their_fingerprint() {
+    let repository = std::env::var("GITHUB_REPOSITORY").expect("only runs in GitHub Actions");
+    // GitHub limits these questions per address, so no answer is not a failure.
+    println!("Latest version: {:?}", update::check("0.0.1"));
+    let first = update::release(&repository, "tags/v0.1.0");
+    println!("First version: {first:?}");
+    assert!(first.is_none_or(|r| r.version == (0, 1, 0) && r.sha256 == FIRST_INSTALLER));
+
+    let path = format!("/{repository}/releases/download/v0.1.0/WinClean-Setup.exe");
+    let installer = update::download(&path, FIRST_INSTALLER).expect("real installer");
+    assert!(installer.starts_with(b"MZ"));
+
+    let other = "0".repeat(64);
+    assert_eq!(
+        update::download(&path, &other),
+        Err(UpdateProblem::WrongFile)
+    );
+    assert_eq!(
+        update::download("/no-such-page/x/releases", FIRST_INSTALLER),
+        Err(UpdateProblem::DownloadFailed)
+    );
 }

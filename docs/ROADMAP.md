@@ -8,10 +8,16 @@ Sin fechas prometidas. · No promised dates.
 - [ ] Instalador firmado, para que Windows muestre quién lo publica · Signed installer
 - [ ] Instalación con `winget` · Install with `winget`
 
+## Hecho en la 0.2.0 · Done in 0.2.0
+
+- [x] Limpieza de archivos temporales · Cleanup of temporary files
+- [x] Página de Juegos · Games page
+- [x] Aviso de versión nueva y botón para actualizar · Notice of new versions and a button to update
+- [x] 11 apps preinstaladas más · 11 more preinstalled apps
+
 ## Ideas
 
 - [ ] Más idiomas · More languages
-- [ ] Más apps preinstaladas, si Microsoft documenta su nombre · More preinstalled apps
 - [ ] Ver y apagar los programas que arrancan con Windows · See and switch off startup programs
 - [ ] Guardar la lista de ajustes elegidos para usarla en otro PC · Save the chosen list for another PC
 

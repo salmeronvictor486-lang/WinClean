@@ -170,10 +170,10 @@ only for Pro, Enterprise and Education, so it may have no effect on Home.
 
   `Microsoft.WindowsFeedbackHub_8wekyb3d8bbwe`
 
-## Microsoft 365 Copilot (antes Office) · Microsoft 365 Copilot (formerly Office)
+## Microsoft Copilot (antes Office) · Microsoft Copilot (formerly Office)
 
-- **ES:** Desinstala la app que reúne tus documentos y Copilot. *Pierdes:* El acceso directo a tus documentos. Word y Excel no se tocan.
-- **EN:** Uninstalls the app that gathers your documents and Copilot. *You lose:* The shortcut to your documents. Word and Excel are not touched.
+- **ES:** Desinstala la app que reúne tus documentos y Copilot. Microsoft la está uniendo con la app Copilot. *Pierdes:* El acceso directo a tus documentos. Word y Excel no se tocan.
+- **EN:** Uninstalls the app that gathers your documents and Copilot. Microsoft is merging the Copilot app into it. *You lose:* The shortcut to your documents. Word and Excel are not touched.
 - Intermedio · Medium · Windows 10, 11 (19041+) · Home: sí (yes) · Se reinstala, sin sus datos · Reinstall, data is lost · [Microsoft](https://learn.microsoft.com/en-us/windows/application-management/remove-provisioned-apps-during-update)
 
   `Microsoft.MicrosoftOfficeHub_8wekyb3d8bbwe`
@@ -217,3 +217,163 @@ only for Pro, Enterprise and Education, so it may have no effect on Home.
 - Máximo · Maximum · Windows 11 (26100+) · Home: no · Borra datos para siempre · Deletes data for good · [Microsoft](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-windowsai#disableaidataanalysis)
 
   `HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsAI` → `DisableAIDataAnalysis` = `1`
+
+## Noticias · News
+
+- **ES:** Desinstala la app Microsoft Noticias. *Pierdes:* La app y los temas que sigues.
+- **EN:** Uninstalls the Microsoft News app. *You lose:* The app and the topics you follow.
+- Intermedio · Medium · Windows 10, 11 (19041+) · Home: sí (yes) · Se reinstala, sin sus datos · Reinstall, data is lost · [Microsoft](https://learn.microsoft.com/en-us/windows/configuration/policy-based-inbox-app-removal/policy-based-inbox-app-removal)
+
+  `Microsoft.BingNews_8wekyb3d8bbwe`
+
+## Sugerencias · Tips
+
+- **ES:** Desinstala la app que enseña trucos de Windows. *Pierdes:* Los tutoriales. También están en la web de Microsoft.
+- **EN:** Uninstalls the app that teaches Windows tricks. *You lose:* The tutorials. They are also on Microsoft's website.
+- Intermedio · Medium · Windows 10, 11 (19041+) · Home: sí (yes) · Se reinstala, sin sus datos · Reinstall, data is lost · [Microsoft](https://learn.microsoft.com/en-us/windows/application-management/remove-provisioned-apps-during-update)
+
+  `Microsoft.Getstarted_8wekyb3d8bbwe`
+
+## Contactos · People
+
+- **ES:** Desinstala la antigua app de contactos. *Pierdes:* La app. Los contactos de tu cuenta siguen en ella.
+- **EN:** Uninstalls the old contacts app. *You lose:* The app. Contacts in your account stay there.
+- Intermedio · Medium · Windows 10, 11 (19041+) · Home: sí (yes) · Se reinstala, sin sus datos · Reinstall, data is lost · [Microsoft](https://learn.microsoft.com/en-us/windows/application-management/remove-provisioned-apps-during-update)
+
+  `Microsoft.People_8wekyb3d8bbwe`
+
+## Mapas · Maps
+
+- **ES:** Desinstala la app Mapas de Windows. *Pierdes:* La app, sus sitios guardados y los mapas descargados.
+- **EN:** Uninstalls the Windows Maps app. *You lose:* The app, its saved places and downloaded maps.
+- Intermedio · Medium · Windows 10, 11 (19041+) · Home: sí (yes) · Se reinstala, sin sus datos · Reinstall, data is lost · [Microsoft](https://learn.microsoft.com/en-us/windows/application-management/remove-provisioned-apps-during-update)
+
+  `Microsoft.WindowsMaps_8wekyb3d8bbwe`
+
+## Skype · Skype
+
+- **ES:** Desinstala la app Skype. *Pierdes:* La app y lo que solo esté guardado en este PC.
+- **EN:** Uninstalls the Skype app. *You lose:* The app and anything stored only on this PC.
+- Intermedio · Medium · Windows 10, 11 (19041+) · Home: sí (yes) · Se reinstala, sin sus datos · Reinstall, data is lost · [Microsoft](https://learn.microsoft.com/en-us/windows/application-management/remove-provisioned-apps-during-update)
+
+  `Microsoft.SkypeApp_kzf8qxf38zg5c`
+
+## Visor 3D · 3D Viewer
+
+- **ES:** Desinstala el visor de modelos 3D. *Pierdes:* Abrir modelos 3D con doble clic.
+- **EN:** Uninstalls the 3D model viewer. *You lose:* Opening 3D models with a double click.
+- Intermedio · Medium · Windows 10, 11 (19041+) · Home: sí (yes) · Se reinstala, sin sus datos · Reinstall, data is lost · [Microsoft](https://learn.microsoft.com/en-us/windows/application-management/remove-provisioned-apps-during-update)
+
+  `Microsoft.Microsoft3DViewer_8wekyb3d8bbwe`
+
+## Películas y TV · Films & TV
+
+- **ES:** Desinstala la app Películas y TV. *Pierdes:* La app y los vídeos que hayas descargado con ella.
+- **EN:** Uninstalls the Films & TV app. *You lose:* The app and any videos you downloaded with it.
+- Intermedio · Medium · Windows 10, 11 (19041+) · Home: sí (yes) · Se reinstala, sin sus datos · Reinstall, data is lost · [Microsoft](https://learn.microsoft.com/en-us/windows/application-management/remove-provisioned-apps-during-update)
+
+  `Microsoft.ZuneVideo_8wekyb3d8bbwe`
+
+## OneNote para Windows 10 · OneNote for Windows 10
+
+- **ES:** Desinstala la versión antigua de OneNote. La de Office no se toca. *Pierdes:* Las notas que no se hayan sincronizado con tu cuenta.
+- **EN:** Uninstalls the old version of OneNote. The Office one is not touched. *You lose:* Any notes not yet synced to your account.
+- Máximo · Maximum · Windows 10, 11 (19041+) · Home: sí (yes) · Se reinstala, sin sus datos · Reinstall, data is lost · [Microsoft](https://learn.microsoft.com/en-us/windows/application-management/remove-provisioned-apps-during-update)
+
+  `Microsoft.Office.OneNote_8wekyb3d8bbwe`
+
+## Correo y Calendario · Mail and Calendar
+
+- **ES:** Desinstala las apps Correo y Calendario. *Pierdes:* Los mensajes que solo estén en este PC. Los de tu cuenta siguen en ella.
+- **EN:** Uninstalls the Mail and Calendar apps. *You lose:* Messages stored only on this PC. Those in your account stay there.
+- Máximo · Maximum · Windows 10, 11 (19041+) · Home: sí (yes) · Se reinstala, sin sus datos · Reinstall, data is lost · [Microsoft](https://learn.microsoft.com/en-us/microsoft-365-apps/outlook/get-started/control-install)
+
+  `microsoft.windowscommunicationsapps_8wekyb3d8bbwe`
+
+## Outlook nuevo · New Outlook
+
+- **ES:** Desinstala el Outlook gratuito que viene con Windows. El de Office no se toca. *Pierdes:* La app. Tendrás que volver a añadir tus cuentas si la reinstalas.
+- **EN:** Uninstalls the free Outlook that comes with Windows. The Office one is not touched. *You lose:* The app. You will need to add your accounts again if you reinstall it.
+- Máximo · Maximum · Windows 10, 11 (19041+) · Home: sí (yes) · Se reinstala, sin sus datos · Reinstall, data is lost · [Microsoft](https://learn.microsoft.com/en-us/microsoft-365-apps/outlook/get-started/control-install)
+
+  `Microsoft.OutlookForWindows_8wekyb3d8bbwe`
+
+## Microsoft Teams · Microsoft Teams
+
+- **ES:** Desinstala Teams de tu usuario. *Pierdes:* Las llamadas y reuniones de Teams. No lo quites si lo usas para clase o el trabajo.
+- **EN:** Uninstalls Teams for your user. *You lose:* Teams calls and meetings. Keep it if you use it for school or work.
+- Máximo · Maximum · Windows 10, 11 (19041+) · Home: sí (yes) · Se reinstala, sin sus datos · Reinstall, data is lost · [Microsoft](https://learn.microsoft.com/en-us/microsoftteams/teams-client-vdi-requirements-deploy)
+
+  `MSTeams_8wekyb3d8bbwe`
+
+## Grabación de partidas · Game recording
+
+- **ES:** Windows no graba ni emite tus partidas, tampoco en segundo plano. *Pierdes:* Grabar clips con la barra de juegos (Win + G). OBS y otros programas siguen igual.
+- **EN:** Windows does not record or broadcast your games, not even in the background. *You lose:* Recording clips with the Game Bar (Win + G). OBS and other programs still work.
+- Solo en Juegos · Only in Games · Windows 10, 11 (19041+) · Home: no · Se deshace del todo · Full undo · [Microsoft](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-applicationmanagement#allowgamedvr)
+
+  `HKLM\SOFTWARE\Policies\Microsoft\Windows\GameDVR` → `AllowGameDVR` = `0`
+
+## Ahorro de energía por programa · Power Throttling
+
+- **ES:** Windows deja de frenar a los programas en segundo plano para gastar menos. *Pierdes:* Batería: el PC gasta más. En un portátil sin enchufar no compensa.
+- **EN:** Windows stops slowing down background programs to save power. *You lose:* Battery: the PC uses more power. Not worth it on an unplugged laptop.
+- Solo en Juegos · Only in Games · Windows 10, 11 (19041+) · Home: no · Se deshace del todo · Full undo · [Microsoft](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-admx-power#powerthrottlingturnoff)
+
+  `HKLM\SYSTEM\CurrentControlSet\Control\Power\PowerThrottling` → `PowerThrottlingOff` = `1`
+
+## Plan de energía Alto rendimiento · High performance power plan
+
+- **ES:** Pone el plan de Windows que da prioridad a la velocidad y no al consumo. *Pierdes:* Más consumo, calor y ruido. Al deshacer vuelve el plan que tenías.
+- **EN:** Uses the Windows plan that puts speed before power use. *You lose:* More power use, heat and noise. Undoing brings back the plan you had.
+- Solo en Juegos · Only in Games · Windows 10, 11 (19041+) · Home: sí (yes) · Se deshace del todo · Full undo · [Microsoft](https://learn.microsoft.com/en-us/windows/win32/power/power-policy-settings)
+
+  `PowerSetActiveScheme` → `8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c`
+
+# Limpieza · Cleanup
+
+Lo que se borra aquí no se puede recuperar. Solo se borra lo que lleva más de 7 días sin cambios,
+salvo en la papelera, que se vacía entera.
+
+What is deleted here cannot be recovered. Only things unchanged for more than 7 days are deleted,
+except in the Recycle Bin, which is emptied completely.
+
+## Archivos temporales de tus programas · Temporary files of your programs
+
+- **ES:** Restos que los programas e instaladores dejan sin borrar. *Pierdes:* Nada en el uso normal.
+- **EN:** Leftovers that programs and installers do not delete. *You lose:* Nothing in normal use.
+- Marcado de serie · Ticked by default · [Microsoft](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/cleanmgr)
+
+  `%LOCALAPPDATA%\Temp`
+
+## Archivos temporales de Windows · Temporary files of Windows
+
+- **ES:** Lo mismo, pero de los servicios y del propio sistema. *Pierdes:* Nada en el uso normal.
+- **EN:** The same, but from services and the system itself. *You lose:* Nothing in normal use.
+- Marcado de serie · Ticked by default · [Microsoft](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/cleanmgr)
+
+  `%SystemRoot%\Temp`
+
+## Volcados de programas que fallaron · Dumps of programs that crashed
+
+- **ES:** Copias de la memoria de un programa en el momento de fallar. *Pierdes:* Datos para investigar por qué falló.
+- **EN:** Copies of a program's memory at the moment it crashed. *You lose:* Data to find out why it crashed.
+- Sin marcar · Not ticked · [Microsoft](https://learn.microsoft.com/en-us/windows/win32/wer/collecting-user-mode-dumps)
+
+  `%LOCALAPPDATA%\CrashDumps`
+
+## Volcados de pantallas azules · Blue screen dumps
+
+- **ES:** Copias de la memoria que Windows guarda cuando se bloquea. Pueden ocupar varios GB. *Pierdes:* Datos para investigar esos fallos. Consérvalos si tu PC se bloquea a menudo.
+- **EN:** Copies of memory that Windows saves when it crashes. They can take several GB. *You lose:* Data to find out why. Keep them if your PC crashes often.
+- Sin marcar · Not ticked · [Microsoft](https://learn.microsoft.com/en-us/troubleshoot/windows-server/performance/memory-dump-file-options)
+
+  `%SystemRoot%\Minidump`
+
+  `%SystemRoot%\MEMORY.DMP`
+
+## Papelera de reciclaje · Recycle Bin
+
+- **ES:** La vacía entera, en todos los discos. *Pierdes:* Todo lo que tengas dentro. Míralo antes por si quieres recuperar algo.
+- **EN:** Empties all of it, on every drive. *You lose:* Everything inside. Look first in case you want something back.
+- Sin marcar · Not ticked · [Microsoft](https://learn.microsoft.com/en-us/windows/win32/api/shellapi/nf-shellapi-shemptyrecyclebinw)

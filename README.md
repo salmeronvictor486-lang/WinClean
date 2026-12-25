@@ -4,7 +4,7 @@
 
 <p align="center">
   <b>Less telemetry, fewer ads, no surprises.</b><br>
-  A control panel for Windows 11 and 10 that explains every change<br>before making it, and remembers how to undo it.
+  A free, open-source debloater and cleaner for Windows 11 and 10.<br>It explains every change before making it, and remembers how to undo it.
 </p>
 
 <table align="center">
@@ -25,7 +25,7 @@
 </p>
 
 > [!IMPORTANT]
-> **WinClean is new.** It applies and undoes [25 settings](docs/SETTINGS.md), all documented by Microsoft, but so far only
+> **WinClean is new.** It applies and undoes [39 settings](docs/SETTINGS.md), all documented by Microsoft, but so far only
 > automatic tests on Windows Server have run them. Try it on a virtual machine or create a restore point first.
 
 <picture>
@@ -35,19 +35,26 @@
 
 <sub>Images show the real settings on a simulated PC.</sub>
 
+## See it in 30 seconds
+
+<p align="center">
+  <a href="docs/video/winclean-en.mp4"><img alt="WinClean video: pop-ups swept away, the three levels, the review screen and undo" src="docs/video/winclean-en.webp" width="300"></a><br>
+  <sub><a href="docs/video/winclean-en.mp4">Watch it with sound</a></sub>
+</p>
+
 ## Install
 
 ### With the installer (recommended)
 
-1. Download **`WinClean-Setup.exe`** from [Releases](../../releases).
+1. Download **`WinClean-Setup.exe`** from the [latest release](../../releases/latest).
 2. Double-click it. If SmartScreen shows a warning, choose **More info → Run anyway**: the installer is not signed yet.
 3. Accept the administrator prompt and follow the steps.
 4. Open **WinClean** from the Start menu.
 
 To remove it: **Settings → Apps → Installed apps → WinClean → Uninstall**.
 
-> [!NOTE]
-> If Releases is empty, the first version is still being tested.
+**To update:** WinClean tells you when there is a new version, and you press **Update**. Your changes and their undo copy are kept.
+Version 0.1.0 did not have this yet: from there, download the new installer once and install it on top.
 
 <details>
 <summary><b>With commands, step by step</b></summary>
@@ -107,6 +114,27 @@ Untick anything you want to keep. **Apps, and anything that deletes data, are ne
 
 Flip the switches you want in each category. They only build a list: nothing is applied until you review it.
 
+## Free up space
+
+<img alt="Cleanup: temporary files, crash dumps and the Recycle Bin, with the size of each" src="docs/readme/cleanup-en.webp" width="100%">
+
+**Cleanup** works out how much temporary files, crash dumps and the Recycle Bin take, and deletes only what you tick.
+
+- **This cannot be undone**, so it always asks first. Only temporary files are ticked for you.
+- It only deletes what has not changed for **more than 7 days**. If a program is using something, that folder stays whole.
+- The Recycle Bin is the exception: if you tick it, all of it is emptied.
+- It does not touch Windows Update leftovers or previous versions of Windows. It takes you to Settings for those.
+
+## Get it ready to play
+
+<img alt="Games: screen refresh rate, Game Mode and settings that cut background work" src="docs/readme/gaming-en.webp" width="100%">
+
+**Games** gathers what cuts background work: game recording, Power Throttling, the High performance plan, widgets, Edge, background
+apps and animations. It also tells you if your screen runs at fewer hertz than it can.
+
+You review everything first and can undo all of it, including the exact power plan you had. We do not promise more FPS: it depends
+on your PC and the game. And we do not trade Windows protections for performance.
+
 ## How undo works
 
 ```mermaid
@@ -120,6 +148,7 @@ Windows restore point first.
 
 - **To undo:** open **Active changes** and choose **Undo** on one setting, or **Undo everything**.
 - **Apps** are installed again, from Windows itself or from the Microsoft Store. Data they kept on the PC may be lost.
+- **Cleanup:** what you delete there does not come back. It does not go to the Recycle Bin.
 - **Recall:** Windows deletes the snapshots you already have, and nothing can bring those back.
 - **Before uninstalling WinClean**, undo what you do not want to keep: uninstalling undoes nothing. The uninstaller warns you.
 
@@ -156,13 +185,15 @@ If a setting cannot be verified in official documentation, it does not go in.
 - [x] Installer built, installed and started on Windows by CI
 - [x] Engine that saves first and can undo, and checks each value after writing it
 - [x] Levels and manual mode connected to real settings, and "Undo everything"
-- [x] Copilot, Recall, preinstalled apps, startup, background and animations: 25 settings
+- [x] Copilot, Recall, preinstalled apps, startup, background, animations and games: 39 settings
 - [x] History, and before and after
+- [x] Cleanup of temporary files, crash dumps and the Recycle Bin
+- [x] New versions offered and installed from the app
 - [ ] Every setting confirmed on real Windows 10, 11 Home and 11 Pro
 - [ ] Signed installer, and `winget`
 
 CI runs on Windows Server. On every change it applies and undoes the registry settings on a real machine and checks that
-everything ends up identical, and it uninstalls a test app. What comes next is in the [roadmap](docs/ROADMAP.md).
+everything ends up identical, deletes test temporary files, uninstalls a test app and updates WinClean while it is open. What comes next is in the [roadmap](docs/ROADMAP.md).
 
 ## Questions
 
@@ -170,6 +201,13 @@ everything ends up identical, and it uninstalls a test app. What comes next is i
 <summary><b>Will it make my PC faster?</b></summary>
 
 It depends on your PC, so WinClean makes no promises. It shows real figures from before and after, so you can judge.
+</details>
+
+<details>
+<summary><b>Does it free RAM, clean the registry or clear the browser cache?</b></summary>
+
+No. Forcing memory out makes Windows load it again, cleaning the registry can break programs, and the browser cache is better
+cleared from the browser itself. WinClean only does what it can explain with a Microsoft page.
 </details>
 
 <details>
@@ -181,7 +219,11 @@ Some settings apply to the whole computer, and Windows only lets an administrato
 <details>
 <summary><b>Does it connect to the internet?</b></summary>
 
-WinClean has no telemetry and no code that connects to the internet. The installer may download WebView2, the Microsoft
+Only to update itself. When it opens, it asks GitHub which version is the latest, and it downloads that version if you press
+**Update**. It sends nothing about you or your PC, but GitHub sees your IP address, like any website. You can switch the check
+off: click the version number, bottom left.
+
+There is no telemetry. The installer may download WebView2, the Microsoft
 component that draws the window, if your computer does not have it.
 </details>
 

@@ -1,9 +1,10 @@
-import type { CategoryId, LevelId, Mode, Problem, Risk, Setting, Undo, WindowsGeneration } from "./types";
+import type { CategoryId, LevelId, Mode, Problem, Risk, Setting, Undo, UpdateProblem, WindowsGeneration } from "./types";
 
 export type Lang = "es" | "en";
 
 export interface Strings {
   home: string;
+  cleanup: string;
   settings: string;
   categories: Record<CategoryId, string>;
   homeTitle: string;
@@ -35,8 +36,8 @@ export interface Strings {
   notTicked: string;
   notInstalled: string;
   history: string;
-  historyKind: Record<"apply" | "undo", string>;
-  historyFailed: Record<"apply" | "undo", string>;
+  historyKind: Record<"apply" | "undo" | "clean", string>;
+  historyFailed: Record<"apply" | "undo" | "clean", string>;
   historyEmpty: string;
   beforeAfter: string;
   before: string;
@@ -57,7 +58,7 @@ export interface Strings {
   activeNone: string;
   undoOne: string;
   undoAll: (n: number) => string;
-  working: Record<"restore" | "apply" | "undo", string>;
+  working: Record<"restore" | "apply" | "undo" | "clean" | "update", string>;
   restoreNote: string;
   restoreProblem: Record<"disabled" | "failed", string>;
   restoreBody: string;
@@ -83,13 +84,70 @@ export interface Strings {
   minimize: string;
   maximize: string;
   close: string;
+  clean: {
+    title: string;
+    lead: string;
+    scanning: string;
+    scanFailed: string;
+    empty: string;
+    files: (n: number, text: string) => string;
+    noUndo: string;
+    ask: (size: string) => string;
+    nothing: string;
+    confirm: (size: string) => string;
+    confirmBody: string;
+    confirmTip: string;
+    sure: string;
+    freed: (size: string) => string;
+    freedNone: string;
+    freedBody: string;
+    kept: (n: number) => string;
+    crashed: string;
+    more: string;
+    openStorage: string;
+  };
+  update: {
+    title: string;
+    open: string;
+    available: (version: string) => string;
+    current: (version: string) => string;
+    checking: string;
+    upToDate: string;
+    failed: string;
+    unsupported: string;
+    look: string;
+    install: string;
+    body: string;
+    auto: string;
+    privacy: string;
+    problems: Record<UpdateProblem, string>;
+  };
+  gaming: {
+    title: string;
+    lead: string;
+    checks: string;
+    screen: (hz: number, max: number) => string;
+    screenOk: (hz: number) => string;
+    screenTip: string;
+    mode: string;
+    modeTip: string;
+    startup: string;
+    startupTip: string;
+    open: string;
+    changes: string;
+    battery: string;
+    leftOut: string;
+    done: string;
+  };
 }
 
 export const strings: Record<Lang, Strings> = {
   es: {
     home: "Inicio",
     settings: "Ajustes",
+    cleanup: "Limpieza",
     categories: {
+      gaming: "Juegos",
       privacy: "Privacidad",
       ai: "IA",
       "preinstalled-apps": "Apps preinstaladas",
@@ -171,8 +229,8 @@ export const strings: Record<Lang, Strings> = {
     notTicked: "Las apps y lo que borra datos no vienen marcados. Márcalos tú si quieres quitarlos.",
     notInstalled: "No está instalada",
     history: "Historial",
-    historyKind: { apply: "Aplicado", undo: "Deshecho" },
-    historyFailed: { apply: "No aplicado", undo: "No deshecho" },
+    historyKind: { apply: "Aplicado", undo: "Deshecho", clean: "Borrado" },
+    historyFailed: { apply: "No aplicado", undo: "No deshecho", clean: "No borrado" },
     historyEmpty: "Aquí verás cada cambio que hagas, con su fecha.",
     beforeAfter: "Antes y después",
     before: "Antes",
@@ -188,6 +246,7 @@ export const strings: Record<Lang, Strings> = {
       "wrong-windows": "No existe en tu versión de Windows",
       "no-user": "No se ha podido identificar con seguridad tu usuario",
       "other-account": "Abre WinClean desde la cuenta que usa esta app",
+      "not-offered": "Windows no ofrece este plan en tu PC. Pasa en muchos portátiles",
       unreadable: "No se ha podido leer su estado",
     },
     alreadyBlocked: "Ya estaba bloqueado, no por WinClean",
@@ -204,6 +263,8 @@ export const strings: Record<Lang, Strings> = {
       restore: "Creando el punto de restauración. Puede tardar unos minutos…",
       apply: "Aplicando los cambios…",
       undo: "Deshaciendo los cambios…",
+      clean: "Borrando los archivos…",
+      update: "Descargando la nueva versión. WinClean se cerrará y se volverá a abrir solo…",
     },
     restoreNote: "Si hay uno de las últimas 24 horas, Windows usa ese.",
     restoreProblem: {
@@ -232,6 +293,8 @@ export const strings: Record<Lang, Strings> = {
       "wrong-windows": "No existe en tu versión de Windows. No se ha cambiado nada.",
       "no-user": "No se ha podido identificar con seguridad tu usuario. No se ha cambiado nada.",
       "other-account": "WinClean se abrió con otra cuenta de administrador y solo podría quitar las apps de esa cuenta. No se ha cambiado nada.",
+      "not-offered": "Windows no ofrece este plan de energía en tu PC. No se ha cambiado nada.",
+      "clean-failed": "No se ha podido limpiar. No se ha borrado nada de aquí.",
       "backup-failed": "No se ha podido guardar el valor anterior, así que no se ha cambiado nada.",
       "write-failed": "Windows no ha dejado cambiarlo. Todo está como antes.",
       incomplete: "Se ha quedado a medias. Los valores anteriores están guardados: prueba a deshacerlo.",
@@ -252,11 +315,74 @@ export const strings: Record<Lang, Strings> = {
     minimize: "Minimizar",
     maximize: "Maximizar",
     close: "Cerrar",
+    clean: {
+      title: "Libera espacio",
+      lead: "Solo se borra lo que lleva más de 7 días sin cambios y no está en uso. La papelera se vacía entera.",
+      scanning: "Calculando…",
+      scanFailed: "No se ha podido mirar cuánto hay.",
+      empty: "Nada que borrar",
+      files: (n, text) => (n === 1 ? "1 archivo" : `${text} archivos`),
+      noUndo: "Esto no se puede deshacer.",
+      ask: (size) => `Borrar ${size}`,
+      nothing: "Nada marcado",
+      confirm: (size) => `¿Borrar ${size} para siempre?`,
+      confirmBody: "No pasa por la papelera y «Deshacer» no puede recuperarlo.",
+      confirmTip: "Cierra antes los programas que tengas abiertos: lo que esté en uso se queda como está.",
+      sure: "Borrar para siempre",
+      freed: (size) => `Has liberado ${size}`,
+      freedNone: "No se ha borrado nada",
+      freedBody: "Lo que tardes en volver a llenar ese espacio depende de tus programas.",
+      kept: (n) => (n === 1 ? "Se ha quedado 1 elemento en uso o protegido" : `Se han quedado ${n} elementos en uso o protegidos`),
+      crashed: "Algo ha fallado a medias. Vuelve a entrar en Limpieza para ver lo que queda.",
+      more: "¿Necesitas más? WinClean no toca los restos de Windows Update ni las versiones anteriores de Windows. Bórralos desde Configuración.",
+      openStorage: "Abrir Almacenamiento",
+    },
+    update: {
+      title: "Actualizaciones",
+      open: "Ver actualizaciones",
+      available: (version) => `WinClean ${version} ya está disponible`,
+      current: (version) => `Tienes la versión ${version}.`,
+      checking: "Buscando una versión nueva…",
+      upToDate: "Tienes la última versión",
+      failed: "No se ha podido buscar. Comprueba tu conexión y vuelve a intentarlo.",
+      unsupported: "Esta copia se compiló a mano y no se actualiza sola.",
+      look: "Buscar ahora",
+      install: "Actualizar",
+      body: "Se conservan tus cambios y lo necesario para deshacerlos. WinClean se cierra, se instala la nueva versión y se vuelve a abrir.",
+      auto: "Buscar al abrir WinClean",
+      privacy: "La app pregunta a GitHub cuál es la última versión. No envía datos de tu PC, pero GitHub ve tu dirección IP, como cualquier web que visitas. Sin esta casilla, solo se conecta cuando pulsas «Buscar ahora» o «Actualizar».",
+      problems: {
+        "not-admin": "Hace falta abrir WinClean como administrador para actualizar.",
+        "nothing-new": "Ya no hay ninguna versión más nueva.",
+        "download-failed": "No se ha podido descargar. Tu versión sigue como estaba.",
+        "wrong-file": "El archivo descargado no coincide con el publicado, así que no se ha abierto. Tu versión sigue como estaba.",
+        "start-failed": "No se ha podido abrir el instalador. Tu versión sigue como estaba.",
+      },
+    },
+    gaming: {
+      title: "Prepara el PC para jugar",
+      lead: "Menos trabajo de fondo mientras juegas. Cuánto se nota depende de tu PC y del juego.",
+      checks: "Compruébalo tú en Windows",
+      screen: (hz, max) => `Tu pantalla va a ${hz} Hz y puede ir a ${max} Hz`,
+      screenOk: (hz) => `Tu pantalla ya va a ${hz} Hz, su máximo`,
+      screenTip: "Con más Hz el movimiento se ve más fluido. Se cambia en Pantalla avanzada.",
+      mode: "Modo de juego",
+      modeTip: "Windows da prioridad al juego. Mira que esté activado.",
+      startup: "Programas de arranque",
+      startupTip: "Apaga los que no uses: ocupan memoria desde que enciendes.",
+      open: "Abrir",
+      changes: "Lo que puede cambiar WinClean",
+      battery: "En un portátil, úsalo con el cargador puesto: gasta más batería.",
+      leftOut: "No apagamos protecciones como la integridad de memoria, aunque muchos trucos lo recomienden, ni tocamos nada que Microsoft no documente.",
+      done: "Ya está todo listo para jugar.",
+    },
   },
   en: {
     home: "Home",
     settings: "Settings",
+    cleanup: "Cleanup",
     categories: {
+      gaming: "Games",
       privacy: "Privacy",
       ai: "AI",
       "preinstalled-apps": "Preinstalled apps",
@@ -338,8 +464,8 @@ export const strings: Record<Lang, Strings> = {
     notTicked: "Apps and anything that deletes data are not ticked. Tick them yourself to remove them.",
     notInstalled: "Not installed",
     history: "History",
-    historyKind: { apply: "Applied", undo: "Undone" },
-    historyFailed: { apply: "Not applied", undo: "Not undone" },
+    historyKind: { apply: "Applied", undo: "Undone", clean: "Deleted" },
+    historyFailed: { apply: "Not applied", undo: "Not undone", clean: "Not deleted" },
     historyEmpty: "Every change you make will show here, with its date.",
     beforeAfter: "Before and after",
     before: "Before",
@@ -355,6 +481,7 @@ export const strings: Record<Lang, Strings> = {
       "wrong-windows": "Your version of Windows does not have it",
       "no-user": "Your user could not be identified safely",
       "other-account": "Open WinClean from the account that uses this app",
+      "not-offered": "Windows does not offer this plan on your PC. Common on laptops",
       unreadable: "Its state could not be read",
     },
     alreadyBlocked: "Already blocked, not by WinClean",
@@ -371,6 +498,8 @@ export const strings: Record<Lang, Strings> = {
       restore: "Creating the restore point. It can take a few minutes…",
       apply: "Applying the changes…",
       undo: "Undoing the changes…",
+      clean: "Deleting the files…",
+      update: "Downloading the new version. WinClean will close and open again by itself…",
     },
     restoreNote: "If there is one from the last 24 hours, Windows uses it.",
     restoreProblem: {
@@ -399,6 +528,8 @@ export const strings: Record<Lang, Strings> = {
       "wrong-windows": "Your version of Windows does not have it. Nothing was changed.",
       "no-user": "Your user could not be identified safely. Nothing was changed.",
       "other-account": "WinClean was opened with another administrator account and could only remove that account's apps. Nothing was changed.",
+      "not-offered": "Windows does not offer this power plan on your PC. Nothing was changed.",
+      "clean-failed": "It could not be cleaned. Nothing was deleted here.",
       "backup-failed": "The previous value could not be saved, so nothing was changed.",
       "write-failed": "Windows did not allow the change. Everything is as before.",
       incomplete: "It was left halfway. The previous values are saved: try to undo it.",
@@ -419,6 +550,67 @@ export const strings: Record<Lang, Strings> = {
     minimize: "Minimize",
     maximize: "Maximize",
     close: "Close",
+    clean: {
+      title: "Free up space",
+      lead: "Only what has not changed for more than 7 days and is not in use is deleted. The Recycle Bin is emptied completely.",
+      scanning: "Working it out…",
+      scanFailed: "Could not check how much there is.",
+      empty: "Nothing to delete",
+      files: (n, text) => (n === 1 ? "1 file" : `${text} files`),
+      noUndo: "This cannot be undone.",
+      ask: (size) => `Delete ${size}`,
+      nothing: "Nothing ticked",
+      confirm: (size) => `Delete ${size} for good?`,
+      confirmBody: "It does not go to the Recycle Bin and “Undo” cannot bring it back.",
+      confirmTip: "Close your open programs first: anything in use stays as it is.",
+      sure: "Delete for good",
+      freed: (size) => `You freed ${size}`,
+      freedNone: "Nothing was deleted",
+      freedBody: "How soon that space fills up again depends on your programs.",
+      kept: (n) => (n === 1 ? "1 item in use or protected was kept" : `${n} items in use or protected were kept`),
+      crashed: "Something failed halfway. Open Cleanup again to see what is left.",
+      more: "Need more? WinClean does not touch Windows Update leftovers or previous versions of Windows. Delete them from Settings.",
+      openStorage: "Open Storage",
+    },
+    update: {
+      title: "Updates",
+      open: "See updates",
+      available: (version) => `WinClean ${version} is available`,
+      current: (version) => `You have version ${version}.`,
+      checking: "Looking for a new version…",
+      upToDate: "You have the latest version",
+      failed: "Could not check. Look at your connection and try again.",
+      unsupported: "This copy was built by hand and does not update itself.",
+      look: "Check now",
+      install: "Update",
+      body: "Your changes and what is needed to undo them are kept. WinClean closes, the new version is installed and it opens again.",
+      auto: "Check when WinClean opens",
+      privacy: "The app asks GitHub which version is the latest. It sends nothing about your PC, but GitHub sees your IP address, like any website you visit. Without this tick, it only connects when you press “Check now” or “Update”.",
+      problems: {
+        "not-admin": "WinClean has to be open as administrator to update.",
+        "nothing-new": "There is no newer version any more.",
+        "download-failed": "Could not download it. Your version is as it was.",
+        "wrong-file": "The downloaded file does not match the published one, so it was not opened. Your version is as it was.",
+        "start-failed": "Could not open the installer. Your version is as it was.",
+      },
+    },
+    gaming: {
+      title: "Get the PC ready to play",
+      lead: "Less background work while you play. How much you notice depends on your PC and the game.",
+      checks: "Check these yourself in Windows",
+      screen: (hz, max) => `Your screen runs at ${hz} Hz and can do ${max} Hz`,
+      screenOk: (hz) => `Your screen already runs at ${hz} Hz, its maximum`,
+      screenTip: "More Hz makes movement look smoother. You change it under Advanced display.",
+      mode: "Game Mode",
+      modeTip: "Windows puts the game first. Make sure it is on.",
+      startup: "Startup programs",
+      startupTip: "Switch off the ones you do not use: they take memory from the moment you turn on the PC.",
+      open: "Open",
+      changes: "What WinClean can change",
+      battery: "On a laptop, use it plugged in: it drains the battery faster.",
+      leftOut: "We do not switch off protections such as memory integrity, even if many tweaks tell you to, or touch anything Microsoft does not document.",
+      done: "Everything is ready to play.",
+    },
   },
 };
 

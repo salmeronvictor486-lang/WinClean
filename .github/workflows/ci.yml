@@ -71,8 +71,14 @@ jobs:
           "WINCLEAN_TEST_APP=$family" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
 
       # This machine is thrown away afterwards, so it is safe to really change it.
-      - name: Apply and undo every setting on the real registry
-        run: cargo test -p winclean-core --test real_windows --locked -- --ignored --nocapture
+      # The desktop is started first: cleaning takes the user's rights from it.
+      - name: Really apply, undo and clean
+        shell: pwsh
+        run: |
+          if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) { Start-Process explorer }
+          foreach ($i in 1..60) { if (Get-Process explorer -ErrorAction SilentlyContinue) { break }; Start-Sleep 1 }
+          Start-Sleep 10
+          cargo test -p winclean-core --test real_windows --locked -- --ignored --nocapture --test-threads 1
 
       - name: Build the installer
         run: npm run tauri build -- -- --locked
@@ -110,6 +116,30 @@ jobs:
           [Drawing.Graphics]::FromImage($image).CopyFromScreen($area.Location, [Drawing.Point]::Empty, $area.Size)
           $image.Save("$PWD/windows-screenshot.png")
           Stop-Process -Id $app.Id -PassThru | Wait-Process -Timeout 20
+
+      # What the "Update" button does after downloading: same options as
+      # crates/winclean-core/src/update.rs, with WinClean still open.
+      - name: Update it while it is open
+        shell: pwsh
+        run: |
+          $folder = "$env:ProgramFiles\WinClean"
+          (Get-Item "$folder\winclean.exe").LastWriteTime = "2001-01-01"
+          $old = Start-Process "$folder\winclean.exe" -PassThru
+          Start-Sleep -Seconds 5
+          Copy-Item WinClean-Setup.exe "$folder\WinClean-Update.exe"
+          Start-Process "$folder\WinClean-Update.exe" -ArgumentList "/S", "/UPDATE", "/R"
+          foreach ($i in 1..60) {
+            Start-Sleep -Seconds 1
+            $new = Get-Process winclean -ErrorAction SilentlyContinue | Where-Object Id -ne $old.Id
+            if ($new.MainWindowTitle -eq "WinClean" -and -not (Test-Path "$folder\WinClean-Update.exe")) { break }
+          }
+          if (-not $old.HasExited) { throw "The old copy is still open" }
+          if (-not $new) { throw "WinClean did not open again" }
+          if ($new.MainWindowTitle -ne "WinClean") { throw "The new window did not appear" }
+          if ((Get-Item "$folder\winclean.exe").LastWriteTime.Year -eq 2001) { throw "The program was not replaced" }
+          if (Test-Path "$folder\WinClean-Update.exe") { throw "The installer was left behind" }
+          "Updated: process $($old.Id) -> $($new.Id)"
+          Stop-Process -Id $new.Id -PassThru | Wait-Process -Timeout 20
 
       - name: Uninstall it
         shell: pwsh

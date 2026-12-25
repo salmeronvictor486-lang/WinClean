@@ -628,8 +628,8 @@
   },
   {
     "about": {
-      "en": "Uninstalls the app that gathers your documents and Copilot.",
-      "es": "Desinstala la app que reúne tus documentos y Copilot."
+      "en": "Uninstalls the app that gathers your documents and Copilot. Microsoft is merging the Copilot app into it.",
+      "es": "Desinstala la app que reúne tus documentos y Copilot. Microsoft la está uniendo con la app Copilot."
     },
     "allowed": {
       "en": "Installed",
@@ -652,8 +652,8 @@
       "es": "El acceso directo a tus documentos. Word y Excel no se tocan."
     },
     "name": {
-      "en": "Microsoft 365 Copilot (formerly Office)",
-      "es": "Microsoft 365 Copilot (antes Office)"
+      "en": "Microsoft Copilot (formerly Office)",
+      "es": "Microsoft Copilot (antes Office)"
     },
     "risk": "medium",
     "source": "https://learn.microsoft.com/en-us/windows/application-management/remove-provisioned-apps-during-update",
@@ -823,5 +823,467 @@
     "risk": "high",
     "source": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-windowsai#disableaidataanalysis",
     "undo": "data-loss"
+  },
+  {
+    "about": {
+      "en": "Uninstalls the Microsoft News app.",
+      "es": "Desinstala la app Microsoft Noticias."
+    },
+    "allowed": {
+      "en": "Installed",
+      "es": "Instalada"
+    },
+    "anyEdition": true,
+    "availability": "ready",
+    "blocked": {
+      "en": "Uninstalled",
+      "es": "Desinstalada"
+    },
+    "canUndo": false,
+    "category": "preinstalled-apps",
+    "documentedHere": true,
+    "id": "app-news",
+    "isBlocked": false,
+    "level": "medium",
+    "loses": {
+      "en": "The app and the topics you follow.",
+      "es": "La app y los temas que sigues."
+    },
+    "name": {
+      "en": "News",
+      "es": "Noticias"
+    },
+    "risk": "medium",
+    "source": "https://learn.microsoft.com/en-us/windows/configuration/policy-based-inbox-app-removal/policy-based-inbox-app-removal",
+    "undo": "reinstall"
+  },
+  {
+    "about": {
+      "en": "Uninstalls the app that teaches Windows tricks.",
+      "es": "Desinstala la app que enseña trucos de Windows."
+    },
+    "allowed": {
+      "en": "Installed",
+      "es": "Instalada"
+    },
+    "anyEdition": true,
+    "availability": "ready",
+    "blocked": {
+      "en": "Uninstalled",
+      "es": "Desinstalada"
+    },
+    "canUndo": false,
+    "category": "preinstalled-apps",
+    "documentedHere": true,
+    "id": "app-tips",
+    "isBlocked": false,
+    "level": "medium",
+    "loses": {
+      "en": "The tutorials. They are also on Microsoft's website.",
+      "es": "Los tutoriales. También están en la web de Microsoft."
+    },
+    "name": {
+      "en": "Tips",
+      "es": "Sugerencias"
+    },
+    "risk": "medium",
+    "source": "https://learn.microsoft.com/en-us/windows/application-management/remove-provisioned-apps-during-update",
+    "undo": "reinstall"
+  },
+  {
+    "about": {
+      "en": "Uninstalls the old contacts app.",
+      "es": "Desinstala la antigua app de contactos."
+    },
+    "allowed": {
+      "en": "Installed",
+      "es": "Instalada"
+    },
+    "anyEdition": true,
+    "availability": "ready",
+    "blocked": {
+      "en": "Uninstalled",
+      "es": "Desinstalada"
+    },
+    "canUndo": false,
+    "category": "preinstalled-apps",
+    "documentedHere": true,
+    "id": "app-people",
+    "isBlocked": false,
+    "level": "medium",
+    "loses": {
+      "en": "The app. Contacts in your account stay there.",
+      "es": "La app. Los contactos de tu cuenta siguen en ella."
+    },
+    "name": {
+      "en": "People",
+      "es": "Contactos"
+    },
+    "risk": "medium",
+    "source": "https://learn.microsoft.com/en-us/windows/application-management/remove-provisioned-apps-during-update",
+    "undo": "reinstall"
+  },
+  {
+    "about": {
+      "en": "Uninstalls the Windows Maps app.",
+      "es": "Desinstala la app Mapas de Windows."
+    },
+    "allowed": {
+      "en": "Installed",
+      "es": "Instalada"
+    },
+    "anyEdition": true,
+    "availability": "ready",
+    "blocked": {
+      "en": "Uninstalled",
+      "es": "Desinstalada"
+    },
+    "canUndo": false,
+    "category": "preinstalled-apps",
+    "documentedHere": true,
+    "id": "app-maps",
+    "isBlocked": false,
+    "level": "medium",
+    "loses": {
+      "en": "The app, its saved places and downloaded maps.",
+      "es": "La app, sus sitios guardados y los mapas descargados."
+    },
+    "name": {
+      "en": "Maps",
+      "es": "Mapas"
+    },
+    "risk": "medium",
+    "source": "https://learn.microsoft.com/en-us/windows/application-management/remove-provisioned-apps-during-update",
+    "undo": "reinstall"
+  },
+  {
+    "about": {
+      "en": "Uninstalls the Skype app.",
+      "es": "Desinstala la app Skype."
+    },
+    "allowed": {
+      "en": "Installed",
+      "es": "Instalada"
+    },
+    "anyEdition": true,
+    "availability": "ready",
+    "blocked": {
+      "en": "Uninstalled",
+      "es": "Desinstalada"
+    },
+    "canUndo": false,
+    "category": "preinstalled-apps",
+    "documentedHere": true,
+    "id": "app-skype",
+    "isBlocked": false,
+    "level": "medium",
+    "loses": {
+      "en": "The app and anything stored only on this PC.",
+      "es": "La app y lo que solo esté guardado en este PC."
+    },
+    "name": {
+      "en": "Skype",
+      "es": "Skype"
+    },
+    "risk": "medium",
+    "source": "https://learn.microsoft.com/en-us/windows/application-management/remove-provisioned-apps-during-update",
+    "undo": "reinstall"
+  },
+  {
+    "about": {
+      "en": "Uninstalls the 3D model viewer.",
+      "es": "Desinstala el visor de modelos 3D."
+    },
+    "allowed": {
+      "en": "Installed",
+      "es": "Instalada"
+    },
+    "anyEdition": true,
+    "availability": "ready",
+    "blocked": {
+      "en": "Uninstalled",
+      "es": "Desinstalada"
+    },
+    "canUndo": false,
+    "category": "preinstalled-apps",
+    "documentedHere": true,
+    "id": "app-viewer",
+    "isBlocked": false,
+    "level": "medium",
+    "loses": {
+      "en": "Opening 3D models with a double click.",
+      "es": "Abrir modelos 3D con doble clic."
+    },
+    "name": {
+      "en": "3D Viewer",
+      "es": "Visor 3D"
+    },
+    "risk": "medium",
+    "source": "https://learn.microsoft.com/en-us/windows/application-management/remove-provisioned-apps-during-update",
+    "undo": "reinstall"
+  },
+  {
+    "about": {
+      "en": "Uninstalls the Films & TV app.",
+      "es": "Desinstala la app Películas y TV."
+    },
+    "allowed": {
+      "en": "Installed",
+      "es": "Instalada"
+    },
+    "anyEdition": true,
+    "availability": "ready",
+    "blocked": {
+      "en": "Uninstalled",
+      "es": "Desinstalada"
+    },
+    "canUndo": false,
+    "category": "preinstalled-apps",
+    "documentedHere": true,
+    "id": "app-movies",
+    "isBlocked": false,
+    "level": "medium",
+    "loses": {
+      "en": "The app and any videos you downloaded with it.",
+      "es": "La app y los vídeos que hayas descargado con ella."
+    },
+    "name": {
+      "en": "Films & TV",
+      "es": "Películas y TV"
+    },
+    "risk": "medium",
+    "source": "https://learn.microsoft.com/en-us/windows/application-management/remove-provisioned-apps-during-update",
+    "undo": "reinstall"
+  },
+  {
+    "about": {
+      "en": "Uninstalls the old version of OneNote. The Office one is not touched.",
+      "es": "Desinstala la versión antigua de OneNote. La de Office no se toca."
+    },
+    "allowed": {
+      "en": "Installed",
+      "es": "Instalada"
+    },
+    "anyEdition": true,
+    "availability": "ready",
+    "blocked": {
+      "en": "Uninstalled",
+      "es": "Desinstalada"
+    },
+    "canUndo": false,
+    "category": "preinstalled-apps",
+    "documentedHere": true,
+    "id": "app-onenote",
+    "isBlocked": false,
+    "level": "max",
+    "loses": {
+      "en": "Any notes not yet synced to your account.",
+      "es": "Las notas que no se hayan sincronizado con tu cuenta."
+    },
+    "name": {
+      "en": "OneNote for Windows 10",
+      "es": "OneNote para Windows 10"
+    },
+    "risk": "medium",
+    "source": "https://learn.microsoft.com/en-us/windows/application-management/remove-provisioned-apps-during-update",
+    "undo": "reinstall"
+  },
+  {
+    "about": {
+      "en": "Uninstalls the Mail and Calendar apps.",
+      "es": "Desinstala las apps Correo y Calendario."
+    },
+    "allowed": {
+      "en": "Installed",
+      "es": "Instalada"
+    },
+    "anyEdition": true,
+    "availability": "ready",
+    "blocked": {
+      "en": "Uninstalled",
+      "es": "Desinstalada"
+    },
+    "canUndo": false,
+    "category": "preinstalled-apps",
+    "documentedHere": true,
+    "id": "app-mail",
+    "isBlocked": false,
+    "level": "max",
+    "loses": {
+      "en": "Messages stored only on this PC. Those in your account stay there.",
+      "es": "Los mensajes que solo estén en este PC. Los de tu cuenta siguen en ella."
+    },
+    "name": {
+      "en": "Mail and Calendar",
+      "es": "Correo y Calendario"
+    },
+    "risk": "medium",
+    "source": "https://learn.microsoft.com/en-us/microsoft-365-apps/outlook/get-started/control-install",
+    "undo": "reinstall"
+  },
+  {
+    "about": {
+      "en": "Uninstalls the free Outlook that comes with Windows. The Office one is not touched.",
+      "es": "Desinstala el Outlook gratuito que viene con Windows. El de Office no se toca."
+    },
+    "allowed": {
+      "en": "Installed",
+      "es": "Instalada"
+    },
+    "anyEdition": true,
+    "availability": "ready",
+    "blocked": {
+      "en": "Uninstalled",
+      "es": "Desinstalada"
+    },
+    "canUndo": false,
+    "category": "preinstalled-apps",
+    "documentedHere": true,
+    "id": "app-outlook",
+    "isBlocked": false,
+    "level": "max",
+    "loses": {
+      "en": "The app. You will need to add your accounts again if you reinstall it.",
+      "es": "La app. Tendrás que volver a añadir tus cuentas si la reinstalas."
+    },
+    "name": {
+      "en": "New Outlook",
+      "es": "Outlook nuevo"
+    },
+    "risk": "medium",
+    "source": "https://learn.microsoft.com/en-us/microsoft-365-apps/outlook/get-started/control-install",
+    "undo": "reinstall"
+  },
+  {
+    "about": {
+      "en": "Uninstalls Teams for your user.",
+      "es": "Desinstala Teams de tu usuario."
+    },
+    "allowed": {
+      "en": "Installed",
+      "es": "Instalada"
+    },
+    "anyEdition": true,
+    "availability": "ready",
+    "blocked": {
+      "en": "Uninstalled",
+      "es": "Desinstalada"
+    },
+    "canUndo": false,
+    "category": "preinstalled-apps",
+    "documentedHere": true,
+    "id": "app-teams",
+    "isBlocked": false,
+    "level": "max",
+    "loses": {
+      "en": "Teams calls and meetings. Keep it if you use it for school or work.",
+      "es": "Las llamadas y reuniones de Teams. No lo quites si lo usas para clase o el trabajo."
+    },
+    "name": {
+      "en": "Microsoft Teams",
+      "es": "Microsoft Teams"
+    },
+    "risk": "medium",
+    "source": "https://learn.microsoft.com/en-us/microsoftteams/teams-client-vdi-requirements-deploy",
+    "undo": "reinstall"
+  },
+  {
+    "about": {
+      "en": "Windows does not record or broadcast your games, not even in the background.",
+      "es": "Windows no graba ni emite tus partidas, tampoco en segundo plano."
+    },
+    "allowed": {
+      "en": "Allowed",
+      "es": "Permitido"
+    },
+    "anyEdition": false,
+    "availability": "ready",
+    "blocked": {
+      "en": "Blocked",
+      "es": "Bloqueado"
+    },
+    "canUndo": false,
+    "category": "gaming",
+    "documentedHere": true,
+    "id": "game-recording",
+    "isBlocked": false,
+    "level": "gaming",
+    "loses": {
+      "en": "Recording clips with the Game Bar (Win + G). OBS and other programs still work.",
+      "es": "Grabar clips con la barra de juegos (Win + G). OBS y otros programas siguen igual."
+    },
+    "name": {
+      "en": "Game recording",
+      "es": "Grabación de partidas"
+    },
+    "risk": "low",
+    "source": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-applicationmanagement#allowgamedvr",
+    "undo": "full"
+  },
+  {
+    "about": {
+      "en": "Windows stops slowing down background programs to save power.",
+      "es": "Windows deja de frenar a los programas en segundo plano para gastar menos."
+    },
+    "allowed": {
+      "en": "On",
+      "es": "Activado"
+    },
+    "anyEdition": false,
+    "availability": "ready",
+    "blocked": {
+      "en": "Off",
+      "es": "Apagado"
+    },
+    "canUndo": false,
+    "category": "gaming",
+    "documentedHere": true,
+    "id": "power-throttling",
+    "isBlocked": false,
+    "level": "gaming",
+    "loses": {
+      "en": "Battery: the PC uses more power. Not worth it on an unplugged laptop.",
+      "es": "Batería: el PC gasta más. En un portátil sin enchufar no compensa."
+    },
+    "name": {
+      "en": "Power Throttling",
+      "es": "Ahorro de energía por programa"
+    },
+    "risk": "medium",
+    "source": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-admx-power#powerthrottlingturnoff",
+    "undo": "full"
+  },
+  {
+    "about": {
+      "en": "Uses the Windows plan that puts speed before power use.",
+      "es": "Pone el plan de Windows que da prioridad a la velocidad y no al consumo."
+    },
+    "allowed": {
+      "en": "Another plan",
+      "es": "Otro plan"
+    },
+    "anyEdition": true,
+    "availability": "ready",
+    "blocked": {
+      "en": "Active",
+      "es": "Activo"
+    },
+    "canUndo": false,
+    "category": "gaming",
+    "documentedHere": true,
+    "id": "high-performance",
+    "isBlocked": false,
+    "level": "gaming",
+    "loses": {
+      "en": "More power use, heat and noise. Undoing brings back the plan you had.",
+      "es": "Más consumo, calor y ruido. Al deshacer vuelve el plan que tenías."
+    },
+    "name": {
+      "en": "High performance power plan",
+      "es": "Plan de energía Alto rendimiento"
+    },
+    "risk": "medium",
+    "source": "https://learn.microsoft.com/en-us/windows/win32/power/power-policy-settings",
+    "undo": "full"
   }
 ]

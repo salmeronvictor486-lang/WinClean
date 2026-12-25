@@ -24,10 +24,8 @@ pub use real::WindowsPackages;
 mod real {
     use super::{Packages, Reinstall};
     use std::io;
-    use windows::core::{w, Result, HSTRING, PCWSTR};
+    use windows::core::{Result, HSTRING};
     use windows::Management::Deployment::{DeploymentOptions, PackageManager};
-    use windows::Win32::UI::Shell::ShellExecuteW;
-    use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
 
     /// <https://learn.microsoft.com/en-us/uwp/api/windows.management.deployment.packagemanager>
     pub struct WindowsPackages;
@@ -81,20 +79,7 @@ mod real {
             if from_disk().is_ok() && self.is_installed(family)? {
                 return Ok(Reinstall::Done);
             }
-            let page = HSTRING::from(format!("ms-windows-store://pdp/?PFN={family}"));
-            // SAFETY: plain call with null-terminated strings that outlive it.
-            let result = unsafe {
-                ShellExecuteW(
-                    None,
-                    w!("open"),
-                    &page,
-                    PCWSTR::null(),
-                    PCWSTR::null(),
-                    SW_SHOWNORMAL,
-                )
-            };
-            // Documented: anything above 32 means success.
-            if result.0 as usize > 32 {
+            if crate::shell::open(&format!("ms-windows-store://pdp/?PFN={family}")) {
                 Ok(Reinstall::StoreOpened)
             } else {
                 Err(io::Error::other("the Store could not be opened"))
@@ -116,7 +101,7 @@ impl MemoryPackages {
         use crate::catalog::{Action, CATALOG};
         let apps = CATALOG.iter().filter_map(|s| match s.action {
             Action::App(family) => Some(family),
-            Action::Registry(_) => None,
+            Action::Registry(_) | Action::PowerPlan(_) => None,
         });
         Self {
             installed: std::cell::RefCell::new(apps.collect()),

@@ -41,4 +41,4 @@ jobs:
           test "$file" = WinClean-Setup.exe || cp "$file" WinClean-Setup.exe
           { cat "$notes"; printf '\n**SHA-256** `%s`\n' "$(sha256sum WinClean-Setup.exe | cut -d' ' -f1)"; } > notes.md
           gh release create "v$version" WinClean-Setup.exe --repo "$GITHUB_REPOSITORY" \
-            --draft --prerelease --target "$GITHUB_SHA" --title "WinClean $version" --notes-file notes.md
+            --draft --target "$GITHUB_SHA" --title "WinClean $version" --notes-file notes.md

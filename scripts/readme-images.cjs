@@ -148,6 +148,14 @@ async function main() {
     await page.click("[data-key=nav-history]");
   };
 
+  const cleanup = async (page) => {
+    await page.click("[data-key=nav-cleanup]");
+    await page.waitForSelector(".amount");
+  };
+  const gaming = async (page) => {
+    await page.click("[data-key=nav-gaming]");
+  };
+
   const jobs = [];
   for (const lang of ["en", "es"]) {
     jobs.push(
@@ -166,6 +174,8 @@ async function main() {
       app(`review-${lang}`, lang, "dark", review, 860),
       app(`manual-${lang}`, lang, "dark", manual),
       app(`history-${lang}`, lang, "dark", history),
+      app(`cleanup-${lang}`, lang, "dark", cleanup, 860),
+      app(`gaming-${lang}`, lang, "dark", gaming, 860),
     );
   }
   await Promise.all(jobs);
