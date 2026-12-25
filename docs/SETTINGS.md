@@ -170,10 +170,10 @@ only for Pro, Enterprise and Education, so it may have no effect on Home.
 
   `Microsoft.WindowsFeedbackHub_8wekyb3d8bbwe`
 
-## Microsoft 365 Copilot (antes Office) · Microsoft 365 Copilot (formerly Office)
+## Microsoft Copilot (antes Office) · Microsoft Copilot (formerly Office)
 
-- **ES:** Desinstala la app que reúne tus documentos y Copilot. *Pierdes:* El acceso directo a tus documentos. Word y Excel no se tocan.
-- **EN:** Uninstalls the app that gathers your documents and Copilot. *You lose:* The shortcut to your documents. Word and Excel are not touched.
+- **ES:** Desinstala la app que reúne tus documentos y Copilot. Microsoft la está uniendo con la app Copilot. *Pierdes:* El acceso directo a tus documentos. Word y Excel no se tocan.
+- **EN:** Uninstalls the app that gathers your documents and Copilot. Microsoft is merging the Copilot app into it. *You lose:* The shortcut to your documents. Word and Excel are not touched.
 - Intermedio · Medium · Windows 10, 11 (19041+) · Home: sí (yes) · Se reinstala, sin sus datos · Reinstall, data is lost · [Microsoft](https://learn.microsoft.com/en-us/windows/application-management/remove-provisioned-apps-during-update)
 
   `Microsoft.MicrosoftOfficeHub_8wekyb3d8bbwe`

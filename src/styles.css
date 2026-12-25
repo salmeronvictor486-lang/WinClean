@@ -269,6 +269,7 @@ input.switch:checked::after { background: var(--on-accent); transform: translate
 .primary.danger { background: var(--high); color: var(--bg); }
 .check { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 11px 0; }
 .check .icon { color: var(--muted); }
+.check .change-main { grid-row: auto; }
 .check.ok .icon { color: var(--accent); }
 .check.warn .icon, .check.warn .change-name { color: var(--medium); }
 @media (prefers-color-scheme: light) { .primary.danger { color: #fff; } }

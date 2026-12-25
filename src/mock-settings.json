@@ -628,8 +628,8 @@
   },
   {
     "about": {
-      "en": "Uninstalls the app that gathers your documents and Copilot.",
-      "es": "Desinstala la app que reúne tus documentos y Copilot."
+      "en": "Uninstalls the app that gathers your documents and Copilot. Microsoft is merging the Copilot app into it.",
+      "es": "Desinstala la app que reúne tus documentos y Copilot. Microsoft la está uniendo con la app Copilot."
     },
     "allowed": {
       "en": "Installed",
@@ -652,8 +652,8 @@
       "es": "El acceso directo a tus documentos. Word y Excel no se tocan."
     },
     "name": {
-      "en": "Microsoft 365 Copilot (formerly Office)",
-      "es": "Microsoft 365 Copilot (antes Office)"
+      "en": "Microsoft Copilot (formerly Office)",
+      "es": "Microsoft Copilot (antes Office)"
     },
     "risk": "medium",
     "source": "https://learn.microsoft.com/en-us/windows/application-management/remove-provisioned-apps-during-update",

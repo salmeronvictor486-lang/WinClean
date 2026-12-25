@@ -482,7 +482,7 @@ value(r"SOFTWARE\Policies\Microsoft\Edge", "BackgroundModeEnabled", 0)]),
     Setting {
         id: "app-office-hub", category: Category::PreinstalledApps, level: Level::Medium, risk: Risk::Medium, undo: Undo::Reinstall,
         scope: Scope::User, min_build: WINDOWS_10, any_edition: true,
-        name: text("Microsoft 365 Copilot (antes Office)", "Microsoft 365 Copilot (formerly Office)"), about: text("Desinstala la app que reúne tus documentos y Copilot.", "Uninstalls the app that gathers your documents and Copilot."), loses: text("El acceso directo a tus documentos. Word y Excel no se tocan.", "The shortcut to your documents. Word and Excel are not touched."),
+        name: text("Microsoft Copilot (antes Office)", "Microsoft Copilot (formerly Office)"), about: text("Desinstala la app que reúne tus documentos y Copilot. Microsoft la está uniendo con la app Copilot.", "Uninstalls the app that gathers your documents and Copilot. Microsoft is merging the Copilot app into it."), loses: text("El acceso directo a tus documentos. Word y Excel no se tocan.", "The shortcut to your documents. Word and Excel are not touched."),
         allowed: INSTALLED, blocked: REMOVED,
         source: "https://learn.microsoft.com/en-us/windows/application-management/remove-provisioned-apps-during-update",
         action: Action::App("Microsoft.MicrosoftOfficeHub_8wekyb3d8bbwe"),
