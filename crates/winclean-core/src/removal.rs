@@ -89,6 +89,7 @@ mod real {
             _ if program.broken => Started::NoUninstaller,
             Source::Registry { command, .. } => {
                 explorer::open_as_user(&command.program, &command.arguments)
+                    .inspect_err(|e| eprintln!("the desktop did not open it: {e}"))
                     .map_err(|_| UninstallProblem::StartFailed)?;
                 Started::Open
             }

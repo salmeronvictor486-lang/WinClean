@@ -6,8 +6,8 @@ use std::io;
 use std::path::{Path, PathBuf};
 use windows::core::{Interface, BSTR, HSTRING};
 use windows::Win32::System::Com::{
-    CoCreateInstance, CoInitializeEx, CoUninitialize, IPersistFile, IServiceProvider, CLSCTX_ALL,
-    CLSCTX_INPROC_SERVER, CLSCTX_LOCAL_SERVER, COINIT_APARTMENTTHREADED, STGM_READ,
+    CoCreateInstance, CoInitializeEx, CoUninitialize, IDispatch, IPersistFile, IServiceProvider,
+    CLSCTX_ALL, CLSCTX_INPROC_SERVER, CLSCTX_LOCAL_SERVER, COINIT_APARTMENTTHREADED, STGM_READ,
 };
 
 /// COM, for the thread that creates it.
@@ -65,9 +65,11 @@ pub fn open_as_user(program: &Path, arguments: &str) -> io::Result<()> {
             let browser: IShellBrowser = desktop
                 .cast::<IServiceProvider>()?
                 .QueryService(&SID_STopLevelBrowser)?;
-            let view: IShellFolderViewDual = browser
+            // The desktop only answers to its general interface.
+            let view: IDispatch = browser
                 .QueryActiveShellView()?
                 .GetItemObject(SVGIO_BACKGROUND)?;
+            let view: IShellFolderViewDual = view.cast()?;
             let shell: IShellDispatch2 = view.Application()?.cast()?;
             // Or the uninstaller could stay hidden behind WinClean.
             let _ = AllowSetForegroundWindow(ASFW_ANY);
