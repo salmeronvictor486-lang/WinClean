@@ -1,0 +1,87 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    name: Format, clippy, tests, installer
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      # Only official GitHub actions: this app runs as administrator, so the
+      # build chain is kept as small as possible.
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install the pinned Rust toolchain
+        run: rustup toolchain install
+
+      - uses: actions/cache@v5
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: cargo-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+
+      - name: Install frontend packages
+        run: npm ci
+
+      - name: Type-check and build the frontend
+        run: npm run build
+
+      - name: Rust format
+        run: cargo fmt --all --check
+
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
+      - name: Tests
+        run: cargo test --workspace --locked
+
+      - name: Build the installer
+        run: npm run tauri build -- -- --locked
+
+      - name: Check that the app asks for administrator rights
+        shell: pwsh
+        run: |
+          $text = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes("target/release/winclean.exe"))
+          if (-not $text.Contains('level="requireAdministrator"')) { throw "Admin manifest missing" }
+
+      - name: Install it and check that it starts
+        shell: pwsh
+        run: |
+          $setup = Get-Item target/release/bundle/nsis/*-setup.exe
+          $install = Start-Process $setup.FullName -ArgumentList "/S" -Wait -PassThru
+          if ($install.ExitCode -ne 0) { throw "Installer exit code $($install.ExitCode)" }
+          $app = Start-Process "$env:ProgramFiles\WinClean\winclean.exe" -PassThru
+          Start-Sleep -Seconds 15
+          $app.Refresh()
+          if ($app.HasExited) { throw "WinClean closed on start with code $($app.ExitCode)" }
+          "Window title: '$($app.MainWindowTitle)'"
+          if ($app.MainWindowTitle -ne "WinClean") { throw "Main window not found" }
+          Stop-Process -Id $app.Id
+
+      - name: Upload the installer
+        uses: actions/upload-artifact@v6
+        with:
+          name: WinClean-installer
+          path: target/release/bundle/nsis/*-setup.exe
+          if-no-files-found: error
+          retention-days: 14
