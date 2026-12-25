@@ -25,7 +25,7 @@
 </p>
 
 > [!IMPORTANT]
-> **WinClean is new.** It applies and undoes [39 settings](docs/SETTINGS.md), all documented by Microsoft, but so far only
+> **WinClean is new.** It applies and undoes [48 settings](docs/SETTINGS.md), all documented by Microsoft, but so far only
 > automatic tests on Windows Server have run them. Try it on a virtual machine or create a restore point first.
 
 <picture>
@@ -94,9 +94,9 @@ If it says the file cannot be found, check that the download is in your Download
 
 | | What it covers | Risk |
 |---|---|---|
-| **Basic** | Ads, suggestions and optional telemetry | Low only |
-| **Medium** | Basic, plus Copilot, AI in Paint and Notepad, widgets, preinstalled apps, and Edge starting with Windows | Up to medium |
-| **Maximum** | Medium, plus Recall, online speech, apps running in the background and window animations | Up to high |
+| **Basic** | Ads, suggestions, Edge news and optional telemetry | Low only |
+| **Medium** | Basic, plus Copilot, AI in Edge, Paint and Notepad, error reports, widgets, preinstalled apps, and Edge starting with Windows | Up to medium |
+| **Maximum** | Medium, plus Recall, online speech, the Start menu's Recommended section, apps running in the background and window animations | Up to high |
 | **Manual** | Only what you switch off yourself | Shown on each setting |
 
 New to this? Start with Basic. You can always come back for more.
@@ -113,6 +113,16 @@ Untick anything you want to keep. **Apps, and anything that deletes data, are ne
 <img alt="Manual mode: the Privacy page with one switch per setting" src="docs/readme/manual-en.webp" width="100%">
 
 Flip the switches you want in each category. They only build a list: nothing is applied until you review it.
+
+- **Looking for something?** Press **Ctrl+F** and type "Edge", "ads" or anything else.
+- **Another PC, or a fresh Windows?** Copy your list of changes as text and paste it there. WinClean only recognises its own
+  settings, and you go through the same review.
+
+## If Windows reverts a change, you know
+
+An update can switch back on something you switched off. When it opens, WinClean compares each setting with how you left it and, if
+something has changed, tells you on Home so you can decide whether to apply it again. It does not stay in the background or change
+it on its own.
 
 ## Free up space
 
@@ -185,9 +195,10 @@ If a setting cannot be verified in official documentation, it does not go in.
 - [x] Installer built, installed and started on Windows by CI
 - [x] Engine that saves first and can undo, and checks each value after writing it
 - [x] Levels and manual mode connected to real settings, and "Undo everything"
-- [x] Copilot, Recall, preinstalled apps, startup, background, animations and games: 39 settings
+- [x] Copilot, Recall, preinstalled apps, startup, background, animations and games: 48 settings
 - [x] History, and before and after
 - [x] Cleanup of temporary files, crash dumps and the Recycle Bin
+- [x] Search, a list for another PC, notice of reverted changes and a list of what starts with Windows
 - [x] New versions offered and installed from the app
 - [ ] Every setting confirmed on real Windows 10, 11 Home and 11 Pro
 - [ ] Signed installer, and `winget`
@@ -214,6 +225,13 @@ cleared from the browser itself. WinClean only does what it can explain with a M
 <summary><b>Why does it need administrator rights?</b></summary>
 
 Some settings apply to the whole computer, and Windows only lets an administrator change them.
+</details>
+
+<details>
+<summary><b>Can it switch off the programs that start with Windows?</b></summary>
+
+It shows them under **Startup and services** and opens the Windows page that switches them off. It does not do it for you because
+Microsoft does not document how Windows stores that change.
 </details>
 
 <details>

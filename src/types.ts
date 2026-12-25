@@ -113,6 +113,16 @@ export interface Overview {
   cleanup: CleanupItem[];
   /** Main screen. `null` if the driver does not say. */
   display: { hz: number; maxHz: number } | null;
+  /** The drive that has Windows. */
+  disk: { freeBytes: number; totalBytes: number } | null;
+  startup: StartupProgram[];
+}
+
+/** Something that starts with Windows. WinClean only lists it. */
+export interface StartupProgram {
+  name: string;
+  command: string;
+  everyone: boolean;
 }
 
 /** Something that can be deleted. This cannot be undone. */

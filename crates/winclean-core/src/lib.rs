@@ -7,6 +7,7 @@
 pub mod catalog;
 mod category;
 pub mod cleanup;
+pub mod disk;
 pub mod display;
 pub mod engine;
 pub mod journal;
@@ -16,6 +17,8 @@ pub mod power;
 pub mod registry;
 pub mod restore_point;
 pub mod shell;
+pub mod single;
+pub mod startup;
 pub mod update;
 mod usage;
 mod user;
@@ -120,6 +123,8 @@ pub struct Overview {
     /// What can be cleaned, before looking at how much there is.
     pub cleanup: Vec<cleanup::ItemView>,
     pub display: Option<display::Display>,
+    pub disk: Option<disk::Disk>,
+    pub startup: Vec<startup::StartupProgram>,
 }
 
 /// Every setting with its current state, history and measurements. Changes no
@@ -137,6 +142,8 @@ pub fn overview() -> Overview {
         now: usage::measure(pc.machine.user.as_deref()),
         cleanup: cleanup::items(),
         display: display::main_screen(),
+        disk: disk::system_drive(),
+        startup: startup::programs(pc.machine.user.as_deref()),
     }
 }
 

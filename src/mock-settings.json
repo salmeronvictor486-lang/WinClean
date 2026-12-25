@@ -364,8 +364,8 @@
   },
   {
     "about": {
-      "en": "Edge stops showing prompts to try its features.",
-      "es": "Edge deja de mostrar avisos para que pruebes sus funciones."
+      "en": "Edge stops showing prompts to try its features. It does not apply to a profile with a Microsoft account.",
+      "es": "Edge deja de mostrar avisos para que pruebes sus funciones. No actúa en un perfil con cuenta de Microsoft."
     },
     "allowed": {
       "en": "Allowed",
@@ -1186,6 +1186,303 @@
     "risk": "medium",
     "source": "https://learn.microsoft.com/en-us/microsoftteams/teams-client-vdi-requirements-deploy",
     "undo": "reinstall"
+  },
+  {
+    "about": {
+      "en": "The Start menu stops suggesting websites based on your history.",
+      "es": "El menú Inicio deja de sugerirte páginas web según tu historial."
+    },
+    "allowed": {
+      "en": "Allowed",
+      "es": "Permitido"
+    },
+    "anyEdition": false,
+    "availability": "ready",
+    "blocked": {
+      "en": "Blocked",
+      "es": "Bloqueado"
+    },
+    "canUndo": false,
+    "category": "privacy",
+    "documentedHere": true,
+    "id": "start-websites",
+    "isBlocked": false,
+    "level": "basic",
+    "loses": {
+      "en": "Website links in Recommended. Files and apps still show up.",
+      "es": "Los accesos a webs en «Recomendaciones». Los archivos y las apps siguen saliendo."
+    },
+    "name": {
+      "en": "Recommended websites in Start",
+      "es": "Webs recomendadas en Inicio"
+    },
+    "risk": "low",
+    "source": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-start#hiderecommendedpersonalizedsites",
+    "undo": "full"
+  },
+  {
+    "about": {
+      "en": "Windows stops recommending third-party apps and content on the lock screen, in Start and in tips.",
+      "es": "Windows deja de recomendarte apps y contenido de terceros en la pantalla de bloqueo, Inicio y los consejos."
+    },
+    "allowed": {
+      "en": "Allowed",
+      "es": "Permitido"
+    },
+    "anyEdition": false,
+    "availability": "ready",
+    "blocked": {
+      "en": "Blocked",
+      "es": "Bloqueado"
+    },
+    "canUndo": false,
+    "category": "privacy",
+    "documentedHere": true,
+    "id": "third-party-suggestions",
+    "isBlocked": false,
+    "level": "basic",
+    "loses": {
+      "en": "Those recommendations. You may still see ones from Microsoft.",
+      "es": "Esas recomendaciones. Pueden seguir saliendo las de Microsoft."
+    },
+    "name": {
+      "en": "Suggestions from other companies",
+      "es": "Sugerencias de otras empresas"
+    },
+    "risk": "low",
+    "source": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-experience#allowthirdpartysuggestionsinwindowsspotlight",
+    "undo": "full"
+  },
+  {
+    "about": {
+      "en": "The Edge new tab opens without news or Microsoft content.",
+      "es": "La pestaña nueva de Edge se abre sin noticias ni contenido de Microsoft."
+    },
+    "allowed": {
+      "en": "Allowed",
+      "es": "Permitido"
+    },
+    "anyEdition": true,
+    "availability": "ready",
+    "blocked": {
+      "en": "Blocked",
+      "es": "Bloqueado"
+    },
+    "canUndo": false,
+    "category": "privacy",
+    "documentedHere": true,
+    "id": "edge-news",
+    "isBlocked": false,
+    "level": "basic",
+    "loses": {
+      "en": "News when you open a tab. Edge will say that an organisation manages it.",
+      "es": "Las noticias al abrir una pestaña. Edge mostrará que lo gestiona una organización."
+    },
+    "name": {
+      "en": "News in the Edge new tab",
+      "es": "Noticias en la pestaña nueva de Edge"
+    },
+    "risk": "low",
+    "source": "https://learn.microsoft.com/en-us/deployedge/microsoft-edge-browser-policies/newtabpagecontentenabled",
+    "undo": "full"
+  },
+  {
+    "about": {
+      "en": "Edge stops looking for coupons and comparing prices in the shops you visit. It does not apply to a profile with a Microsoft account.",
+      "es": "Edge deja de buscar cupones y comparar precios en las tiendas que visitas. No actúa en un perfil con cuenta de Microsoft."
+    },
+    "allowed": {
+      "en": "Allowed",
+      "es": "Permitido"
+    },
+    "anyEdition": true,
+    "availability": "ready",
+    "blocked": {
+      "en": "Blocked",
+      "es": "Bloqueado"
+    },
+    "canUndo": false,
+    "category": "privacy",
+    "documentedHere": true,
+    "id": "edge-shopping",
+    "isBlocked": false,
+    "level": "basic",
+    "loses": {
+      "en": "Coupons and price comparison. Edge will say that an organisation manages it.",
+      "es": "Cupones y comparación de precios. Edge mostrará que lo gestiona una organización."
+    },
+    "name": {
+      "en": "Shopping in Edge",
+      "es": "Compras en Edge"
+    },
+    "risk": "low",
+    "source": "https://learn.microsoft.com/en-us/deployedge/microsoft-edge-browser-policies/edgeshoppingassistantenabled",
+    "undo": "full"
+  },
+  {
+    "about": {
+      "en": "When a program crashes, Windows does not send the report to Microsoft.",
+      "es": "Cuando un programa se cierra solo, Windows no envía el informe a Microsoft."
+    },
+    "allowed": {
+      "en": "Allowed",
+      "es": "Permitido"
+    },
+    "anyEdition": false,
+    "availability": "ready",
+    "blocked": {
+      "en": "Blocked",
+      "es": "Bloqueado"
+    },
+    "canUndo": false,
+    "category": "privacy",
+    "documentedHere": true,
+    "id": "error-reports",
+    "isBlocked": false,
+    "level": "medium",
+    "loses": {
+      "en": "The solutions that Windows suggests from those reports.",
+      "es": "Las soluciones que Windows propone a partir de esos informes."
+    },
+    "name": {
+      "en": "Error reports",
+      "es": "Informes de errores"
+    },
+    "risk": "low",
+    "source": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-admx-errorreporting#werdisable_1",
+    "undo": "full"
+  },
+  {
+    "about": {
+      "en": "Edge sends Microsoft only the required data, without the websites you visit or how you use the browser.",
+      "es": "Edge envía a Microsoft solo los datos obligatorios, sin las webs que visitas ni cómo usas el navegador."
+    },
+    "allowed": {
+      "en": "Your choice",
+      "es": "Tú eliges"
+    },
+    "anyEdition": true,
+    "availability": "ready",
+    "blocked": {
+      "en": "Required only",
+      "es": "Solo obligatorios"
+    },
+    "canUndo": false,
+    "category": "privacy",
+    "documentedHere": true,
+    "id": "edge-diagnostic-data",
+    "isBlocked": false,
+    "level": "basic",
+    "loses": {
+      "en": "Nothing in normal use. Edge will say that an organisation manages it.",
+      "es": "Nada en el uso normal. Edge mostrará que lo gestiona una organización."
+    },
+    "name": {
+      "en": "Edge usage data",
+      "es": "Datos de uso de Edge"
+    },
+    "risk": "low",
+    "source": "https://learn.microsoft.com/en-us/deployedge/microsoft-edge-browser-policies/diagnosticdata",
+    "undo": "full"
+  },
+  {
+    "about": {
+      "en": "Edge does not download its AI model and deletes the one it already has on the disk.",
+      "es": "Edge no descarga su modelo de IA y borra el que ya tenga en el disco."
+    },
+    "allowed": {
+      "en": "Allowed",
+      "es": "Permitido"
+    },
+    "anyEdition": true,
+    "availability": "ready",
+    "blocked": {
+      "en": "Blocked",
+      "es": "Bloqueado"
+    },
+    "canUndo": false,
+    "category": "ai",
+    "documentedHere": true,
+    "id": "edge-ai-model",
+    "isBlocked": false,
+    "level": "medium",
+    "loses": {
+      "en": "Edge features that use AI on the PC. If you undo this, Edge downloads it again.",
+      "es": "Las funciones de Edge que usan IA dentro del PC. Al deshacerlo, lo vuelve a descargar."
+    },
+    "name": {
+      "en": "Edge AI model",
+      "es": "Modelo de IA de Edge"
+    },
+    "risk": "low",
+    "source": "https://learn.microsoft.com/en-us/deployedge/microsoft-edge-browser-policies/genailocalfoundationalmodelsettings",
+    "undo": "full"
+  },
+  {
+    "about": {
+      "en": "Edge does not show the bar of icons on the right. The Copilot button stays at the top. It does not apply to a profile with a Microsoft account.",
+      "es": "Edge no muestra la barra de iconos de la derecha. El botón de Copilot sigue arriba. No actúa en un perfil con cuenta de Microsoft."
+    },
+    "allowed": {
+      "en": "Allowed",
+      "es": "Permitido"
+    },
+    "anyEdition": true,
+    "availability": "ready",
+    "blocked": {
+      "en": "Blocked",
+      "es": "Bloqueado"
+    },
+    "canUndo": false,
+    "category": "performance",
+    "documentedHere": true,
+    "id": "edge-sidebar",
+    "isBlocked": false,
+    "level": "medium",
+    "loses": {
+      "en": "The tools in that bar. Edge will say that an organisation manages it.",
+      "es": "Las herramientas de esa barra. Edge mostrará que lo gestiona una organización."
+    },
+    "name": {
+      "en": "Edge sidebar",
+      "es": "Barra lateral de Edge"
+    },
+    "risk": "low",
+    "source": "https://learn.microsoft.com/en-us/deployedge/microsoft-edge-browser-policies/hubssidebarenabled",
+    "undo": "full"
+  },
+  {
+    "about": {
+      "en": "The Start menu stops showing recent files and suggested apps.",
+      "es": "El menú Inicio deja de mostrar archivos recientes y apps sugeridas."
+    },
+    "allowed": {
+      "en": "Allowed",
+      "es": "Permitido"
+    },
+    "anyEdition": false,
+    "availability": "ready",
+    "blocked": {
+      "en": "Blocked",
+      "es": "Bloqueado"
+    },
+    "canUndo": false,
+    "category": "privacy",
+    "documentedHere": true,
+    "id": "start-recommended",
+    "isBlocked": false,
+    "level": "max",
+    "loses": {
+      "en": "Opening your latest files from Start. On some versions of Windows you may see no change.",
+      "es": "Abrir desde Inicio lo último que usaste. En algunas versiones de Windows puede no notarse."
+    },
+    "name": {
+      "en": "Recommended section in Start",
+      "es": "Sección «Recomendaciones» de Inicio"
+    },
+    "risk": "low",
+    "source": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-start#hiderecommendedsection",
+    "undo": "full"
   },
   {
     "about": {

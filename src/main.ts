@@ -47,6 +47,12 @@ const MODES: Mode[] = [...LEVELS, "manual"];
 /** Settings of other categories that also help while playing. */
 const ALSO_FOR_GAMES = ["background-apps", "widgets", "edge-startup", "window-animations"];
 
+type Theme = "system" | "light" | "dark";
+const THEMES: Theme[] = ["system", "light", "dark"];
+
+/** What the review screen can show. "list" is a pasted one, "reverted" what is no longer as WinClean left it. */
+type Reviewed = Mode | "gaming" | "list" | "reverted";
+
 type View =
   | "home"
   | "cleanup"
@@ -56,6 +62,8 @@ type View =
   | "active"
   | "history"
   | "update"
+  | "search"
+  | "list"
   | "busy"
   | "restore-problem"
   | "result"
@@ -66,9 +74,17 @@ const state = {
   view: "home" as View,
   /** Page that "Back" returns to from the review screen. */
   cameFrom: "home" as View,
+  theme: (THEMES.find((id) => id === localStorage.getItem("winclean.theme")) ?? "system") as Theme,
+  query: "",
+  /** Text in the box to paste a list. */
+  pasted: "",
+  /** What the last "Copy" did, until another page is opened. */
+  copied: null as { what: string; ok: boolean } | null,
+  /** It was opened for the first time after an update. */
+  justUpdated: false,
   mode: "basic" as Mode,
   /** What the review screen shows. */
-  reviewing: "basic" as Mode | "gaming",
+  reviewing: "basic" as Reviewed,
   /** Changes picked one by one in the category pages. */
   manual: new Set<string>(),
   info: null as AppInfo | null,
@@ -80,6 +96,8 @@ const state = {
   now: null as Usage | null,
   cleanup: [] as Overview["cleanup"],
   display: null as Overview["display"],
+  disk: null as Overview["disk"],
+  startup: [] as Overview["startup"],
   /** `null` until it has been worked out. */
   found: null as Found[] | null,
   scanFailed: false,
@@ -113,11 +131,19 @@ function undoable(): Setting[] {
 }
 
 /** Each level includes the ones before it. Manual has only what was picked. */
-function changesFor(mode: Mode | "gaming"): Setting[] {
+function changesFor(mode: Reviewed): Setting[] {
+  if (mode === "reverted") return pending().filter((s) => s.canUndo);
+  if (mode === "list") {
+    const ids = new Set(state.pasted.match(/[a-z]+(?:-[a-z]+)*/g));
+    return pending().filter((s) => ids.has(s.id));
+  }
   if (mode === "manual") return pending().filter((s) => state.manual.has(s.id));
   if (mode === "gaming") return pending().filter(isForGames);
-  const max = LEVELS.indexOf(mode);
-  return pending().filter((s) => s.level !== "gaming" && LEVELS.indexOf(s.level) <= max);
+  return pending().filter((s) => inLevel(s, mode));
+}
+
+function inLevel(s: Setting, level: LevelId): boolean {
+  return s.level !== "gaming" && LEVELS.indexOf(s.level) <= LEVELS.indexOf(level);
 }
 
 function isForGames(s: Setting): boolean {
@@ -171,6 +197,28 @@ function editionNote(list: Setting[]): string {
   return unsure ? `<p class="notice">${strings[state.lang].undocumented}</p>` : "";
 }
 
+function meter(text: string, value: number, max: number): string {
+  return `<p class="meter">${text}<progress value="${value}" max="${max}" aria-hidden="true"></progress></p>`;
+}
+
+/** Something changed back what WinClean had switched off. */
+function revertedNote(): string {
+  const t = strings[state.lang].reverted;
+  const count = changesFor("reverted").length;
+  if (!count) return "";
+  return `
+    <section class="offer">
+      <p><b>${t.title(count)}</b>${t.body}</p>
+      <button class="primary" data-key="reverted" data-go="review-reverted">${t.look}</button>
+    </section>`;
+}
+
+function updatedNote(): string {
+  const t = strings[state.lang];
+  if (!state.justUpdated || !state.info) return "";
+  return `<section class="offer" role="status"><p><b>${t.updated(state.info.version)}</b>${t.updatedBody}</p></section>`;
+}
+
 function homeView(): string {
   const t = strings[state.lang];
   const { mode } = state;
@@ -196,6 +244,13 @@ function homeView(): string {
 
   const steps = t.manualSteps.map((s, i) => `<li><b>${i + 1}</b><span>${s}</span></li>`).join("");
 
+  const possible = state.settings.filter(
+    (s) => s.availability === "ready" && mode !== "manual" && inLevel(s, mode),
+  );
+  const progress = possible.length
+    ? meter(t.progress(possible.length - count, possible.length), possible.length - count, possible.length)
+    : "";
+
   const action = state.loading
     ? `<p class="note">${t.loading}</p>`
     : mode !== "manual" && !count
@@ -203,21 +258,24 @@ function homeView(): string {
     : mode === "manual" && !count
       ? `<button class="primary" data-key="choose" data-go="privacy">${t.choose}${icon("arrow")}</button>`
       : `<button class="primary" data-key="review" data-go="review">${t.review(count)}${icon("arrow")}</button>`;
+  const useList = mode === "manual" ? `<button class="small" data-key="list" data-go="list">${t.list.open}</button>` : "";
 
   return `
     <div class="page">
-      ${updateOffer()}
+      ${updateOffer() || updatedNote()}
+      ${revertedNote()}
       <h1>${t.homeTitle}</h1>
       <p class="lead">${t.homeBody}</p>
       <div class="levels" role="radiogroup" aria-label="${t.levelsLabel}">${levels}</div>
       <section class="detail">
         <p class="detail-body">${t.levels[mode].body}</p>
         ${mode === "manual" ? `<ol class="areas steps">${steps}</ol>` : `<ul class="areas">${areas}</ul>`}
+        ${progress}
       </section>
     </div>
     <footer class="bar">
       <p class="never">${icon("shield")}${t.never}</p>
-      ${action}
+      ${useList}${action}
     </footer>`;
 }
 
@@ -268,7 +326,9 @@ function fixedRow(s: Setting): string {
     s.availability !== "ready"
       ? t.unavailable[s.availability]
       : s.canUndo
-        ? t.byWinClean
+        ? s.isBlocked
+          ? t.byWinClean
+          : t.reverted.tag
         : s.undo === "reinstall"
           ? t.notInstalled
           : t.alreadyBlocked;
@@ -289,41 +349,153 @@ function undoButton(s: Setting): string {
   return `<button class="small" data-key="undo-${s.id}" data-undo="${s.id}" aria-label="${t.undoOne}: ${s.name[state.lang]}"${off}>${t.undoOne}</button>`;
 }
 
-/** Switches show the Windows feature itself: on now, off once picked. */
+/** The switch shows the Windows feature itself: on now, off once picked. */
+function switchRow(c: Setting): string {
+  if (c.availability !== "ready" || c.isBlocked) return fixedRow(c);
+  const picked = state.manual.has(c.id);
+  return `
+    <li>
+      <label class="change manual${picked ? " picked" : ""}">
+        ${describe(c)}
+        <span class="change-state">${
+          picked
+            ? `${c.allowed[state.lang]}${icon("arrow")}<b>${c.blocked[state.lang]}</b>`
+            : c.allowed[state.lang]
+        }</span>
+        ${tags(c)}
+        <input type="checkbox" role="switch" class="switch" data-key="switch-${c.id}" data-switch="${c.id}"${picked ? "" : " checked"}>
+      </label>
+    </li>`;
+}
+
+function manualBar(): string {
+  const t = strings[state.lang];
+  const total = changesFor("manual").length;
+  return `
+    <footer class="bar">
+      <p class="never" role="status">${t.picked(total)}</p>
+      <button class="primary" data-key="review" data-go="review-manual"${total ? "" : " disabled"}>${t.review(total)}${icon("arrow")}</button>
+    </footer>`;
+}
+
+/** Names and commands come from this PC, so they are never treated as HTML. */
+function startupList(): string {
+  const t = strings[state.lang].startup;
+  const rows = state.startup
+    .map(
+      (p) => `
+      <li class="outcome">
+        <span class="change-main"><span class="change-name">${escape(p.name)}</span><code>${escape(p.command)}</code></span>
+        <span>${p.everyone ? t.everyone : t.you}</span>
+      </li>`,
+    )
+    .join("");
+  return `
+    <h2 class="section">${t.title}</h2>
+    <div class="notice with-button"><p>${t.body}</p>${openButton("startup-apps", t.open)}</div>
+    ${rows ? `<ul class="changes plain">${rows}</ul>` : state.loading ? "" : `<p class="lead">${t.empty}</p>`}`;
+}
+
 function categoryView(id: CategoryId): string {
   const t = strings[state.lang];
   const list = state.settings.filter((c) => c.category === id);
-  const total = changesFor("manual").length;
-  const rows = list
-    .map((c) => {
-      if (c.availability !== "ready" || c.isBlocked) return fixedRow(c);
-      const picked = state.manual.has(c.id);
-      return `
-      <li>
-        <label class="change manual${picked ? " picked" : ""}">
-          ${describe(c)}
-          <span class="change-state">${
-            picked
-              ? `${c.allowed[state.lang]}${icon("arrow")}<b>${c.blocked[state.lang]}</b>`
-              : c.allowed[state.lang]
-          }</span>
-          ${tags(c)}
-          <input type="checkbox" role="switch" class="switch" data-key="switch-${c.id}" data-switch="${c.id}"${picked ? "" : " checked"}>
-        </label>
-      </li>`;
-    })
-    .join("");
   return `
     <div class="page">
       <h1>${t.categories[id]}</h1>
       <p class="lead">${t.manualLead}</p>
       ${editionNote(list)}
-      <ul class="changes">${rows}</ul>
+      <ul class="changes">${list.map(switchRow).join("")}</ul>
+      ${id === "startup-services" ? startupList() : ""}
+    </div>
+    ${manualBar()}`;
+}
+
+/** Without accents or capitals, so "publicidad" and "Públicidad" are the same. */
+function plain(text: string): string {
+  return text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+}
+
+function searchResults(): string {
+  const t = strings[state.lang];
+  const words = plain(state.query).split(/\s+/).filter(Boolean);
+  if (!words.length) return `<p class="lead">${t.search.hint}</p>`;
+  const list = state.settings.filter((s) => {
+    const parts = [s.name, s.about, s.loses].map((part) => part[state.lang]);
+    const text = plain([...parts, t.categories[s.category]].join(" "));
+    return words.every((word) => text.includes(word));
+  });
+  if (!list.length) return `<p class="lead" role="status">${t.search.none}</p>`;
+  return `
+    <p class="lead" role="status">${t.search.found(list.length)}</p>
+    ${editionNote(list)}
+    <ul class="changes">${list.map(switchRow).join("")}</ul>`;
+}
+
+function searchView(): string {
+  const t = strings[state.lang].search;
+  return `
+    <div class="page">
+      <h1>${t.label}</h1>
+      <input type="search" data-key="query" data-query aria-label="${t.label}" value="${escape(state.query)}" spellcheck="false" autocomplete="off">
+      <div id="results">${searchResults()}</div>
+    </div>
+    ${manualBar()}`;
+}
+
+/** Text to take elsewhere: always visible before it is copied. */
+function copyBox(what: string, label: string, text: string): string {
+  const t = strings[state.lang];
+  const done = state.copied?.what === what ? (state.copied.ok ? t.copied : t.copyFailed) : "";
+  return `
+    <textarea readonly data-key="text-${what}" data-text="${what}" aria-label="${label}" spellcheck="false">${escape(text)}</textarea>
+    <p class="copy"><button class="small" data-key="copy-${what}" data-copy="${what}">${t.copy}</button><span role="status">${done}</span></p>`;
+}
+
+function listView(): string {
+  const t = strings[state.lang];
+  const l = t.list;
+  const mine = undoable().map((s) => s.id);
+  return `
+    <div class="page">
+      <button class="back" data-key="back" data-go="back">${icon("back")}${t.back}</button>
+      <h1>${l.title}</h1>
+      <p class="lead">${l.lead}</p>
+      <h2 class="section">${l.yours}</h2>
+      ${mine.length ? copyBox("list", l.yours, ["WinClean", ...mine].join("\n")) : `<p class="lead">${l.yoursEmpty}</p>`}
+      <h2 class="section">${l.paste}</h2>
+      <p class="lead">${l.pasteBody}</p>
+      <textarea data-key="paste" data-paste aria-label="${l.pasteLabel}" placeholder="${l.pasteLabel}" spellcheck="false" maxlength="20000">${escape(state.pasted)}</textarea>
     </div>
     <footer class="bar">
-      <p class="never" role="status">${t.picked(total)}</p>
-      <button class="primary" data-key="review" data-go="review-manual"${total ? "" : " disabled"}>${t.review(total)}${icon("arrow")}</button>
+      <p class="never"></p>
+      <button class="primary" data-key="review" data-go="review-list"></button>
     </footer>`;
+}
+
+/** The button follows what is in the box, without drawing the page again. */
+function updateListButton(): void {
+  const button = root.querySelector<HTMLButtonElement>('[data-go="review-list"]');
+  if (!button) return;
+  const count = changesFor("list").length;
+  const t = strings[state.lang];
+  button.disabled = !count;
+  button.innerHTML = state.pasted.trim() ? `${t.list.review(count)}${count ? icon("arrow") : ""}` : t.review(0);
+}
+
+/** For bug reports. Only ids and states: nothing that says who uses the PC. */
+function report(): string {
+  const { info, settings, history } = state;
+  const stateOf = (s: Setting): string =>
+    s.availability !== "ready" ? s.availability : s.isBlocked ? "blocked" : "allowed";
+  const failed = new Set(history.filter((e) => !e.ok).map((e) => `${e.id}: ${e.kind} failed`));
+  return [
+    `WinClean ${info?.version ?? "?"}`,
+    `Windows ${info?.windowsBuild ?? "?"} (${info?.windowsGeneration}, ${info?.edition})`,
+    `Administrator: ${info?.isElevated ? "yes" : "no"}`,
+    "",
+    ...settings.map((s) => `${s.id}: ${stateOf(s)}${s.canUndo ? " (WinClean)" : ""}`),
+    ...(failed.size ? ["", ...failed] : []),
+  ].join("\n");
 }
 
 function openButton(page: SettingsPage, label: string, about = label): string {
@@ -401,6 +573,13 @@ function total(list: { bytes: number }[]): number {
   return list.reduce((sum, item) => sum + item.bytes, 0);
 }
 
+function diskMeter(): string {
+  const { disk } = state;
+  if (!disk) return "";
+  const text = strings[state.lang].clean.disk(size(disk.freeBytes), size(disk.totalBytes));
+  return meter(text, disk.totalBytes - disk.freeBytes, disk.totalBytes);
+}
+
 function cleanupView(): string {
   const t = strings[state.lang];
   const c = t.clean;
@@ -437,6 +616,7 @@ function cleanupView(): string {
     <div class="page">
       <h1>${c.title}</h1>
       <p class="lead">${c.lead}</p>
+      ${diskMeter()}
       ${state.scanFailed ? `<p class="notice" role="status">${c.scanFailed}</p>` : ""}
       <ul class="changes">${rows}</ul>
       <div class="notice with-button"><p>${c.more}</p>${openButton("storage", c.openStorage)}</div>
@@ -494,6 +674,7 @@ function cleanResultView(): string {
     <div class="page">
       <h1>${freed ? c.freed(size(freed)) : c.freedNone}</h1>
       <p class="lead" role="status">${crashed ? c.crashed : freed ? c.freedBody : ""}</p>
+      ${crashed ? "" : diskMeter()}
       <ul class="changes">${rows}</ul>
     </div>
     <footer class="bar">
@@ -516,6 +697,7 @@ function activeView(): string {
       list.length
         ? `<footer class="bar">
             <p class="never"></p>
+            <button class="small" data-key="list" data-go="list">${t.list.open}</button>
             <button class="primary" data-key="undo-all" data-run="undo-all"${state.info?.isElevated ? "" : " disabled"}>${t.undoAll(list.length)}</button>
           </footer>`
         : ""
@@ -592,6 +774,9 @@ function updateView(): string {
       ${checkingUpdate ? "" : updateOffer()}
       <label class="restore auto"><input type="checkbox" data-key="auto-update" data-auto-update${state.autoUpdate ? " checked" : ""}><span>${u.auto}</span></label>
       <p class="notice">${u.privacy}</p>
+      <h2 class="section">${strings[state.lang].report.title}</h2>
+      <p class="lead">${strings[state.lang].report.body}</p>
+      ${state.info ? copyBox("report", strings[state.lang].report.title, report()) : ""}
     </div>
     <footer class="bar">
       <p class="never" role="status">${status}</p>
@@ -671,6 +856,10 @@ function mainView(view: View): string {
       return historyView();
     case "update":
       return updateView();
+    case "search":
+      return searchView();
+    case "list":
+      return listView();
     case "busy":
       return busyView();
     case "restore-problem":
@@ -682,10 +871,20 @@ function mainView(view: View): string {
   }
 }
 
+const windowsIsLight = matchMedia("(prefers-color-scheme: light)");
+
+function applyTheme(): void {
+  const { theme } = state;
+  document.documentElement.dataset.theme =
+    theme === "system" ? (windowsIsLight.matches ? "light" : "dark") : theme;
+}
+windowsIsLight.addEventListener("change", applyTheme);
+
 function render(): void {
   const t = strings[state.lang];
   const { info, view } = state;
   document.documentElement.lang = state.lang;
+  applyTheme();
 
   const busy = view === "busy";
   const navItem = (id: "home" | "cleanup" | "active" | "history" | CategoryId, label: string): string => {
@@ -693,10 +892,11 @@ function render(): void {
       id === "active"
         ? undoable().length
         : changesFor("manual").filter((c) => c.category === id).length;
-    const active = view === id || (view === "review" && id === state.cameFrom) || (view === "clean-confirm" && id === "cleanup");
+    const active = view === id || ((view === "review" || view === "list") && id === state.cameFrom) || (view === "clean-confirm" && id === "cleanup");
     return `<button class="nav-item" data-key="nav-${id}" data-go="${id}"${active ? ' aria-current="page"' : ""}${busy ? " disabled" : ""}>${icon(id)}${label}${picked ? `<span class="count">${picked}</span>` : ""}</button>`;
   };
 
+  const themeName = `${t.theme.label}: ${t.theme[state.theme]}`;
   const warning = state.failed
     ? t.loadError
     : info && !info.isWindows
@@ -706,7 +906,9 @@ function render(): void {
         : "";
 
   // Keep keyboard focus and scroll position across re-renders.
-  const focused = (document.activeElement as HTMLElement | null)?.dataset.key;
+  const before = document.activeElement as HTMLElement | null;
+  const focused = before?.dataset.key;
+  const caret = isTextBox(before) ? ([before.selectionStart, before.selectionEnd] as const) : null;
   const scroll = root.querySelector(".page")?.scrollTop ?? 0;
   const sameView = root.dataset.view === view;
   root.dataset.view = view;
@@ -717,6 +919,8 @@ function render(): void {
       <svg class="mark" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 13.5C7 13 8 6.5 17 5"/><path d="M6.5 16c3-1 4.5-4.5 10-5.5"/></svg>
       <span class="brand">WinClean</span>
       ${isPreview ? `<span class="sample">${t.sample}</span>` : ""}
+      <button class="find" data-key="find" data-go="search"${view === "search" ? ' aria-current="page"' : ""}${busy ? " disabled" : ""}>${icon("search")}${t.search.open}<kbd>Ctrl+F</kbd></button>
+      <button class="theme" data-key="theme" data-theme-next aria-label="${themeName}" title="${themeName}">${icon(state.theme)}</button>
       <div class="lang" role="group" aria-label="${t.language}">
         <button data-key="es" data-lang="es" aria-pressed="${state.lang === "es"}">ES</button>
         <button data-key="en" data-lang="en" aria-pressed="${state.lang === "en"}">EN</button>
@@ -756,7 +960,43 @@ function render(): void {
     const page = root.querySelector(".page");
     if (page) page.scrollTop = scroll;
   }
-  if (focused) root.querySelector<HTMLElement>(`[data-key="${focused}"]`)?.focus();
+  if (view === "list") updateListButton();
+  if (focused) {
+    const again = root.querySelector<HTMLElement>(`[data-key="${focused}"]`);
+    again?.focus();
+    if (caret && isTextBox(again)) again.setSelectionRange(...caret);
+  }
+}
+
+function isTextBox(element: Element | null): element is HTMLInputElement | HTMLTextAreaElement {
+  return (
+    element instanceof HTMLTextAreaElement ||
+    (element instanceof HTMLInputElement && element.type === "search")
+  );
+}
+
+function openSearch(): void {
+  state.view = "search";
+  render();
+  const box = root.querySelector<HTMLInputElement>("[data-query]");
+  box?.focus();
+  box?.select();
+}
+
+async function copy(what: string): Promise<void> {
+  const box = root.querySelector<HTMLTextAreaElement>(`[data-text="${what}"]`);
+  if (!box) return;
+  const ok = await navigator.clipboard.writeText(box.value).then(
+    () => true,
+    () => false,
+  );
+  state.copied = { what, ok };
+  render();
+  if (!ok) {
+    const again = root.querySelector<HTMLTextAreaElement>(`[data-text="${what}"]`);
+    again?.focus();
+    again?.select();
+  }
 }
 
 /** Runs something that writes, then shows what really happened. */
@@ -862,23 +1102,28 @@ async function startUpdate(): Promise<void> {
   }
 }
 
-function openReview(what: Mode | "gaming"): void {
+function openReview(what: Reviewed): void {
   state.reviewing = what;
   state.cameFrom = state.view;
   // Levels never pre-select what cannot be fully undone or what Microsoft does not
-  // confirm for this edition. In manual mode every line was picked by hand.
+  // confirm for this edition. In manual mode every line was picked by hand, and
+  // what was reverted had already been picked once.
   state.selected = new Set(
     changesFor(what)
-      .filter((c) => what === "manual" || (c.undo === "full" && c.documentedHere))
+      .filter(
+        (c) => what === "manual" || (c.undo === "full" && (c.documentedHere || what === "reverted")),
+      )
       .map((c) => c.id),
   );
   state.view = "review";
 }
 
+let listFrom: View = "home";
+
 root.addEventListener("click", (event) => {
   const button = (event.target as HTMLElement).closest<HTMLButtonElement>("button");
   if (!button) return;
-  const { go, level, lang, undo, open, run: task, window: action } = button.dataset;
+  const { go, level, lang, undo, open, copy: what, run: task, window: action } = button.dataset;
   if (action) {
     void windowAction(action as WindowAction);
     return;
@@ -886,6 +1131,24 @@ root.addEventListener("click", (event) => {
   if (open) {
     void openSettingsPage(open as SettingsPage);
     return;
+  }
+  if (what) {
+    void copy(what);
+    return;
+  }
+  if ("themeNext" in button.dataset) {
+    state.theme = THEMES[(THEMES.indexOf(state.theme) + 1) % THEMES.length] ?? "system";
+    localStorage.setItem("winclean.theme", state.theme);
+    render();
+    return;
+  }
+  if (go === "search") {
+    openSearch();
+    return;
+  }
+  if (go) {
+    state.copied = null;
+    state.justUpdated = false;
   }
   if (task === "clean") {
     void cleanPicked();
@@ -914,7 +1177,15 @@ root.addEventListener("click", (event) => {
   }
   if (go === "review") openReview(state.mode);
   else if (go === "review-gaming") openReview("gaming");
-  else if (go === "cleanup-again") state.view = "cleanup";
+  else if (go === "review-reverted") openReview("reverted");
+  else if (go === "review-list") openReview("list");
+  else if (go === "back") state.view = state.cameFrom;
+  else if (go === "list") {
+    // Coming back from the review keeps the page that opened the list.
+    if (state.view !== "review") listFrom = state.view;
+    state.cameFrom = listFrom;
+    state.view = "list";
+  } else if (go === "cleanup-again") state.view = "cleanup";
   else if (go === "cleanup") {
     state.view = "cleanup";
     void scan();
@@ -938,6 +1209,7 @@ root.addEventListener("click", (event) => {
 
 root.addEventListener("change", (event) => {
   const input = event.target as HTMLInputElement;
+  if (isTextBox(event.target as Element)) return;
   const id = input.dataset.pick;
   const toggled = input.dataset.switch;
   const place = input.dataset.clean;
@@ -969,6 +1241,39 @@ root.addEventListener("change", (event) => {
   render();
 });
 
+root.addEventListener("input", (event) => {
+  const box = event.target as HTMLInputElement | HTMLTextAreaElement;
+  if ("query" in box.dataset) {
+    state.query = box.value;
+    const results = root.querySelector("#results");
+    if (results) results.innerHTML = searchResults();
+  } else if ("paste" in box.dataset) {
+    state.pasted = box.value;
+    updateListButton();
+  }
+});
+
+// Ctrl+F searches. Esc does what the "Back" button of the page does, or goes home.
+document.addEventListener("keydown", (event) => {
+  if (state.view === "busy") return;
+  if (event.ctrlKey && !event.altKey && event.key.toLowerCase() === "f") {
+    event.preventDefault();
+    openSearch();
+  } else if (event.key === "Escape" && !event.isComposing) {
+    if (state.view === "search" && state.query) {
+      event.preventDefault();
+      state.query = "";
+      openSearch();
+      return;
+    }
+    const back = root.querySelector<HTMLElement>('.back, [data-key="back"]');
+    if (back) back.click();
+    else if (state.view !== "home" && state.view !== "result" && state.view !== "clean-result") {
+      root.querySelector<HTMLElement>('[data-key="nav-home"]')?.click();
+    }
+  }
+});
+
 // Arrow keys move between levels, as in any radio group.
 root.addEventListener("keydown", (event) => {
   if (!(event.target as HTMLElement).dataset.level) return;
@@ -990,6 +1295,9 @@ render();
 Promise.all([getAppInfo(), refresh()])
   .then(([info]) => {
     state.info = info;
+    const last = localStorage.getItem("winclean.version");
+    state.justUpdated = last !== null && last !== info.version;
+    localStorage.setItem("winclean.version", info.version);
   })
   .catch((error: unknown) => {
     console.error("startup failed", error);

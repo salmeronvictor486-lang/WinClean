@@ -49,6 +49,10 @@ tocar un equipo real.
     - Nunca sigue enlaces ni uniones de carpetas, así que nadie puede desviar el borrado a otro sitio.
     - Las carpetas del usuario se limpian **con los permisos del usuario**, no con los de administrador.
     - Antes de borrar una carpeta se renombra y se comprueba que ningún programa la usa ni se ejecuta desde ella.
+13. **Una lista pegada es solo texto.** De ella salen únicamente `id` que ya existen en el catálogo. Pasa por la misma revisión, y
+    las apps, lo que borra datos y lo que no está confirmado en esa edición llegan sin marcar.
+14. **Un solo WinClean a la vez** (`single.rs`), para que dos ventanas no cambien el PC a la vez.
+15. **Nada en segundo plano.** El aviso de cambios revertidos se calcula al abrir la app, y no se vuelve a aplicar nada sin revisarlo.
 
 ## Límites conocidos
 
@@ -63,6 +67,7 @@ Telemetría, Copilot y Recall están comprobados en la documentación de Microso
 | Recall | La política figura para Pro, Enterprise y Education, no para Home. Desactivarlo borra las capturas guardadas, y eso **no se puede deshacer**. [Fuente](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-windowsai) |
 | Apps eliminadas | Deshacer significa reinstalar la app. Sus datos locales pueden perderse. Por eso nunca salen marcadas. |
 | Limpieza | Lo borrado no se recupera. No se tocan los restos de Windows Update, `Windows.old`, la caché de sombreadores ni los informes de errores. |
+| Algunos ajustes de Edge | Las recomendaciones, las noticias, las compras y la barra lateral no actúan en un perfil con cuenta de Microsoft. La app lo dice en cada uno. |
 | Alto rendimiento | Los equipos con espera moderna, como muchos portátiles, solo tienen el plan Equilibrado. Ahí no se ofrece. [Fuente](https://learn.microsoft.com/en-us/windows/win32/power/power-policy-settings) |
 | Servicios | No hay ninguna página de Microsoft que recomiende apagar servicios en un PC doméstico, así que no se tocan. La categoría trata Edge y los mapas. |
 | Restauración | Crear un punto puede fallar si la protección del sistema está desactivada. La app avisa y pregunta. Si ya hay uno de las últimas 24 horas, Windows usa ese. [Fuente](https://learn.microsoft.com/en-us/windows/win32/sr/calling-srsetrestorepoint) |
@@ -107,8 +112,11 @@ Descartados:
 
 - **Consejos de Windows** y **funciones para consumidores** (`AllowWindowsTips` y
   `AllowWindowsConsumerFeatures`): Microsoft excluye la edición Pro.
-- **Click to Do**: la política solo figura para versiones Insider.
-- **Barra lateral de Edge** (`HubsSidebarEnabled`): ya no controla el botón de Copilot.
+- **Click to Do** y **búsqueda con IA de Configuración**: sus políticas solo figuran para versiones Insider.
+- **Buscar en la web desde Inicio** (`DoNotUseWebResults`) y **apps promocionadas al compartir** (`DisableShareAppPromotions`):
+  Microsoft excluye la edición Pro.
+- **Optimización de entrega** (`DODownloadMode`): es parte de cómo se descarga Windows Update, que no se toca.
+- **Apagar programas de arranque**: Microsoft no documenta dónde guarda Windows que uno está apagado. Se enseñan y se abre Configuración.
 - **Lista de apps de Windows** (`RemoveDefaultMicrosoftStorePackages`): solo Enterprise y Education.
 - **Programación de GPU por hardware**, **Modo de juego** por registro y **`NetworkThrottlingIndex`**: no hemos encontrado una
   página de Microsoft que documente el valor o lo recomiende. Para el Modo de juego se abre Configuración.

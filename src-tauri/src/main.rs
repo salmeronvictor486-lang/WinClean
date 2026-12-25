@@ -8,5 +8,8 @@ fn main() {
     if std::env::args().nth(1).as_deref() == Some(restore_point::FLAG) {
         std::process::exit(restore_point::helper_main());
     }
+    if !winclean_core::single::only_one() {
+        return;
+    }
     winclean_lib::run();
 }

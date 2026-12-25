@@ -25,7 +25,7 @@
 </p>
 
 > [!IMPORTANT]
-> **WinClean es nuevo.** Aplica y deshace [39 ajustes](docs/SETTINGS.md), todos documentados por Microsoft, pero de momento solo
+> **WinClean es nuevo.** Aplica y deshace [48 ajustes](docs/SETTINGS.md), todos documentados por Microsoft, pero de momento solo
 > han pasado pruebas automáticas en Windows Server. Pruébalo en una máquina virtual o crea antes un punto de restauración.
 
 <picture>
@@ -94,9 +94,9 @@ de este proyecto te pedirá pegar un comando que descargue algo y lo ejecute de 
 
 | | Qué incluye | Riesgo |
 |---|---|---|
-| **Básico** | Publicidad, sugerencias y telemetría opcional | Solo bajo |
-| **Intermedio** | Básico, más Copilot, IA en Paint y Bloc de notas, widgets, apps preinstaladas y Edge al encender el PC | Hasta medio |
-| **Máximo** | Intermedio, más Recall, voz en línea, apps en segundo plano y animaciones de las ventanas | Hasta alto |
+| **Básico** | Publicidad, sugerencias, noticias de Edge y telemetría opcional | Solo bajo |
+| **Intermedio** | Básico, más Copilot, IA en Edge, Paint y Bloc de notas, informes de errores, widgets, apps preinstaladas y Edge al encender el PC | Hasta medio |
+| **Máximo** | Intermedio, más Recall, voz en línea, «Recomendaciones» de Inicio, apps en segundo plano y animaciones de las ventanas | Hasta alto |
 | **Manual** | Solo lo que apagues tú | Se ve en cada ajuste |
 
 ¿Es tu primera vez? Empieza por Básico. Siempre puedes volver a por más. La lista completa, con la clave exacta y su fuente,
@@ -114,6 +114,15 @@ Desmarca lo que quieras conservar. **Las apps y lo que borra datos nunca salen m
 <img alt="Modo manual: la página de Privacidad con un interruptor por ajuste" src="docs/readme/manual-es.webp" width="100%">
 
 Apaga lo que quieras en cada categoría. Solo estás haciendo una lista: nada se aplica hasta que la revisas.
+
+- **¿Buscas algo concreto?** Pulsa **Ctrl+F** y escribe «Edge», «anuncios» o lo que quieras.
+- **¿Otro PC, o Windows recién instalado?** Copia tu lista de cambios como texto y pégala allí. WinClean solo reconoce sus propios
+  ajustes, y pasas por la misma revisión.
+
+## Si Windows deshace un cambio, te enteras
+
+Una actualización puede volver a activar algo que apagaste. Al abrirse, WinClean compara cada ajuste con cómo lo dejaste y, si algo ha
+cambiado, te lo dice en Inicio para que decidas si lo aplicas otra vez. No se queda en segundo plano ni lo cambia por su cuenta.
 
 ## Libera espacio
 
@@ -186,9 +195,10 @@ Si un ajuste no se puede verificar en documentación oficial, no entra.
 - [x] Instalador creado, instalado y arrancado en Windows por la CI
 - [x] Motor con copia previa y deshacer, que comprueba cada valor después de escribirlo
 - [x] Niveles y modo manual conectados a ajustes reales, y «Deshacer todo»
-- [x] Copilot, Recall, apps preinstaladas, arranque, segundo plano, animaciones y juegos: 39 ajustes
+- [x] Copilot, Recall, apps preinstaladas, arranque, segundo plano, animaciones y juegos: 48 ajustes
 - [x] Historial, y antes y después
 - [x] Limpieza de archivos temporales, volcados y papelera
+- [x] Buscador, lista para otro PC, aviso de cambios revertidos y lista de lo que arranca con Windows
 - [x] Versiones nuevas avisadas e instaladas desde la app
 - [ ] Cada ajuste confirmado en Windows 10, 11 Home y 11 Pro reales
 - [ ] Instalador firmado, y `winget`
@@ -215,6 +225,13 @@ navegador se borra mejor desde el propio navegador. WinClean solo hace lo que pu
 <summary><b>¿Por qué pide permisos de administrador?</b></summary>
 
 Algunos ajustes afectan a todo el equipo, y Windows solo deja que los cambie un administrador.
+</details>
+
+<details>
+<summary><b>¿Puede apagar los programas que arrancan con Windows?</b></summary>
+
+Te los enseña en **Arranque y servicios** y te abre la página de Windows que los apaga. No lo hace por ti porque Microsoft no documenta
+cómo guarda Windows ese cambio.
 </details>
 
 <details>

@@ -106,8 +106,8 @@ only for Pro, Enterprise and Education, so it may have no effect on Home.
 
 ## Recomendaciones de Edge · Edge recommendations
 
-- **ES:** Edge deja de mostrar avisos para que pruebes sus funciones. *Pierdes:* Los consejos sobre Edge. Mostrará que lo gestiona una organización.
-- **EN:** Edge stops showing prompts to try its features. *You lose:* Tips about Edge. It will say that an organisation manages it.
+- **ES:** Edge deja de mostrar avisos para que pruebes sus funciones. No actúa en un perfil con cuenta de Microsoft. *Pierdes:* Los consejos sobre Edge. Mostrará que lo gestiona una organización.
+- **EN:** Edge stops showing prompts to try its features. It does not apply to a profile with a Microsoft account. *You lose:* Tips about Edge. It will say that an organisation manages it.
 - Básico · Basic · Windows 10, 11 (19041+) · Home: sí (yes) · Se deshace del todo · Full undo · [Microsoft](https://learn.microsoft.com/en-us/deployedge/microsoft-edge-browser-policies/showrecommendationsenabled)
 
   `HKLM\SOFTWARE\Policies\Microsoft\Edge` → `ShowRecommendationsEnabled` = `0`
@@ -305,6 +305,78 @@ only for Pro, Enterprise and Education, so it may have no effect on Home.
 - Máximo · Maximum · Windows 10, 11 (19041+) · Home: sí (yes) · Se reinstala, sin sus datos · Reinstall, data is lost · [Microsoft](https://learn.microsoft.com/en-us/microsoftteams/teams-client-vdi-requirements-deploy)
 
   `MSTeams_8wekyb3d8bbwe`
+
+## Webs recomendadas en Inicio · Recommended websites in Start
+
+- **ES:** El menú Inicio deja de sugerirte páginas web según tu historial. *Pierdes:* Los accesos a webs en «Recomendaciones». Los archivos y las apps siguen saliendo.
+- **EN:** The Start menu stops suggesting websites based on your history. *You lose:* Website links in Recommended. Files and apps still show up.
+- Básico · Basic · Windows 11 (22621+) · Home: no · Se deshace del todo · Full undo · [Microsoft](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-start#hiderecommendedpersonalizedsites)
+
+  `HKLM\SOFTWARE\Policies\Microsoft\Windows\Explorer` → `HideRecommendedPersonalizedSites` = `1`
+
+## Sugerencias de otras empresas · Suggestions from other companies
+
+- **ES:** Windows deja de recomendarte apps y contenido de terceros en la pantalla de bloqueo, Inicio y los consejos. *Pierdes:* Esas recomendaciones. Pueden seguir saliendo las de Microsoft.
+- **EN:** Windows stops recommending third-party apps and content on the lock screen, in Start and in tips. *You lose:* Those recommendations. You may still see ones from Microsoft.
+- Básico · Basic · Windows 10, 11 (19041+) · Home: no · Se deshace del todo · Full undo · [Microsoft](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-experience#allowthirdpartysuggestionsinwindowsspotlight)
+
+  `HKU\<SID>\Software\Policies\Microsoft\Windows\CloudContent` → `DisableThirdPartySuggestions` = `1`
+
+## Noticias en la pestaña nueva de Edge · News in the Edge new tab
+
+- **ES:** La pestaña nueva de Edge se abre sin noticias ni contenido de Microsoft. *Pierdes:* Las noticias al abrir una pestaña. Edge mostrará que lo gestiona una organización.
+- **EN:** The Edge new tab opens without news or Microsoft content. *You lose:* News when you open a tab. Edge will say that an organisation manages it.
+- Básico · Basic · Windows 10, 11 (19041+) · Home: sí (yes) · Se deshace del todo · Full undo · [Microsoft](https://learn.microsoft.com/en-us/deployedge/microsoft-edge-browser-policies/newtabpagecontentenabled)
+
+  `HKLM\SOFTWARE\Policies\Microsoft\Edge` → `NewTabPageContentEnabled` = `0`
+
+## Compras en Edge · Shopping in Edge
+
+- **ES:** Edge deja de buscar cupones y comparar precios en las tiendas que visitas. No actúa en un perfil con cuenta de Microsoft. *Pierdes:* Cupones y comparación de precios. Edge mostrará que lo gestiona una organización.
+- **EN:** Edge stops looking for coupons and comparing prices in the shops you visit. It does not apply to a profile with a Microsoft account. *You lose:* Coupons and price comparison. Edge will say that an organisation manages it.
+- Básico · Basic · Windows 10, 11 (19041+) · Home: sí (yes) · Se deshace del todo · Full undo · [Microsoft](https://learn.microsoft.com/en-us/deployedge/microsoft-edge-browser-policies/edgeshoppingassistantenabled)
+
+  `HKLM\SOFTWARE\Policies\Microsoft\Edge` → `EdgeShoppingAssistantEnabled` = `0`
+
+## Informes de errores · Error reports
+
+- **ES:** Cuando un programa se cierra solo, Windows no envía el informe a Microsoft. *Pierdes:* Las soluciones que Windows propone a partir de esos informes.
+- **EN:** When a program crashes, Windows does not send the report to Microsoft. *You lose:* The solutions that Windows suggests from those reports.
+- Intermedio · Medium · Windows 10, 11 (19041+) · Home: no · Se deshace del todo · Full undo · [Microsoft](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-admx-errorreporting#werdisable_1)
+
+  `HKU\<SID>\Software\Policies\Microsoft\Windows\Windows Error Reporting` → `Disabled` = `1`
+
+## Datos de uso de Edge · Edge usage data
+
+- **ES:** Edge envía a Microsoft solo los datos obligatorios, sin las webs que visitas ni cómo usas el navegador. *Pierdes:* Nada en el uso normal. Edge mostrará que lo gestiona una organización.
+- **EN:** Edge sends Microsoft only the required data, without the websites you visit or how you use the browser. *You lose:* Nothing in normal use. Edge will say that an organisation manages it.
+- Básico · Basic · Windows 10, 11 (19041+) · Home: sí (yes) · Se deshace del todo · Full undo · [Microsoft](https://learn.microsoft.com/en-us/deployedge/microsoft-edge-browser-policies/diagnosticdata)
+
+  `HKLM\SOFTWARE\Policies\Microsoft\Edge` → `DiagnosticData` = `1`
+
+## Modelo de IA de Edge · Edge AI model
+
+- **ES:** Edge no descarga su modelo de IA y borra el que ya tenga en el disco. *Pierdes:* Las funciones de Edge que usan IA dentro del PC. Al deshacerlo, lo vuelve a descargar.
+- **EN:** Edge does not download its AI model and deletes the one it already has on the disk. *You lose:* Edge features that use AI on the PC. If you undo this, Edge downloads it again.
+- Intermedio · Medium · Windows 10, 11 (19041+) · Home: sí (yes) · Se deshace del todo · Full undo · [Microsoft](https://learn.microsoft.com/en-us/deployedge/microsoft-edge-browser-policies/genailocalfoundationalmodelsettings)
+
+  `HKLM\SOFTWARE\Policies\Microsoft\Edge` → `GenAILocalFoundationalModelSettings` = `1`
+
+## Barra lateral de Edge · Edge sidebar
+
+- **ES:** Edge no muestra la barra de iconos de la derecha. El botón de Copilot sigue arriba. No actúa en un perfil con cuenta de Microsoft. *Pierdes:* Las herramientas de esa barra. Edge mostrará que lo gestiona una organización.
+- **EN:** Edge does not show the bar of icons on the right. The Copilot button stays at the top. It does not apply to a profile with a Microsoft account. *You lose:* The tools in that bar. Edge will say that an organisation manages it.
+- Intermedio · Medium · Windows 10, 11 (19041+) · Home: sí (yes) · Se deshace del todo · Full undo · [Microsoft](https://learn.microsoft.com/en-us/deployedge/microsoft-edge-browser-policies/hubssidebarenabled)
+
+  `HKLM\SOFTWARE\Policies\Microsoft\Edge` → `HubsSidebarEnabled` = `0`
+
+## Sección «Recomendaciones» de Inicio · Recommended section in Start
+
+- **ES:** El menú Inicio deja de mostrar archivos recientes y apps sugeridas. *Pierdes:* Abrir desde Inicio lo último que usaste. En algunas versiones de Windows puede no notarse.
+- **EN:** The Start menu stops showing recent files and suggested apps. *You lose:* Opening your latest files from Start. On some versions of Windows you may see no change.
+- Máximo · Maximum · Windows 11 (22621+) · Home: no · Se deshace del todo · Full undo · [Microsoft](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-start#hiderecommendedsection)
+
+  `HKLM\SOFTWARE\Policies\Microsoft\Windows\Explorer` → `HideRecommendedSection` = `1`
 
 ## Grabación de partidas · Game recording
 

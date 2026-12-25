@@ -1,6 +1,6 @@
 import type { CategoryId } from "./types";
 
-type IconName = CategoryId | "home" | "cleanup" | "screen" | "active" | "history" | "manual" | "arrow" | "back" | "check" | "shield" | "minimize" | "maximize" | "close";
+type IconName = CategoryId | "home" | "cleanup" | "screen" | "active" | "history" | "manual" | "arrow" | "back" | "check" | "shield" | "minimize" | "maximize" | "close" | "search" | "system" | "light" | "dark";
 
 // Own line icons on a 20x20 grid.
 const paths: Record<IconName, string> = {
@@ -22,6 +22,10 @@ const paths: Record<IconName, string> = {
   shield: '<path d="M10 3 4.5 5v4.5c0 3.5 2.3 6 5.5 7.5 3.2-1.5 5.5-4 5.5-7.5V5z"/><path d="m7.6 9.9 1.7 1.7 3.2-3.3"/>',
   minimize: '<path d="M5 10h10"/>',
   maximize: '<rect x="5.5" y="5.5" width="9" height="9" rx="1"/>',
+  search: '<circle cx="9" cy="9" r="5"/><path d="m12.8 12.8 3.7 3.7"/>',
+  system: '<circle cx="10" cy="10" r="6"/><path fill="currentColor" d="M10 4a6 6 0 0 0 0 12z"/>',
+  light: '<circle cx="10" cy="10" r="3.2"/><path d="M10 2.8v1.7M10 15.5v1.7M2.8 10h1.7M15.5 10h1.7M4.9 4.9l1.2 1.2M13.9 13.9l1.2 1.2M4.9 15.1l1.2-1.2M13.9 6.1l1.2-1.2"/>',
+  dark: '<path d="M16 11.8A6.5 6.5 0 0 1 8.2 4a6.5 6.5 0 1 0 7.8 7.8z"/>',
   close: '<path d="m5.5 5.5 9 9M14.5 5.5l-9 9"/>',
 };
 

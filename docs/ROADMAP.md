@@ -8,6 +8,14 @@ Sin fechas prometidas. · No promised dates.
 - [ ] Instalador firmado, para que Windows muestre quién lo publica · Signed installer
 - [ ] Instalación con `winget` · Install with `winget`
 
+## Hecho en la 0.3.0 · Done in 0.3.0
+
+- [x] Aviso si algo vuelve a activar un ajuste · Notice when something switches a setting back on
+- [x] Buscador de ajustes · Search
+- [x] Lista de cambios para otro PC · List of changes for another PC
+- [x] Ver los programas que arrancan con Windows · See startup programs
+- [x] 9 ajustes más · 9 more settings
+
 ## Hecho en la 0.2.0 · Done in 0.2.0
 
 - [x] Limpieza de archivos temporales · Cleanup of temporary files
@@ -18,8 +26,8 @@ Sin fechas prometidas. · No promised dates.
 ## Ideas
 
 - [ ] Más idiomas · More languages
-- [ ] Ver y apagar los programas que arrancan con Windows · See and switch off startup programs
-- [ ] Guardar la lista de ajustes elegidos para usarla en otro PC · Save the chosen list for another PC
+- [ ] Apagar programas de arranque desde la app, si Microsoft documenta cómo · Switch off startup programs from the app, if
+  Microsoft documents how
 
 ## Mantenimiento · Upkeep
 
