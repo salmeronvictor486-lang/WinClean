@@ -8,6 +8,9 @@ fn main() {
             "apply_settings",
             "undo_settings",
             "create_restore_point",
+            "scan_cleanup",
+            "clean",
+            "open_settings_page",
         ]));
 
     // Release builds ask Windows for administrator rights (UAC prompt) through

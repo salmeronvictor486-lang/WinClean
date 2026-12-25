@@ -71,8 +71,14 @@ jobs:
           "WINCLEAN_TEST_APP=$family" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
 
       # This machine is thrown away afterwards, so it is safe to really change it.
-      - name: Apply and undo every setting on the real registry
-        run: cargo test -p winclean-core --test real_windows --locked -- --ignored --nocapture
+      # The desktop is started first: cleaning takes the user's rights from it.
+      - name: Really apply, undo and clean
+        shell: pwsh
+        run: |
+          if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) { Start-Process explorer }
+          foreach ($i in 1..60) { if (Get-Process explorer -ErrorAction SilentlyContinue) { break }; Start-Sleep 1 }
+          Start-Sleep 10
+          cargo test -p winclean-core --test real_windows --locked -- --ignored --nocapture --test-threads 1
 
       - name: Build the installer
         run: npm run tauri build -- -- --locked

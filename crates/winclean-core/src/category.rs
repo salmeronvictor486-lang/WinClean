@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-/// The five groups shown in the side menu. The serialized id is what the
+/// The six groups shown in the side menu. The serialized id is what the
 /// catalog and the frontend use (`"privacy"`, `"ai"`, ...).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -10,16 +10,18 @@ pub enum Category {
     PreinstalledApps,
     StartupServices,
     Performance,
+    Gaming,
 }
 
 impl Category {
     /// Display order in the UI.
-    pub const ALL: [Category; 5] = [
+    pub const ALL: [Category; 6] = [
         Category::Privacy,
         Category::Ai,
         Category::PreinstalledApps,
         Category::StartupServices,
         Category::Performance,
+        Category::Gaming,
     ];
 }
 
@@ -46,7 +48,8 @@ mod tests {
                 "ai",
                 "preinstalled-apps",
                 "startup-services",
-                "performance"
+                "performance",
+                "gaming"
             ]
         );
     }

@@ -1,14 +1,17 @@
 //! Files made from the catalog, so they can never tell a different story:
 //! - `docs/SETTINGS.md`, the public list of settings;
-//! - `src/mock-settings.json`, used only by the browser preview.
+//! - `src/mock-settings.json` and `src/mock-cleanup.json`, used only by the
+//!   browser preview.
 //!
 //! After changing the catalog: `npm run generate`.
 
 use std::fmt::Write;
 use std::path::Path;
 use winclean_core::catalog::{Action, Level, Scope, Undo, CATALOG};
+use winclean_core::cleanup;
 use winclean_core::engine::{Engine, Machine};
 use winclean_core::packages::MemoryPackages;
+use winclean_core::power::MemoryPowerPlans;
 use winclean_core::registry::MemoryRegistry;
 use winclean_core::Edition;
 
@@ -40,6 +43,7 @@ fn settings_list_is_current() {
             Level::Basic => "Básico · Basic",
             Level::Medium => "Intermedio · Medium",
             Level::Max => "Máximo · Maximum",
+            Level::Gaming => "Solo en Juegos · Only in Games",
         };
         let windows = if s.min_build >= 22000 {
             "Windows 11"
@@ -73,6 +77,9 @@ fn settings_list_is_current() {
         if let Action::App(family) = s.action {
             writeln!(md, "  `{family}`").unwrap();
         }
+        if let Action::PowerPlan(plan) = s.action {
+            writeln!(md, "  `PowerSetActiveScheme` → `{plan}`").unwrap();
+        }
         for v in s.values() {
             writeln!(
                 md,
@@ -84,6 +91,30 @@ fn settings_list_is_current() {
         md.truncate(md.trim_end().len());
         md.push('\n');
     }
+    md.push_str(
+        "\n# Limpieza · Cleanup\n\n\
+         Lo que se borra aquí no se puede recuperar. Solo se borra lo que lleva más de 7 días sin cambios,\n\
+         salvo en la papelera, que se vacía entera.\n\n\
+         What is deleted here cannot be recovered. Only things unchanged for more than 7 days are deleted,\n\
+         except in the Recycle Bin, which is emptied completely.\n",
+    );
+    for i in cleanup::items() {
+        let ticked = if i.ticked {
+            "Marcado de serie · Ticked by default"
+        } else {
+            "Sin marcar · Not ticked"
+        };
+        write!(
+            md,
+            "\n## {} · {}\n\n- **ES:** {} *Pierdes:* {}\n- **EN:** {} *You lose:* {}\n\
+             - {ticked} · [Microsoft]({})\n",
+            i.name.es, i.name.en, i.about.es, i.loses.es, i.about.en, i.loses.en, i.source
+        )
+        .unwrap();
+        for place in i.places {
+            write!(md, "\n  `{place}`\n").unwrap();
+        }
+    }
     check("docs/SETTINGS.md", &md);
 }
 
@@ -92,6 +123,7 @@ fn preview_data_is_current() {
     let engine = Engine {
         registry: MemoryRegistry::default(),
         packages: MemoryPackages::with_everything_installed(),
+        power: MemoryPowerPlans::default(),
         machine: Machine {
             build: Some(26100),
             edition: Edition::ProOrHigher,
@@ -106,6 +138,8 @@ fn preview_data_is_current() {
     }
     let json = serde_json::to_string_pretty(&settings).unwrap();
     check("src/mock-settings.json", &(json + "\n"));
+    let json = serde_json::to_string_pretty(&cleanup::items()).unwrap();
+    check("src/mock-cleanup.json", &(json + "\n"));
 }
 
 #[test]

@@ -10,6 +10,7 @@
 
 use crate::catalog::{self, Action, Level, Risk, Scope, Setting, Text, Undo, Value};
 use crate::packages::{Packages, Reinstall};
+use crate::power::{self, PowerPlans};
 use crate::registry::{Hive, RawValue, Registry};
 use crate::{Category, Edition};
 use serde::{Deserialize, Serialize};
@@ -32,9 +33,10 @@ pub struct Machine {
     pub runs_as_user: bool,
 }
 
-pub struct Engine<R: Registry, P: Packages> {
+pub struct Engine<R: Registry, P: Packages, W: PowerPlans> {
     pub registry: R,
     pub packages: P,
+    pub power: W,
     pub machine: Machine,
 }
 
@@ -46,6 +48,8 @@ pub enum Availability {
     WrongWindows,
     NoUser,
     OtherAccount,
+    /// This PC does not have that power plan.
+    NotOffered,
     Unreadable,
 }
 
@@ -81,6 +85,8 @@ pub enum Problem {
     WrongWindows,
     NoUser,
     OtherAccount,
+    /// This PC does not have that power plan.
+    NotOffered,
     /// The current values could not be read or saved. Nothing was changed.
     BackupFailed,
     /// A write failed and everything is as it was.
@@ -92,6 +98,8 @@ pub enum Problem {
     UndoFailed,
     /// Not an error: the Store is open so the user can install the app.
     FinishInStore,
+    /// Nothing could be cleaned there.
+    CleanFailed,
 }
 
 #[derive(Debug)]
@@ -142,7 +150,7 @@ fn with_parents(key: &str) -> impl Iterator<Item = &str> {
     std::iter::successors(Some(key), |k| k.rfind('\\').map(|end| &k[..end]))
 }
 
-impl<R: Registry, P: Packages> Engine<R, P> {
+impl<R: Registry, P: Packages, W: PowerPlans> Engine<R, P, W> {
     pub fn settings(&self) -> Vec<SettingView> {
         catalog::CATALOG.iter().map(|s| self.view(s)).collect()
     }
@@ -167,6 +175,15 @@ impl<R: Registry, P: Packages> Engine<R, P> {
         match s.action {
             Action::Registry(_) => Ok(all_blocked(s, &self.read_all(s, hive)?)),
             Action::App(family) => Ok(!self.packages.is_installed(family)?),
+            Action::PowerPlan(plan) => Ok(self.power.active()? == plan),
+        }
+    }
+
+    /// Does this PC have what the setting needs?
+    fn is_offered(&self, s: &Setting) -> io::Result<bool> {
+        match s.action {
+            Action::PowerPlan(plan) => self.power.exists(plan),
+            _ => Ok(true),
         }
     }
 
@@ -177,8 +194,13 @@ impl<R: Registry, P: Packages> Engine<R, P> {
             Err(Problem::NoUser) => Availability::NoUser,
             Err(Problem::OtherAccount) => Availability::OtherAccount,
             Err(_) => Availability::WrongWindows,
-            Ok(hive) => match (self.is_done(s, &hive), self.load(s, &hive)) {
-                (Ok(done), Ok(record)) => {
+            Ok(hive) => match (
+                self.is_offered(s),
+                self.is_done(s, &hive),
+                self.load(s, &hive),
+            ) {
+                (Ok(false), _, Ok(None)) => Availability::NotOffered,
+                (Ok(_), Ok(done), Ok(record)) => {
                     is_blocked = done;
                     // An app that is back needs no undo, whoever installed it.
                     let is_app = matches!(s.action, Action::App(_));
@@ -225,6 +247,10 @@ impl<R: Registry, P: Packages> Engine<R, P> {
     fn apply_one(&self, id: &str) -> Result<bool, Failure> {
         let s = find(id)?;
         let hive = self.hive(s).map_err(|p| fail(p, "not available here"))?;
+        let offered = self.is_offered(s);
+        if !offered.map_err(|e| fail(Problem::BackupFailed, e))? {
+            return Err(fail(Problem::NotOffered, "not on this PC"));
+        }
         let done = self.is_done(s, &hive);
         if done.map_err(|e| fail(Problem::BackupFailed, e))? {
             return Ok(false);
@@ -248,6 +274,7 @@ impl<R: Registry, P: Packages> Engine<R, P> {
         let result = match s.action {
             Action::Registry(_) => self.write_all(s, &hive, &before),
             Action::App(family) => self.packages.remove(family),
+            Action::PowerPlan(plan) => self.power.activate(plan),
         };
         let Err(error) = result else {
             return Ok(true);
@@ -301,6 +328,13 @@ impl<R: Registry, P: Packages> Engine<R, P> {
     }
 
     fn read_all(&self, s: &Setting, hive: &Hive) -> io::Result<Vec<Saved>> {
+        if let Action::PowerPlan(_) = s.action {
+            return Ok(vec![Saved {
+                name: power::SAVED_AS.to_owned(),
+                value: Some(RawValue::string(&self.power.active()?)),
+                missing_keys: 0,
+            }]);
+        }
         s.values()
             .iter()
             .map(|v| {
@@ -334,11 +368,28 @@ impl<R: Registry, P: Packages> Engine<R, P> {
 
     /// Puts every value back, even if one of them fails.
     fn restore_all(&self, s: &Setting, hive: &Hive, saved: &[Saved]) -> io::Result<()> {
+        if let Action::PowerPlan(_) = s.action {
+            return self.restore_plan(saved);
+        }
         let mut result = Ok(());
         for (v, old) in s.values().iter().zip(saved).rev() {
             result = result.and(self.restore_one(hive, v, old));
         }
         result
+    }
+
+    fn restore_plan(&self, saved: &[Saved]) -> io::Result<()> {
+        let plan = saved_plan(saved).ok_or_else(|| io::Error::other("no saved plan"))?;
+        if self.power.active()? == plan {
+            return Ok(());
+        }
+        // The user may have deleted their old plan since. "Balanced" is the one
+        // every Windows has.
+        if self.power.exists(&plan)? {
+            self.power.activate(&plan)
+        } else {
+            self.power.activate(catalog::BALANCED)
+        }
     }
 
     fn restore_one(&self, hive: &Hive, v: &Value, old: &Saved) -> io::Result<()> {
@@ -374,12 +425,19 @@ impl<R: Registry, P: Packages> Engine<R, P> {
         let record: Record =
             serde_json::from_str(&raw.as_string().ok_or_else(damaged)?).map_err(|_| damaged())?;
         // Never write anything that is not exactly this setting.
-        let same_values = record.values.len() == s.values().len()
-            && record
-                .values
-                .iter()
-                .zip(s.values())
-                .all(|(old, v)| old.name == v.name);
+        let same_values = match s.action {
+            Action::PowerPlan(_) => {
+                record.values.len() == 1 && saved_plan(&record.values).is_some()
+            }
+            _ => {
+                record.values.len() == s.values().len()
+                    && record
+                        .values
+                        .iter()
+                        .zip(s.values())
+                        .all(|(old, v)| old.name == v.name)
+            }
+        };
         if record.version != RECORD_VERSION || record.hive != *hive || !same_values {
             return Err(damaged());
         }
@@ -425,6 +483,15 @@ fn find(id: &str) -> Result<&'static Setting, Failure> {
     catalog::find(id).ok_or_else(|| fail(Problem::UnknownSetting, "not in the catalog"))
 }
 
+/// The saved power plan, only if it really looks like one.
+fn saved_plan(saved: &[Saved]) -> Option<String> {
+    saved
+        .first()
+        .filter(|old| old.name == power::SAVED_AS)
+        .and_then(|old| old.value.as_ref()?.as_string())
+        .filter(|plan| power::is_guid(plan))
+}
+
 fn is_blocked(v: &Value, now: &Saved) -> bool {
     now.value
         .as_ref()
@@ -461,13 +528,14 @@ mod tests {
     use super::*;
     use crate::catalog::CATALOG;
     use crate::packages::MemoryPackages;
+    use crate::power::MemoryPowerPlans;
     use crate::registry::MemoryRegistry;
 
     const SID: &str = "S-1-5-21-1-2-3-1001";
     const M: Hive = Hive::Machine;
     const DATA: &str = r"SOFTWARE\Policies\Microsoft\Windows\DataCollection";
 
-    type TestEngine = Engine<MemoryRegistry, MemoryPackages>;
+    type TestEngine = Engine<MemoryRegistry, MemoryPackages, MemoryPowerPlans>;
 
     fn engine() -> TestEngine {
         let registry = MemoryRegistry::default();
@@ -477,6 +545,7 @@ mod tests {
         Engine {
             registry,
             packages: MemoryPackages::with_everything_installed(),
+            power: MemoryPowerPlans::default(),
             machine: Machine {
                 build: Some(26100),
                 edition: Edition::ProOrHigher,
@@ -520,6 +589,7 @@ mod tests {
             assert!(o.changed && o.problem.is_none(), "{o:?}");
         }
         assert_eq!(e.registry.snapshot(), before);
+        assert_eq!(e.power.active().unwrap(), catalog::BALANCED);
     }
 
     #[test]
@@ -737,6 +807,77 @@ mod tests {
         );
         assert_eq!(view(&e, "copilot").availability, Availability::OtherAccount);
         assert!(e.apply(&ids("tailored-experiences"))[0].changed);
+    }
+
+    #[test]
+    fn the_exact_previous_power_plan_comes_back() {
+        const MINE: &str = "11111111-2222-3333-4444-555555555555";
+        let mut e = engine();
+        e.power.plans.push(MINE);
+        e.power.activate(MINE).unwrap();
+        let before = e.registry.snapshot();
+        assert!(e.apply(&ids("high-performance"))[0].changed);
+        assert!(view(&e, "high-performance").is_blocked);
+        // Applying twice does not save our own plan as the previous one.
+        assert!(!e.apply(&ids("high-performance"))[0].changed);
+        assert!(e.undo(&ids("high-performance"))[0].changed);
+        assert_eq!(e.power.active().unwrap(), MINE);
+        assert_eq!(e.registry.snapshot(), before);
+
+        // The user deletes that plan in between.
+        e.apply(&ids("high-performance"));
+        e.power.plans.retain(|p| *p != MINE);
+        assert!(e.undo(&ids("high-performance"))[0].changed);
+        assert_eq!(e.power.active().unwrap(), catalog::BALANCED);
+    }
+
+    #[test]
+    fn a_pc_without_the_plan_cannot_use_it() {
+        let mut e = engine();
+        e.power.plans = vec![catalog::BALANCED];
+        let before = e.registry.snapshot();
+        assert_eq!(
+            view(&e, "high-performance").availability,
+            Availability::NotOffered
+        );
+        assert_eq!(
+            e.apply(&ids("high-performance"))[0].problem,
+            Some(Problem::NotOffered)
+        );
+        assert_eq!(e.registry.snapshot(), before);
+    }
+
+    #[test]
+    fn a_plan_that_does_not_change_leaves_no_trace() {
+        let mut e = engine();
+        e.power.fails = true;
+        let before = e.registry.snapshot();
+        assert_eq!(
+            e.apply(&ids("high-performance"))[0].problem,
+            Some(Problem::WriteFailed)
+        );
+        assert_eq!(e.registry.snapshot(), before);
+    }
+
+    #[test]
+    fn only_a_real_plan_is_ever_restored() {
+        for value in ["cmd /c calc", "{381b4222-f694-41f0-9685-ff5bb260df2e}"] {
+            let e = engine();
+            e.apply(&ids("high-performance"));
+            let raw = e.registry.read(&M, BACKUPS, "high-performance").unwrap();
+            let mut record: Record =
+                serde_json::from_str(&raw.unwrap().as_string().unwrap()).unwrap();
+            record.values[0].value = Some(RawValue::string(value));
+            let text = serde_json::to_string(&record).unwrap();
+            e.registry
+                .write(&M, BACKUPS, "high-performance", &RawValue::string(&text))
+                .unwrap();
+            assert_eq!(
+                e.undo(&ids("high-performance"))[0].problem,
+                Some(Problem::UndoFailed)
+            );
+            assert_eq!(e.power.active().unwrap(), catalog::HIGH_PERFORMANCE);
+        }
     }
 
     #[test]

@@ -1,0 +1,101 @@
+[
+  {
+    "id": "clean-user-temp",
+    "name": {
+      "es": "Archivos temporales de tus programas",
+      "en": "Temporary files of your programs"
+    },
+    "about": {
+      "es": "Restos que los programas e instaladores dejan sin borrar.",
+      "en": "Leftovers that programs and installers do not delete."
+    },
+    "loses": {
+      "es": "Nada en el uso normal.",
+      "en": "Nothing in normal use."
+    },
+    "ticked": true,
+    "source": "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/cleanmgr",
+    "places": [
+      "%LOCALAPPDATA%\\Temp"
+    ]
+  },
+  {
+    "id": "clean-windows-temp",
+    "name": {
+      "es": "Archivos temporales de Windows",
+      "en": "Temporary files of Windows"
+    },
+    "about": {
+      "es": "Lo mismo, pero de los servicios y del propio sistema.",
+      "en": "The same, but from services and the system itself."
+    },
+    "loses": {
+      "es": "Nada en el uso normal.",
+      "en": "Nothing in normal use."
+    },
+    "ticked": true,
+    "source": "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/cleanmgr",
+    "places": [
+      "%SystemRoot%\\Temp"
+    ]
+  },
+  {
+    "id": "clean-app-dumps",
+    "name": {
+      "es": "Volcados de programas que fallaron",
+      "en": "Dumps of programs that crashed"
+    },
+    "about": {
+      "es": "Copias de la memoria de un programa en el momento de fallar.",
+      "en": "Copies of a program's memory at the moment it crashed."
+    },
+    "loses": {
+      "es": "Datos para investigar por qué falló.",
+      "en": "Data to find out why it crashed."
+    },
+    "ticked": false,
+    "source": "https://learn.microsoft.com/en-us/windows/win32/wer/collecting-user-mode-dumps",
+    "places": [
+      "%LOCALAPPDATA%\\CrashDumps"
+    ]
+  },
+  {
+    "id": "clean-system-dumps",
+    "name": {
+      "es": "Volcados de pantallas azules",
+      "en": "Blue screen dumps"
+    },
+    "about": {
+      "es": "Copias de la memoria que Windows guarda cuando se bloquea. Pueden ocupar varios GB.",
+      "en": "Copies of memory that Windows saves when it crashes. They can take several GB."
+    },
+    "loses": {
+      "es": "Datos para investigar esos fallos. Consérvalos si tu PC se bloquea a menudo.",
+      "en": "Data to find out why. Keep them if your PC crashes often."
+    },
+    "ticked": false,
+    "source": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/performance/memory-dump-file-options",
+    "places": [
+      "%SystemRoot%\\Minidump",
+      "%SystemRoot%\\MEMORY.DMP"
+    ]
+  },
+  {
+    "id": "clean-recycle-bin",
+    "name": {
+      "es": "Papelera de reciclaje",
+      "en": "Recycle Bin"
+    },
+    "about": {
+      "es": "La vacía entera, en todos los discos.",
+      "en": "Empties all of it, on every drive."
+    },
+    "loses": {
+      "es": "Todo lo que tengas dentro. Míralo antes por si quieres recuperar algo.",
+      "en": "Everything inside. Look first in case you want something back."
+    },
+    "ticked": false,
+    "source": "https://learn.microsoft.com/en-us/windows/win32/api/shellapi/nf-shellapi-shemptyrecyclebinw",
+    "places": []
+  }
+]

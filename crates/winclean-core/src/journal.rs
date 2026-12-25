@@ -1,6 +1,7 @@
 //! The history of changes and the measurement taken before the first one.
 //! Both are only information: nothing here is ever used to undo.
 
+use crate::cleanup::{self, Cleaned};
 use crate::engine::{Outcome, HOME};
 use crate::registry::{Hive, RawValue, Registry};
 use crate::usage::Usage;
@@ -17,6 +18,8 @@ const MAX_ENTRIES: usize = 200;
 pub enum Kind {
     Apply,
     Undo,
+    /// Files deleted for good.
+    Clean,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -26,6 +29,9 @@ pub struct Entry {
     pub id: String,
     pub kind: Kind,
     pub ok: bool,
+    /// Only for [`Kind::Clean`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bytes: Option<u64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -62,7 +68,7 @@ pub fn record(
     outcomes: &[Outcome],
     at: u64,
 ) -> io::Result<()> {
-    let mut entries: Vec<Entry> = outcomes
+    let entries = outcomes
         .iter()
         .filter(|o| o.changed || o.problem.is_some())
         .filter(|o| crate::catalog::find(&o.id).is_some())
@@ -71,8 +77,28 @@ pub fn record(
             id: o.id.clone(),
             kind,
             ok: o.changed,
-        })
-        .collect();
+            bytes: None,
+        });
+    add(registry, entries.collect())
+}
+
+/// Adds what was deleted. Skips places where there was nothing to delete.
+pub fn record_clean(registry: &impl Registry, cleaned: &[Cleaned], at: u64) -> io::Result<()> {
+    let entries = cleaned
+        .iter()
+        .filter(|c| c.size.files > 0 || c.problem.is_some())
+        .filter(|c| cleanup::find(&c.id).is_some())
+        .map(|c| Entry {
+            at,
+            id: c.id.clone(),
+            kind: Kind::Clean,
+            ok: c.problem.is_none(),
+            bytes: Some(c.size.bytes),
+        });
+    add(registry, entries.collect())
+}
+
+fn add(registry: &impl Registry, mut entries: Vec<Entry>) -> io::Result<()> {
     if entries.is_empty() {
         return Ok(());
     }
@@ -141,6 +167,30 @@ mod tests {
         let entries = history(&r);
         assert_eq!(entries.len(), MAX_ENTRIES);
         assert_eq!(entries[0].at, MAX_ENTRIES as u64 + 19);
+    }
+
+    #[test]
+    fn cleaning_is_in_the_history_with_its_size() {
+        let r = MemoryRegistry::default();
+        // As version 0.1.0 left it.
+        let old = r#"[{"at":1,"id":"widgets","kind":"apply","ok":true}]"#;
+        r.write(&Hive::Machine, HOME, HISTORY, &RawValue::string(old))
+            .unwrap();
+        let clean = |id: &str, files| Cleaned {
+            id: id.into(),
+            size: cleanup::Size { bytes: 5, files },
+            kept: 0,
+            problem: None,
+        };
+        let cleaned = [
+            clean("clean-user-temp", 2),
+            clean("clean-recycle-bin", 0),
+            clean("<b>not ours</b>", 1),
+        ];
+        record_clean(&r, &cleaned, 2).unwrap();
+        let seen: Vec<_> = history(&r).into_iter().map(|e| (e.id, e.bytes)).collect();
+        let expected = [("clean-user-temp", Some(5)), ("widgets", None)];
+        assert_eq!(seen, expected.map(|(id, bytes)| (id.to_owned(), bytes)));
     }
 
     #[test]

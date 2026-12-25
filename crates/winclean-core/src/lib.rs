@@ -6,19 +6,25 @@
 
 pub mod catalog;
 mod category;
+pub mod cleanup;
+pub mod display;
 pub mod engine;
 pub mod journal;
 pub mod packages;
 pub mod platform;
+pub mod power;
 pub mod registry;
 pub mod restore_point;
+pub mod shell;
 mod usage;
 mod user;
 
 pub use category::Category;
+pub use cleanup::{Cleaned, Found};
 pub use engine::{Outcome, Problem, SettingView};
 pub use platform::{Edition, WindowsGeneration};
 pub use restore_point::RestorePoint;
+pub use shell::SettingsPage;
 pub use usage::Usage;
 
 use serde::Serialize;
@@ -54,14 +60,15 @@ pub fn app_info() -> AppInfo {
     }
 }
 
-/// Only one operation at a time touches the registry.
+/// Only one operation at a time changes the PC.
 fn turn() -> MutexGuard<'static, ()> {
     static TURN: Mutex<()> = Mutex::new(());
     TURN.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 #[cfg(windows)]
-type ThisPc = engine::Engine<registry::WindowsRegistry, packages::WindowsPackages>;
+type ThisPc =
+    engine::Engine<registry::WindowsRegistry, packages::WindowsPackages, power::WindowsPowerPlans>;
 
 #[cfg(windows)]
 fn this_pc() -> ThisPc {
@@ -69,6 +76,7 @@ fn this_pc() -> ThisPc {
     engine::Engine {
         registry: registry::WindowsRegistry,
         packages: packages::WindowsPackages,
+        power: power::WindowsPowerPlans,
         machine: engine::Machine {
             build: platform::current_build(),
             edition: platform::current_edition(),
@@ -79,7 +87,8 @@ fn this_pc() -> ThisPc {
 }
 
 #[cfg(not(windows))]
-type ThisPc = engine::Engine<registry::MemoryRegistry, packages::MemoryPackages>;
+type ThisPc =
+    engine::Engine<registry::MemoryRegistry, packages::MemoryPackages, power::MemoryPowerPlans>;
 
 /// Outside Windows there is nothing to change: every setting is unavailable.
 #[cfg(not(windows))]
@@ -87,6 +96,7 @@ fn this_pc() -> ThisPc {
     engine::Engine {
         registry: registry::MemoryRegistry::default(),
         packages: packages::MemoryPackages::default(),
+        power: power::MemoryPowerPlans::default(),
         machine: engine::Machine {
             build: None,
             edition: Edition::Other,
@@ -105,6 +115,9 @@ pub struct Overview {
     /// Measured just before the first change that is still active.
     pub before: Option<journal::Baseline>,
     pub now: Option<Usage>,
+    /// What can be cleaned, before looking at how much there is.
+    pub cleanup: Vec<cleanup::ItemView>,
+    pub display: Option<display::Display>,
 }
 
 /// Every setting with its current state, history and measurements. Changes no
@@ -120,7 +133,29 @@ pub fn overview() -> Overview {
         history: journal::history(&pc.registry),
         before: journal::baseline(&pc.registry),
         now: usage::measure(pc.machine.user.as_deref()),
+        cleanup: cleanup::items(),
+        display: display::main_screen(),
     }
+}
+
+/// How much could be deleted. Only looks.
+pub fn scan_cleanup() -> Vec<Found> {
+    cleanup::scan(&this_pc().machine)
+}
+
+/// Deletes files for good. Only the places listed in [`cleanup::ITEMS`].
+pub fn clean(ids: &[String]) -> Vec<Cleaned> {
+    let _turn = turn();
+    if !platform::is_elevated() {
+        return ids
+            .iter()
+            .map(|id| cleanup::refused(id, Problem::NotAdmin))
+            .collect();
+    }
+    let pc = this_pc();
+    let cleaned = cleanup::clean(ids, &pc.machine);
+    let _ = journal::record_clean(&pc.registry, &cleaned, journal::now());
+    cleaned
 }
 
 /// Applies settings of the catalog, saving their previous values first.

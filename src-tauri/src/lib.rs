@@ -5,7 +5,7 @@
 //! Every command must also be listed in `build.rs` and allowed in
 //! `capabilities/default.json`; Tauri refuses the rest.
 
-use winclean_core::{AppInfo, Outcome, Overview, RestorePoint};
+use winclean_core::{AppInfo, Cleaned, Found, Outcome, Overview, RestorePoint, SettingsPage};
 
 /// Basic info for the UI header (version, Windows build, admin or not).
 #[tauri::command]
@@ -38,6 +38,25 @@ fn create_restore_point() -> RestorePoint {
     winclean_core::restore_point::create()
 }
 
+/// How much could be deleted. Read-only.
+#[tauri::command(async)]
+fn scan_cleanup() -> Vec<Found> {
+    winclean_core::scan_cleanup()
+}
+
+/// DELETES FOR GOOD: old temporary files and the other places of the built-in
+/// list, by id.
+#[tauri::command(async)]
+fn clean(ids: Vec<String>) -> Vec<Cleaned> {
+    winclean_core::clean(&ids)
+}
+
+/// Opens a page of the Settings app, out of a fixed list.
+#[tauri::command(async)]
+fn open_settings_page(page: SettingsPage) -> bool {
+    page.open()
+}
+
 pub fn run() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
@@ -45,7 +64,10 @@ pub fn run() {
             overview,
             apply_settings,
             undo_settings,
-            create_restore_point
+            create_restore_point,
+            scan_cleanup,
+            clean,
+            open_settings_page
         ])
         .run(tauri::generate_context!())
         .expect("error while running WinClean");
