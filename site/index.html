@@ -137,6 +137,9 @@ h3{font-size:17.5px;line-height:1.25;font-weight:660}
 .mini{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:14px;font-weight:600}.mini:hover{border-color:var(--accent)}
 .sizes li{display:grid;grid-template-columns:1fr auto;padding:3px 0}
 .sizes i{grid-column:1/-1;height:6px;margin-top:4px;border-radius:9px;background:var(--accent)}
+.ticks li{display:flex;align-items:center;gap:9px;padding:2px 0}
+.ticks li::before{content:"";width:14px;height:14px;border:1.5px solid var(--line);border-radius:4px}
+.ticks .on::before{border-color:var(--accent);background:var(--accent)}
 .hz{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:8px 12px}
 .hz i{display:block;height:12px;border-radius:9px;background:var(--line);overflow:hidden}
 .hz i::before{content:"";display:block;width:100%;height:12px;background:radial-gradient(circle at 6px 6px,var(--accent) 6px,#0000 6.5px) no-repeat;animation:run 1.6s steps(9) infinite alternate}
@@ -295,14 +298,14 @@ npm run tauri build</pre><button class="btn line small" data-copy>[[Copiar||Copy
       <div class="bit"><span class="tag yes">[[1 cambio ya no está como lo dejaste||1 change is no longer as you left it]]</span></div></li>
     <li><h3>[[Libera espacio||Free up space]]</h3><p>[[Temporales de más de 7 días, volcados y papelera. Lo borrado no vuelve, así que siempre pregunta.||Temporary files older than 7 days, crash dumps and the Recycle Bin. Deleted means gone, so it always asks.]]</p>
       <ul class="bit sizes"><li><span>[[Temporales||Temporary]]</span><b>1[[,||.]]8 GB</b><i></i></li><li><span>[[Papelera||Recycle Bin]]</span><b>734 MB</b><i style="width:40%"></i></li></ul></li>
+    <li><h3>[[Desinstala sin dejar restos||Uninstall without leftovers]]</h3><p>[[Abre el desinstalador del programa y luego busca lo que ha dejado. Tú eliges qué va a la papelera.||It opens the program's own uninstaller, then looks for what it left. You choose what goes to the Recycle Bin.]]</p>
+      <ul class="bit ticks"><li class="on">[[Carpeta del programa||Program folder]]</li><li class="on">[[Registro, con copia||Registry, with a copy]]</li><li>[[Tus partidas y ajustes||Your saves and settings]]</li></ul></li>
     <li><h3>[[Prepara el PC para jugar||Ready to play]]</h3><p>[[Menos trabajo de fondo y aviso si tu pantalla va a menos Hz de los que puede. Sin prometer FPS.||Less background work, and a notice if your screen runs below its maximum Hz. No FPS promises.]]</p>
       <div class="bit hz" aria-hidden="true"><b>60 Hz</b><i></i><b>144 Hz</b><i></i></div></li>
     <li><h3>[[Lleva tu lista a otro PC||Take your list to another PC]]</h3><p>[[Copia tus cambios como texto y pégalos allí. Solo reconoce sus propios ajustes.||Copy your changes as text and paste them there. It only recognises its own settings.]]</p>
       <div class="bit"><pre>WinClean
 advertising-id
 widgets</pre></div></li>
-    <li><h3>[[Encuentra cualquier ajuste||Find any setting]]</h3><p>[[Escribe «Edge», «anuncios» o «Xbox» y cámbialo desde ahí.||Type “Edge”, “ads” or “Xbox” and change it right there.]]</p>
-      <div class="bit row"><span class="key">Ctrl</span><span class="key">F</span></div></li>
     <li><h3>[[Se actualiza con un botón||Updates with one button]]</h3><p>[[Comprueba la huella de cada descarga antes de abrirla. Conserva tus cambios.||It checks the fingerprint of every download before opening it. It keeps your changes.]]</p>
       <div class="bit"><span class="tag">SHA-256</span></div></li>
     <li><h3>[[Sin telemetría propia||No telemetry of its own]]</h3><p>[[Sin cuenta, sin anuncios y sin nada en segundo plano. Solo se conecta a GitHub para actualizarse.||No account, no ads and nothing in the background. It only connects to GitHub to update itself.]]</p>
@@ -328,7 +331,7 @@ widgets</pre></div></li>
   <ul class="never">
     <li><svg class="icon"><use href="#i-shield"/></svg>Microsoft Defender</li><li><svg class="icon"><use href="#i-shield"/></svg>[[Cortafuegos||Firewall]]</li><li><svg class="icon"><use href="#i-shield"/></svg>Windows Update</li><li><svg class="icon"><use href="#i-shield"/></svg>SmartScreen</li><li><svg class="icon"><use href="#i-shield"/></svg>[[Control de cuentas||User Account Control]]</li><li><svg class="icon"><use href="#i-shield"/></svg>WebView2</li>
   </ul>
-  <p class="soft">[[Un PC un poco más ligero no compensa uno menos seguro. Tampoco «libera RAM» ni limpia el registro.||A slightly lighter PC is not worth a less secure one. It does not “free RAM” or clean the registry either.]]</p>
+  <p class="soft">[[Un PC un poco más ligero no compensa uno menos seguro. Tampoco «libera RAM» ni pasa limpiadores por el registro.||A slightly lighter PC is not worth a less secure one. It does not “free RAM” or run registry cleaners either.]]</p>
   <dl class="facts">
     <div><dt>[[Telemetría||Telemetry]]</dt><dd>[[Home y Pro siempre envían los datos obligatorios. Ningún programa puede cambiar eso con un ajuste documentado.||Home and Pro always send the required data. No program can change that with a documented setting.]] <a href="https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-system">Microsoft</a></dd></div>
     <div><dt>Copilot</dt><dd>[[Desinstala la app. El Copilot que hay dentro de Edge y Office sigue ahí.||It uninstalls the app. Copilot inside Edge and Office stays.]] <a href="https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-windowsai">Microsoft</a></dd></div>

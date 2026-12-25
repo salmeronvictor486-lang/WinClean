@@ -41,7 +41,7 @@ tocar un equipo real.
    catálogo, nunca con PowerShell. Si WinClean se abre con otra cuenta de administrador no se ofrecen, porque Windows
    quitaría las de esa cuenta.
 10. **El historial solo informa.** Nunca se usa para deshacer.
-11. **Órdenes con permiso explícito.** La ventana solo puede llamar a diez órdenes, declaradas en
+11. **Órdenes con permiso explícito.** La ventana solo puede llamar a dieciséis órdenes, declaradas en
    `build.rs` y permitidas en `capabilities/default.json`.
 12. **Borrar tiene reglas propias**, porque no se puede deshacer (`cleanup.rs`):
     - Solo una lista fija de sitios. La interfaz envía un `id`, nunca una ruta, y siempre pide confirmación.
@@ -51,8 +51,23 @@ tocar un equipo real.
     - Antes de borrar una carpeta se renombra y se comprueba que ningún programa la usa ni se ejecuta desde ella.
 13. **Una lista pegada es solo texto.** De ella salen únicamente `id` que ya existen en el catálogo. Pasa por la misma revisión, y
     las apps, lo que borra datos y lo que no está confirmado en esa edición llegan sin marcar.
-14. **Un solo WinClean a la vez** (`single.rs`), para que dos ventanas no cambien el PC a la vez.
-15. **Nada en segundo plano.** El aviso de cambios revertidos se calcula al abrir la app, y no se vuelve a aplicar nada sin revisarlo.
+14. **Desinstalar programas** (`programs.rs`, `removal.rs`, `leftovers.rs`). Es la única parte que abre algo que no viene en la app:
+    - La interfaz envía el `id` de un programa de la lista. La ruta y los argumentos los lee Rust del registro en ese momento.
+    - El desinstalador lo abre el escritorio **con los permisos del usuario**, nunca WinClean con los suyos. Si necesita más, Windows
+      muestra su aviso. Una clave del usuario puede escribirla cualquier programa suyo, así que ejecutarla como administrador
+      sería regalar esos permisos.
+    - A Windows Installer siempre se le pasan argumentos nuestros (`/X{código}`). Se rechazan rutas de red, relativas o con trucos.
+    - Los restos solo se buscan en las carpetas y claves donde los programas guardan sus cosas, y por **nombre exacto**. Se descarta
+      lo que coincida con otro programa instalado, los nombres genéricos y todo lo de Microsoft.
+    - Nunca dentro de Windows, Documentos, Escritorio, Descargas, Imágenes, Música, Vídeos, Partidas guardadas ni OneDrive.
+    - Los archivos van a la papelera; si no caben, Windows pregunta. Las claves se copian antes en `HKLM\SOFTWARE\WinClean\Removed`
+      y se pueden devolver. Se conservan las 50 últimas copias.
+    - Las carpetas del usuario se tratan con los permisos del usuario, y antes de borrar se comprueba que no hay enlaces por medio.
+    - No se listan WebView2, Defender, la Microsoft Store ni lo que Windows marca como parte del sistema.
+    - **Límite:** entre comprobar una carpeta y mandarla a la papelera pasa un instante. En `ProgramData`, donde cualquier usuario puede
+      crear carpetas, otro programa podría intentar cambiarla justo entonces. Por eso esas carpetas nunca vienen marcadas.
+15. **Un solo WinClean a la vez** (`single.rs`), para que dos ventanas no cambien el PC a la vez.
+16. **Nada en segundo plano.** El aviso de cambios revertidos se calcula al abrir la app, y no se vuelve a aplicar nada sin revisarlo.
 
 ## Límites conocidos
 
@@ -67,6 +82,7 @@ Telemetría, Copilot y Recall están comprobados en la documentación de Microso
 | Recall | La política figura para Pro, Enterprise y Education, no para Home. Desactivarlo borra las capturas guardadas, y eso **no se puede deshacer**. [Fuente](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-windowsai) |
 | Apps eliminadas | Deshacer significa reinstalar la app. Sus datos locales pueden perderse. Por eso nunca salen marcadas. |
 | Limpieza | Lo borrado no se recupera. No se tocan los restos de Windows Update, `Windows.old`, la caché de sombreadores ni los informes de errores. |
+| Restos de programas | No se buscan servicios, tareas programadas, reglas del cortafuegos ni asociaciones de archivos. Si el desinstalador reinicia el PC, WinClean ya no busca los restos de ese programa. |
 | Algunos ajustes de Edge | Las recomendaciones, las noticias, las compras y la barra lateral no actúan en un perfil con cuenta de Microsoft. La app lo dice en cada uno. |
 | Alto rendimiento | Los equipos con espera moderna, como muchos portátiles, solo tienen el plan Equilibrado. Ahí no se ofrece. [Fuente](https://learn.microsoft.com/en-us/windows/win32/power/power-policy-settings) |
 | Servicios | No hay ninguna página de Microsoft que recomiende apagar servicios en un PC doméstico, así que no se tocan. La categoría trata Edge y los mapas. |

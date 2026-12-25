@@ -750,6 +750,10 @@ mod real {
     }
 
     fn delete_path(path: &Path, places: &Places) -> bool {
+        // Some uninstallers go on deleting for a while after finishing.
+        if fs::symlink_metadata(path).is_err_and(|e| e.kind() == io::ErrorKind::NotFound) {
+            return true;
+        }
         if !is_still_there(path, places) || explorer::recycle(path).is_err() {
             return false;
         }

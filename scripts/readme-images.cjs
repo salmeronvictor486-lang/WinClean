@@ -152,6 +152,12 @@ async function main() {
     await page.click("[data-key=nav-cleanup]");
     await page.waitForSelector(".amount");
   };
+  const uninstall = async (page) => {
+    await page.click("[data-key=nav-programs]");
+    await page.click('[data-program="pc:Atlas Maps"]');
+    await page.click("[data-run=uninstall]");
+    await page.waitForSelector("[data-left]");
+  };
   const gaming = async (page) => {
     await page.click("[data-key=nav-gaming]");
   };
@@ -175,6 +181,7 @@ async function main() {
       app(`manual-${lang}`, lang, "dark", manual),
       app(`history-${lang}`, lang, "dark", history),
       app(`cleanup-${lang}`, lang, "dark", cleanup, 860),
+      app(`uninstall-${lang}`, lang, "dark", uninstall, 1010),
       app(`gaming-${lang}`, lang, "dark", gaming, 860),
     );
   }

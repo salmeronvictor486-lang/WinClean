@@ -135,6 +135,19 @@ cambiado, te lo dice en Inicio para que decidas si lo aplicas otra vez. No se qu
 - La papelera es la excepción: si la marcas, se vacía entera.
 - No toca los restos de Windows Update ni las versiones anteriores de Windows. Te lleva a Configuración para eso.
 
+## Desinstala sin dejar restos
+
+<img alt="Restos de un programa: carpeta, acceso directo, arranque, registro y datos, cada uno con su casilla" src="docs/readme/uninstall-es.webp" width="100%">
+
+**Desinstalar** enseña todos tus programas, también los de la Microsoft Store. Al quitar uno se abre su propio desinstalador y,
+cuando termina, WinClean busca lo que ha dejado y te pregunta qué borrar.
+
+- **Los archivos van a la papelera.** Del registro se guarda una copia, que puedes devolver desde el **Historial**.
+- **Tus datos nunca vienen marcados:** partidas, perfiles y configuración aparecen aparte.
+- Solo busca donde los programas guardan sus cosas y con su nombre exacto. Si otro programa puede estar usando algo, no lo enseña.
+  Puede quedar algún resto sin encontrar, por ejemplo servicios o tareas programadas.
+- No abre nada ajeno como administrador: si el desinstalador necesita permiso, te lo pide Windows.
+
 ## Prepáralo para jugar
 
 <img alt="Juegos: hercios de la pantalla, Modo de juego y ajustes para que haya menos trabajo de fondo" src="docs/readme/gaming-es.webp" width="100%">
@@ -198,6 +211,7 @@ Si un ajuste no se puede verificar en documentación oficial, no entra.
 - [x] Copilot, Recall, apps preinstaladas, arranque, segundo plano, animaciones y juegos: 48 ajustes
 - [x] Historial, y antes y después
 - [x] Limpieza de archivos temporales, volcados y papelera
+- [x] Desinstalador de programas que busca los restos
 - [x] Buscador, lista para otro PC, aviso de cambios revertidos y lista de lo que arranca con Windows
 - [x] Versiones nuevas avisadas e instaladas desde la app
 - [ ] Cada ajuste confirmado en Windows 10, 11 Home y 11 Pro reales

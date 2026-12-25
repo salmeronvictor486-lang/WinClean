@@ -135,6 +135,19 @@ it on its own.
 - The Recycle Bin is the exception: if you tick it, all of it is emptied.
 - It does not touch Windows Update leftovers or previous versions of Windows. It takes you to Settings for those.
 
+## Uninstall without leftovers
+
+<img alt="Leftovers of a program: folder, shortcut, startup, registry and data, each with its own box" src="docs/readme/uninstall-en.webp" width="100%">
+
+**Uninstall** shows all your programs, including those from the Microsoft Store. Removing one opens its own uninstaller and, when it
+finishes, WinClean looks for what it left behind and asks what to delete.
+
+- **Files go to the Recycle Bin.** Registry entries are copied first, and you can bring them back from **History**.
+- **Your data is never ticked for you:** saved games, profiles and settings are listed apart.
+- It only looks where programs keep their things, and only for their exact name. If another program may be using something, it is
+  not listed. Some leftovers can go unnoticed, such as services or scheduled tasks.
+- It never opens other programs as administrator: if the uninstaller needs permission, Windows asks you.
+
 ## Get it ready to play
 
 <img alt="Games: screen refresh rate, Game Mode and settings that cut background work" src="docs/readme/gaming-en.webp" width="100%">
@@ -198,13 +211,14 @@ If a setting cannot be verified in official documentation, it does not go in.
 - [x] Copilot, Recall, preinstalled apps, startup, background, animations and games: 48 settings
 - [x] History, and before and after
 - [x] Cleanup of temporary files, crash dumps and the Recycle Bin
+- [x] Program uninstaller that looks for leftovers
 - [x] Search, a list for another PC, notice of reverted changes and a list of what starts with Windows
 - [x] New versions offered and installed from the app
 - [ ] Every setting confirmed on real Windows 10, 11 Home and 11 Pro
 - [ ] Signed installer, and `winget`
 
 CI runs on Windows Server. On every change it applies and undoes the registry settings on a real machine and checks that
-everything ends up identical, deletes test temporary files, uninstalls a test app and updates WinClean while it is open. What comes next is in the [roadmap](docs/ROADMAP.md).
+everything ends up identical, deletes test temporary files, uninstalls test programs and updates WinClean while it is open. What comes next is in the [roadmap](docs/ROADMAP.md).
 
 ## Questions
 
