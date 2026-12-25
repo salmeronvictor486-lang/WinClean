@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Main window: its own title bar buttons and the ten WinClean commands. No plugins, files, shell or network: the UI never chooses an address.",
+  "description": "Main window: its own title bar buttons and the sixteen WinClean commands. No plugins, files, shell or network: the UI never chooses an address.",
   "windows": ["main"],
   "permissions": [
     "allow-app-info",
@@ -11,6 +11,12 @@
     "allow-create-restore-point",
     "allow-scan-cleanup",
     "allow-clean",
+    "allow-programs",
+    "allow-uninstall",
+    "allow-uninstall-finished",
+    "allow-find-leftovers",
+    "allow-remove-leftovers",
+    "allow-restore-registry",
     "allow-open-settings-page",
     "allow-check-update",
     "allow-install-update",

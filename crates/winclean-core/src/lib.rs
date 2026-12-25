@@ -10,11 +10,15 @@ pub mod cleanup;
 pub mod disk;
 pub mod display;
 pub mod engine;
+pub mod explorer;
 pub mod journal;
+pub mod leftovers;
 pub mod packages;
 pub mod platform;
 pub mod power;
+pub mod programs;
 pub mod registry;
+mod removal;
 pub mod restore_point;
 pub mod shell;
 pub mod single;
@@ -26,7 +30,13 @@ mod user;
 pub use category::Category;
 pub use cleanup::{Cleaned, Found};
 pub use engine::{Outcome, Problem, SettingView};
+pub use leftovers::{Leftover, Removed};
 pub use platform::{Edition, WindowsGeneration};
+pub use programs::Program;
+pub use removal::{
+    find_leftovers, programs, remove_leftovers, restore_registry, uninstall, uninstall_finished,
+    Started, UninstallProblem,
+};
 pub use restore_point::RestorePoint;
 pub use shell::SettingsPage;
 pub use update::{Check, UpdateProblem};
@@ -125,6 +135,8 @@ pub struct Overview {
     pub display: Option<display::Display>,
     pub disk: Option<disk::Disk>,
     pub startup: Vec<startup::StartupProgram>,
+    /// Entries of the history whose registry keys can still come back.
+    pub restorable: Vec<String>,
 }
 
 /// Every setting with its current state, history and measurements. Changes no
@@ -144,6 +156,7 @@ pub fn overview() -> Overview {
         display: display::main_screen(),
         disk: disk::system_drive(),
         startup: startup::programs(pc.machine.user.as_deref()),
+        restorable: removal::restorable(),
     }
 }
 

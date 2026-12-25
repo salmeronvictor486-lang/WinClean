@@ -1,5 +1,6 @@
 //! Tauri shell. The UI can only call the commands below, and only sends ids of
-//! the built-in catalog: never paths, values or commands.
+//! the built-in catalog, or of a list that this side has just made: never paths,
+//! values or commands.
 //! Only `check_update` and `install_update` use the network: see
 //! `winclean_core::update`.
 //!
@@ -7,7 +8,8 @@
 //! `capabilities/default.json`; Tauri refuses the rest.
 
 use winclean_core::{
-    AppInfo, Check, Cleaned, Found, Outcome, Overview, RestorePoint, SettingsPage, UpdateProblem,
+    AppInfo, Check, Cleaned, Found, Leftover, Outcome, Overview, Program, Removed, RestorePoint,
+    SettingsPage, Started, UninstallProblem, UpdateProblem,
 };
 
 /// Basic info for the UI header (version, Windows build, admin or not).
@@ -54,6 +56,43 @@ fn clean(ids: Vec<String>) -> Vec<Cleaned> {
     winclean_core::clean(&ids)
 }
 
+/// The programs installed on this PC. Read-only.
+#[tauri::command(async)]
+fn programs() -> Vec<Program> {
+    winclean_core::programs()
+}
+
+/// Opens the uninstaller of a program of that list, with the user's rights.
+#[tauri::command(async)]
+fn uninstall(id: String) -> Result<Started, UninstallProblem> {
+    winclean_core::uninstall(&id)
+}
+
+/// Whether that uninstaller has finished. Read-only.
+#[tauri::command(async)]
+fn uninstall_finished() -> bool {
+    winclean_core::uninstall_finished()
+}
+
+/// What the program just uninstalled left behind. Read-only.
+#[tauri::command(async)]
+fn find_leftovers() -> Result<Vec<Leftover>, UninstallProblem> {
+    winclean_core::find_leftovers()
+}
+
+/// WRITES: files of that list go to the Recycle Bin; registry keys are deleted
+/// after copying them.
+#[tauri::command(async)]
+fn remove_leftovers(ids: Vec<usize>) -> Result<Removed, UninstallProblem> {
+    winclean_core::remove_leftovers(&ids)
+}
+
+/// WRITES: brings back the registry keys of one uninstall.
+#[tauri::command(async)]
+fn restore_registry(id: String) -> bool {
+    winclean_core::restore_registry(&id)
+}
+
 /// Opens a page of the Settings app, out of a fixed list.
 #[tauri::command(async)]
 fn open_settings_page(page: SettingsPage) -> bool {
@@ -85,6 +124,12 @@ pub fn run() {
             create_restore_point,
             scan_cleanup,
             clean,
+            programs,
+            uninstall,
+            uninstall_finished,
+            find_leftovers,
+            remove_leftovers,
+            restore_registry,
             open_settings_page,
             check_update,
             install_update
