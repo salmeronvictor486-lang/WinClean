@@ -1,9 +1,14 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Main window: only its own title bar buttons. No plugins, files, shell or network.",
+  "description": "Main window: its own title bar buttons and the five WinClean commands. No plugins, files, shell or network.",
   "windows": ["main"],
   "permissions": [
+    "allow-app-info",
+    "allow-settings",
+    "allow-apply-settings",
+    "allow-undo-settings",
+    "allow-create-restore-point",
     "core:window:allow-start-dragging",
     "core:window:allow-internal-toggle-maximize",
     "core:window:allow-toggle-maximize",

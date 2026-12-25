@@ -25,15 +25,15 @@
 </p>
 
 > [!IMPORTANT]
-> **WinClean is in development and there is no release yet.** The interface works, but the app does not change anything
-> in Windows yet. This page describes the design; [Status](#status) shows exactly what is ready.
+> **WinClean is in development and there is no release yet.** It already applies and undoes
+> [10 settings](docs/SETTINGS.md), but it has not been tested on real PCs. [Status](#status) shows exactly what is ready.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/readme/home-dark-en.webp">
   <img alt="WinClean home screen: Basic, Medium, Maximum and Manual, with what each one includes" src="docs/readme/home-light-en.webp" width="100%">
 </picture>
 
-<sub>Images show the interface with sample settings. The final list depends on what can be verified in Microsoft's documentation.</sub>
+<sub>Images show the real settings on a simulated PC.</sub>
 
 ## Install
 
@@ -88,15 +88,15 @@ If it says the file cannot be found, check that the download is in your Download
 | | What it covers | Risk |
 |---|---|---|
 | **Basic** | Ads, suggestions and optional telemetry | Low only |
-| **Medium** | Basic, plus AI features and preinstalled apps | Up to medium |
-| **Maximum** | Medium, plus startup, optional services and visual effects | Up to high |
+| **Medium** | Basic, plus widgets and AI in Paint. Copilot and preinstalled apps are coming | Up to medium |
+| **Maximum** | The same as Medium for now. Startup, services and visual effects are coming | Up to high |
 | **Manual** | Only what you switch off yourself | Shown on each setting |
 
 New to this? Start with Basic. You can always come back for more.
 
 ## See everything before it happens
 
-<img alt="Review screen: each change shows its current value, the new one, what is lost and its risk. Recall is not ticked because it cannot be undone" src="docs/readme/review-en.webp" width="100%">
+<img alt="Review screen: each change shows its current value, the new one, what is lost and its risk" src="docs/readme/review-en.webp" width="100%">
 
 Every level ends on this screen. Each line says what you have now, what you will have, what you lose and how risky it is.
 Untick anything you want to keep. **Changes that cannot be undone are never ticked for you.**
@@ -116,10 +116,10 @@ flowchart LR
 ```
 
 The previous value is saved **before** each change. If it cannot be saved, the change is not made. You can also create a
-Windows restore point first. Two honest exceptions:
+Windows restore point first.
 
-- **Uninstalled apps** can be installed again, but their local data may be lost.
-- **Removing Recall** deletes its saved snapshots for good.
+- **To undo:** open **Active changes** and choose **Undo** on one setting, or **Undo everything**.
+- **Before uninstalling WinClean**, undo what you do not want to keep: uninstalling undoes nothing. The uninstaller warns you.
 
 ## What it will never touch
 
@@ -135,6 +135,7 @@ Many tools promise to switch everything off. According to Microsoft's own docume
 |---|---|
 | **Telemetry** | Home and Pro always send "required" data. Only Enterprise, Education and Server can turn it off. [Source](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-system) |
 | **Copilot** | The old "turn off" policy is deprecated and does not cover the new app. [Source](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-windowsai) |
+| **Windows Home** | Microsoft documents these settings for Pro, Enterprise and Education. They may have no effect on Home, so WinClean says so and does not tick them. [Source](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-privacy) |
 | **Recall** | The policy is listed for Pro, Enterprise and Education, not for Home. [Source](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-windowsai) |
 
 If a setting cannot be verified in official documentation, it does not go in.
@@ -143,12 +144,14 @@ If a setting cannot be verified in official documentation, it does not go in.
 
 - [x] Interface in English and Spanish, light and dark
 - [x] Installer built, installed and started on Windows by CI
-- [ ] Settings engine with undo, and the first 8 to 10 low-risk settings
-- [ ] Levels and manual mode connected to real settings, history and "Undo all"
+- [x] Engine that saves first and can undo, and the first 10 low-risk settings
+- [x] Levels and manual mode connected to real settings, and "Undo everything"
+- [ ] Copilot, Recall, preinstalled apps, startup and services, and history
 - [ ] Before and after: memory in use, processes and startup programs
 - [ ] Security review and first release
 
-CI runs on Windows Server. Testing on real Windows 10 and 11 machines is still pending.
+CI runs on Windows Server. On every change it applies and undoes all settings on a real registry and checks that it
+ends up identical. Testing on real Windows 10 and 11 machines is still pending.
 
 ## Questions
 

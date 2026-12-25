@@ -1,8 +1,17 @@
 import "./styles.css";
-import { getAppInfo, getChanges, isPreview, windowAction, type WindowAction } from "./api";
+import {
+  applySettings,
+  createRestorePoint,
+  getAppInfo,
+  getSettings,
+  isPreview,
+  undoSettings,
+  windowAction,
+  type WindowAction,
+} from "./api";
 import { detectLang, strings, type Lang } from "./i18n";
 import { backdrop, icon } from "./icons";
-import type { AppInfo, CategoryId, LevelId, Mode, PlannedChange, Undo } from "./types";
+import type { AppInfo, CategoryId, LevelId, Mode, Outcome, Setting, Undo } from "./types";
 
 const CATEGORIES: CategoryId[] = [
   "privacy",
@@ -14,7 +23,7 @@ const CATEGORIES: CategoryId[] = [
 const LEVELS: LevelId[] = ["basic", "medium", "max"];
 const MODES: Mode[] = [...LEVELS, "manual"];
 
-type View = "home" | "review" | CategoryId;
+type View = "home" | "review" | "active" | "busy" | "restore-problem" | "result" | CategoryId;
 
 const state = {
   lang: detectLang() as Lang,
@@ -26,18 +35,62 @@ const state = {
   manual: new Set<string>(),
   info: null as AppInfo | null,
   failed: false,
-  changes: [] as PlannedChange[],
+  loading: true,
+  settings: [] as Setting[],
+  busy: "apply" as "restore" | "apply" | "undo",
+  restoreProblem: "failed" as "disabled" | "failed",
+  result: { kind: "apply" as "apply" | "undo", outcomes: [] as Outcome[], crashed: false },
   selected: new Set<string>(),
   restorePoint: true,
 };
 
 const root = document.getElementById("app") as HTMLElement;
 
+/** What can still be changed on this PC. */
+function pending(): Setting[] {
+  return state.settings.filter((s) => s.availability === "ready" && !s.isBlocked);
+}
+
+function undoable(): Setting[] {
+  return state.settings.filter((s) => s.canUndo);
+}
+
 /** Each level includes the ones before it. Manual has only what was picked. */
-function changesFor(mode: Mode): PlannedChange[] {
-  if (mode === "manual") return state.changes.filter((c) => state.manual.has(c.id));
+function changesFor(mode: Mode): Setting[] {
+  if (mode === "manual") return pending().filter((s) => state.manual.has(s.id));
   const max = LEVELS.indexOf(mode);
-  return state.changes.filter((c) => LEVELS.indexOf(c.level) <= max);
+  return pending().filter((s) => LEVELS.indexOf(s.level) <= max);
+}
+
+/** Error details come from Windows, so they are never treated as HTML. */
+function escape(text: string): string {
+  return text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+}
+
+function describe(s: Setting): string {
+  const t = strings[state.lang];
+  return `
+    <span class="change-main">
+      <span class="change-name">${s.name[state.lang]}</span>
+      <span class="change-about">${s.about[state.lang]}</span>
+      <span class="change-loses">${t.youLose} ${s.loses[state.lang]}</span>
+    </span>`;
+}
+
+function tags(s: Setting): string {
+  const t = strings[state.lang];
+  return `
+    <span class="tags">
+      ${s.documentedHere ? "" : `<span class="unsure">${t.undocumentedTag}</span>`}
+      <span class="risk ${s.risk}">${t.risk[s.risk]}</span>
+      ${s.undo === "full" ? "" : `<span class="undo-${s.undo}">${t.undo[s.undo]}</span>`}
+    </span>`;
+}
+
+/** One warning per page instead of repeating it on every line. */
+function editionNote(list: Setting[]): string {
+  const unsure = list.some((s) => s.availability === "ready" && !s.documentedHere);
+  return unsure ? `<p class="notice">${strings[state.lang].undocumented}</p>` : "";
 }
 
 function homeView(): string {
@@ -57,16 +110,18 @@ function homeView(): string {
 
   const areas = t.areas
     .map((a) => {
-      const inside = MODES.indexOf(a.from) <= MODES.indexOf(mode);
-      return `<li class="${inside ? "in" : "out"}">${inside ? icon("check") : "<b></b>"}<span>${a.text}</span>
+      const inside = !a.soon && MODES.indexOf(a.from) <= MODES.indexOf(mode);
+      return `<li class="${inside ? "in" : "out"}">${inside ? icon("check") : "<b></b>"}<span>${a.text}${a.soon ? ` <em>${t.soon}</em>` : ""}</span>
         <span class="sr">${inside ? t.included : t.notIncluded}</span></li>`;
     })
     .join("");
 
   const steps = t.manualSteps.map((s, i) => `<li><b>${i + 1}</b><span>${s}</span></li>`).join("");
 
-  const action = !state.changes.length
-    ? `<p class="note">${t.notReady}</p>`
+  const action = state.loading
+    ? `<p class="note">${t.loading}</p>`
+    : mode !== "manual" && !count
+    ? `<p class="note">${t.allDone}</p>`
     : mode === "manual" && !count
       ? `<button class="primary" data-key="choose" data-go="privacy">${t.choose}${icon("arrow")}</button>`
       : `<button class="primary" data-key="review" data-go="review">${t.review(count)}${icon("arrow")}</button>`;
@@ -91,6 +146,7 @@ function reviewView(): string {
   const t = strings[state.lang];
   const list = changesFor(state.mode);
   const picked = list.filter((c) => state.selected.has(c.id));
+  const allowed = state.info?.isElevated === true;
   const count: Record<Undo, number> = { full: 0, reinstall: 0, none: 0 };
   for (const c of picked) count[c.undo]++;
 
@@ -100,17 +156,11 @@ function reviewView(): string {
       <li>
         <label class="change">
           <input type="checkbox" data-key="pick-${c.id}" data-pick="${c.id}"${state.selected.has(c.id) ? " checked" : ""}>
-          <span class="change-main">
-            <span class="change-name">${c.name[state.lang]}</span>
-            <span class="change-loses">${c.loses[state.lang]}</span>
-          </span>
+          ${describe(c)}
           <span class="change-state">
-            <span class="sr">${t.now}: </span>${c.before[state.lang]}${icon("arrow")}<span class="sr">${t.after}: </span><b>${c.after[state.lang]}</b>
+            <span class="sr">${t.now}: </span>${c.allowed[state.lang]}${icon("arrow")}<span class="sr">${t.after}: </span><b>${c.blocked[state.lang]}</b>
           </span>
-          <span class="tags">
-            <span class="risk ${c.risk}">${t.risk[c.risk]}</span>
-            ${c.undo === "full" ? "" : `<span class="undo-${c.undo}">${t.undo[c.undo]}</span>`}
-          </span>
+          ${tags(c)}
         </label>
       </li>`,
     )
@@ -121,38 +171,60 @@ function reviewView(): string {
       <button class="back" data-key="back" data-go="${state.cameFrom}">${icon("back")}${t.back}</button>
       <h1>${t.reviewTitle}</h1>
       <p class="lead">${t.reviewBody}</p>
+      ${editionNote(list)}
       <ul class="changes">${rows}</ul>
     </div>
     <footer class="bar">
-      <label class="restore"><input type="checkbox" data-key="restore" data-restore${state.restorePoint ? " checked" : ""}>${t.restorePoint}</label>
+      <label class="restore"><input type="checkbox" data-key="restore" data-restore${state.restorePoint ? " checked" : ""}><span>${t.restorePoint}<small>${t.restoreNote}</small></span></label>
       <span class="summary" role="status">${t.summary(count)}</span>
-      <button class="primary" data-key="apply"${picked.length ? "" : " disabled"}>${t.apply(picked.length)}</button>
+      <button class="primary" data-key="apply" data-run="apply"${picked.length && allowed ? "" : " disabled"}>${t.apply(picked.length)}</button>
     </footer>`;
 }
 
-/** Switches show the Windows feature itself: on now, off once picked. */
-function manualView(id: CategoryId, list: PlannedChange[]): string {
+/** A setting that has nothing to switch: done, or not possible here. */
+function fixedRow(s: Setting): string {
   const t = strings[state.lang];
-  const total = state.manual.size;
+  const note =
+    s.availability !== "ready"
+      ? t.unavailable[s.availability]
+      : s.canUndo
+        ? t.byWinClean
+        : t.alreadyBlocked;
+  return `
+    <li>
+      <div class="change fixed${s.availability === "ready" ? "" : " off"}">
+        ${describe(s)}
+        <span class="change-state">${s.isBlocked ? `<b>${s.blocked[state.lang]}</b>` : ""}</span>
+        <span class="tags"><span>${note}</span></span>
+        ${s.canUndo ? undoButton(s) : ""}
+      </div>
+    </li>`;
+}
+
+function undoButton(s: Setting): string {
+  const t = strings[state.lang];
+  const off = state.info?.isElevated ? "" : " disabled";
+  return `<button class="small" data-key="undo-${s.id}" data-undo="${s.id}" aria-label="${t.undoOne}: ${s.name[state.lang]}"${off}>${t.undoOne}</button>`;
+}
+
+/** Switches show the Windows feature itself: on now, off once picked. */
+function manualView(id: CategoryId, list: Setting[]): string {
+  const t = strings[state.lang];
+  const total = changesFor("manual").length;
   const rows = list
     .map((c) => {
+      if (c.availability !== "ready" || c.isBlocked) return fixedRow(c);
       const picked = state.manual.has(c.id);
       return `
       <li>
         <label class="change manual${picked ? " picked" : ""}">
-          <span class="change-main">
-            <span class="change-name">${c.name[state.lang]}</span>
-            <span class="change-loses">${c.loses[state.lang]}</span>
-          </span>
+          ${describe(c)}
           <span class="change-state">${
             picked
-              ? `${c.before[state.lang]}${icon("arrow")}<b>${c.after[state.lang]}</b>`
-              : c.before[state.lang]
+              ? `${c.allowed[state.lang]}${icon("arrow")}<b>${c.blocked[state.lang]}</b>`
+              : c.allowed[state.lang]
           }</span>
-          <span class="tags">
-            <span class="risk ${c.risk}">${t.risk[c.risk]}</span>
-            ${c.undo === "full" ? "" : `<span class="undo-${c.undo}">${t.undo[c.undo]}</span>`}
-          </span>
+          ${tags(c)}
           <input type="checkbox" role="switch" class="switch" data-key="switch-${c.id}" data-switch="${c.id}"${picked ? "" : " checked"}>
         </label>
       </li>`;
@@ -162,6 +234,7 @@ function manualView(id: CategoryId, list: PlannedChange[]): string {
     <div class="page">
       <h1>${t.categories[id]}</h1>
       <p class="lead">${t.manualLead}</p>
+      ${editionNote(list)}
       <ul class="changes">${rows}</ul>
     </div>
     <footer class="bar">
@@ -172,7 +245,7 @@ function manualView(id: CategoryId, list: PlannedChange[]): string {
 
 function categoryView(id: CategoryId): string {
   const t = strings[state.lang];
-  const list = state.changes.filter((c) => c.category === id);
+  const list = state.settings.filter((c) => c.category === id);
   if (list.length) return manualView(id, list);
   return `
     <div class="page">
@@ -181,15 +254,107 @@ function categoryView(id: CategoryId): string {
     </div>`;
 }
 
+function activeView(): string {
+  const t = strings[state.lang];
+  const list = undoable();
+  return `
+    <div class="page">
+      <h1>${t.active}</h1>
+      <p class="lead">${list.length ? t.activeBody : t.activeNone}</p>
+      <ul class="changes">${list.map(fixedRow).join("")}</ul>
+    </div>
+    ${
+      list.length
+        ? `<footer class="bar">
+            <p class="never"></p>
+            <button class="primary" data-key="undo-all" data-run="undo-all"${state.info?.isElevated ? "" : " disabled"}>${t.undoAll(list.length)}</button>
+          </footer>`
+        : ""
+    }`;
+}
+
+function busyView(): string {
+  return `<div class="page center" role="status"><span class="spinner" aria-hidden="true"></span><p>${strings[state.lang].working[state.busy]}</p></div>`;
+}
+
+function restoreProblemView(): string {
+  const t = strings[state.lang];
+  return `
+    <div class="page">
+      <h1>${t.restoreProblem[state.restoreProblem]}</h1>
+      <p class="lead">${t.restoreBody}</p>
+    </div>
+    <footer class="bar">
+      <p class="never"></p>
+      <button class="small" data-key="back" data-go="review-again">${t.back}</button>
+      <button class="primary" data-key="go-on" data-run="go-on">${t.goOn}</button>
+    </footer>`;
+}
+
+function resultView(): string {
+  const t = strings[state.lang];
+  const { kind, outcomes, crashed } = state.result;
+  const failed = outcomes.filter((o) => o.problem).length;
+  const rows = outcomes
+    .map((o) => {
+      const setting = state.settings.find((s) => s.id === o.id);
+      return `
+      <li class="outcome ${o.problem ? "bad" : "good"}">
+        ${icon(o.problem ? "close" : "check")}
+        <span class="change-main">
+          <span class="change-name">${setting ? setting.name[state.lang] : escape(o.id)}</span>
+          ${o.problem ? `<span class="change-loses">${t.problems[o.problem]}</span>` : ""}
+          ${o.detail ? `<code>${escape(o.detail)}</code>` : ""}
+        </span>
+        <span>${o.problem ? "" : o.changed ? t.done : t.unchanged}</span>
+      </li>`;
+    })
+    .join("");
+  return `
+    <div class="page">
+      <h1>${t.resultTitle[kind](crashed ? 1 : failed)}</h1>
+      <p class="lead" role="status">${crashed ? t.unexpected : t.resultBody[kind]}</p>
+      <ul class="changes">${rows}</ul>
+    </div>
+    <footer class="bar">
+      <p class="never"></p>
+      ${undoable().length ? `<button class="small" data-key="active" data-go="active">${t.active}</button>` : ""}
+      <button class="primary" data-key="finish" data-go="home">${t.finish}</button>
+    </footer>`;
+}
+
+function mainView(view: View): string {
+  switch (view) {
+    case "home":
+      return homeView();
+    case "review":
+      return reviewView();
+    case "active":
+      return activeView();
+    case "busy":
+      return busyView();
+    case "restore-problem":
+      return restoreProblemView();
+    case "result":
+      return resultView();
+    default:
+      return categoryView(view);
+  }
+}
+
 function render(): void {
   const t = strings[state.lang];
   const { info, view } = state;
   document.documentElement.lang = state.lang;
 
-  const navItem = (id: "home" | CategoryId, label: string): string => {
-    const picked = changesFor("manual").filter((c) => c.category === id).length;
+  const busy = view === "busy";
+  const navItem = (id: "home" | "active" | CategoryId, label: string): string => {
+    const picked =
+      id === "active"
+        ? undoable().length
+        : changesFor("manual").filter((c) => c.category === id).length;
     const active = view === id || (view === "review" && id === state.cameFrom);
-    return `<button class="nav-item" data-key="nav-${id}" data-go="${id}"${active ? ' aria-current="page"' : ""}>${icon(id)}${label}${picked ? `<span class="count">${picked}</span>` : ""}</button>`;
+    return `<button class="nav-item" data-key="nav-${id}" data-go="${id}"${active ? ' aria-current="page"' : ""}${busy ? " disabled" : ""}>${icon(id)}${label}${picked ? `<span class="count">${picked}</span>` : ""}</button>`;
   };
 
   const warning = state.failed
@@ -199,9 +364,6 @@ function render(): void {
       : info && !info.isElevated
         ? t.adminWarning
         : "";
-
-  const main =
-    view === "home" ? homeView() : view === "review" ? reviewView() : categoryView(view);
 
   // Keep keyboard focus and scroll position across re-renders.
   const focused = (document.activeElement as HTMLElement | null)?.dataset.key;
@@ -227,6 +389,7 @@ function render(): void {
     </header>
     <nav class="sidebar">
       ${navItem("home", t.home)}
+      ${navItem("active", t.active)}
       <p class="group">${t.settings}</p>
       ${CATEGORIES.map((id) => navItem(id, t.categories[id])).join("")}
       ${
@@ -241,7 +404,7 @@ function render(): void {
     </nav>
     <main class="panel">
       ${warning ? `<p class="warning" role="status">${warning}</p>` : ""}
-      ${main}
+      ${mainView(view)}
     </main>`;
 
   if (sameView) {
@@ -251,13 +414,54 @@ function render(): void {
   if (focused) root.querySelector<HTMLElement>(`[data-key="${focused}"]`)?.focus();
 }
 
+/** Runs something that writes, then shows what really happened. */
+async function run(kind: "apply" | "undo", work: () => Promise<Outcome[]>): Promise<void> {
+  state.busy = kind;
+  state.view = "busy";
+  render();
+  state.result = { kind, outcomes: [], crashed: false };
+  try {
+    state.result.outcomes = await work();
+    state.settings = await getSettings();
+  } catch (error: unknown) {
+    console.error(`${kind} failed`, error);
+    state.result.crashed = true;
+  }
+  state.manual.clear();
+  state.view = "result";
+  render();
+}
+
+function applyPicked(): Promise<void> {
+  const ids = changesFor(state.mode)
+    .map((s) => s.id)
+    .filter((id) => state.selected.has(id));
+  return run("apply", () => applySettings(ids));
+}
+
+async function startApply(): Promise<void> {
+  if (state.restorePoint) {
+    state.busy = "restore";
+    state.view = "busy";
+    render();
+    const result = await createRestorePoint().catch(() => "failed" as const);
+    if (result !== "ready") {
+      state.restoreProblem = result;
+      state.view = "restore-problem";
+      render();
+      return;
+    }
+  }
+  await applyPicked();
+}
+
 function openReview(): void {
   state.cameFrom = state.view;
-  // Levels never pre-select what cannot be undone. In manual mode the user
-  // already picked every line by hand.
+  // Levels never pre-select what cannot be undone or what Microsoft does not
+  // confirm for this edition. In manual mode every line was picked by hand.
   state.selected = new Set(
     changesFor(state.mode)
-      .filter((c) => state.mode === "manual" || c.undo !== "none")
+      .filter((c) => state.mode === "manual" || (c.undo !== "none" && c.documentedHere))
       .map((c) => c.id),
   );
   state.view = "review";
@@ -266,12 +470,26 @@ function openReview(): void {
 root.addEventListener("click", (event) => {
   const button = (event.target as HTMLElement).closest<HTMLButtonElement>("button");
   if (!button) return;
-  const { go, level, lang, window: action } = button.dataset;
+  const { go, level, lang, undo, run: task, window: action } = button.dataset;
   if (action) {
     void windowAction(action as WindowAction);
     return;
   }
+  if (task === "apply") {
+    void startApply();
+    return;
+  }
+  if (task === "go-on") {
+    void applyPicked();
+    return;
+  }
+  if (task === "undo-all" || undo) {
+    const ids = undo ? [undo] : undoable().map((s) => s.id);
+    void run("undo", () => undoSettings(ids));
+    return;
+  }
   if (go === "review") openReview();
+  else if (go === "review-again") state.view = "review";
   else if (go === "review-manual") {
     state.mode = "manual";
     openReview();
@@ -322,13 +540,16 @@ root.addEventListener("keydown", (event) => {
 });
 
 render();
-Promise.all([getAppInfo(), getChanges()])
-  .then(([info, changes]) => {
+Promise.all([getAppInfo(), getSettings()])
+  .then(([info, settings]) => {
     state.info = info;
-    state.changes = changes;
+    state.settings = settings;
   })
   .catch((error: unknown) => {
     console.error("startup failed", error);
     state.failed = true;
   })
-  .finally(render);
+  .finally(() => {
+    state.loading = false;
+    render();
+  });

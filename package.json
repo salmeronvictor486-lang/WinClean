@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "preview": "vite preview",
     "tauri": "tauri",
+    "generate": "node scripts/generate.mjs",
     "readme-images": "node scripts/readme-images.cjs"
   },
   "devDependencies": {

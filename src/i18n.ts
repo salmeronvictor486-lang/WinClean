@@ -1,4 +1,4 @@
-import type { CategoryId, LevelId, Mode, Risk, Undo, WindowsGeneration } from "./types";
+import type { CategoryId, LevelId, Mode, Problem, Risk, Setting, Undo, WindowsGeneration } from "./types";
 
 export type Lang = "es" | "en";
 
@@ -10,12 +10,14 @@ export interface Strings {
   homeBody: string;
   levelsLabel: string;
   levels: Record<Mode, { name: string; hint: string; body: string }>;
-  areas: { from: LevelId; text: string }[];
+  areas: { from: LevelId; text: string; soon?: boolean }[];
+  soon: string;
   included: string;
   notIncluded: string;
   never: string;
   review: (n: number) => string;
-  notReady: string;
+  allDone: string;
+  loading: string;
   choose: string;
   manualSteps: string[];
   manualLead: string;
@@ -32,7 +34,29 @@ export interface Strings {
   summary: (count: Record<Undo, number>) => string;
   emptyTitle: string;
   emptyBody: string;
-  build: string;
+  youLose: string;
+  unavailable: Record<Exclude<Setting["availability"], "ready">, string>;
+  alreadyBlocked: string;
+  byWinClean: string;
+  undocumented: string;
+  undocumentedTag: string;
+  active: string;
+  activeBody: string;
+  activeNone: string;
+  undoOne: string;
+  undoAll: (n: number) => string;
+  working: Record<"restore" | "apply" | "undo", string>;
+  restoreNote: string;
+  restoreProblem: Record<"disabled" | "failed", string>;
+  restoreBody: string;
+  goOn: string;
+  resultTitle: Record<"apply" | "undo", (failed: number) => string>;
+  resultBody: Record<"apply" | "undo", string>;
+  done: string;
+  unchanged: string;
+  finish: string;
+  problems: Record<Problem, string>;
+  unexpected: string;
   admin: string;
   yes: string;
   no: string;
@@ -86,16 +110,19 @@ export const strings: Record<Lang, Strings> = {
     areas: [
       { from: "basic", text: "Publicidad y sugerencias" },
       { from: "basic", text: "Telemetría opcional" },
-      { from: "medium", text: "Copilot y otras funciones de IA" },
-      { from: "medium", text: "Apps preinstaladas" },
-      { from: "max", text: "Arranque y servicios opcionales" },
-      { from: "max", text: "Animaciones y efectos" },
+      { from: "medium", text: "IA en Paint y widgets" },
+      { from: "medium", text: "Copilot, Recall y otra IA", soon: true },
+      { from: "medium", text: "Apps preinstaladas", soon: true },
+      { from: "max", text: "Arranque y servicios opcionales", soon: true },
+      { from: "max", text: "Animaciones y efectos", soon: true },
     ],
+    soon: "próximamente",
     included: "Incluido",
     notIncluded: "No incluido",
     never: "WinClean nunca toca Defender, el cortafuegos ni Windows Update.",
     review: (n) => (n === 1 ? "Revisar 1 cambio" : `Revisar ${n} cambios`),
-    notReady: "Los ajustes llegan en la siguiente versión. Esta todavía no cambia nada.",
+    allDone: "No queda nada que cambiar en este nivel.",
+    loading: "Leyendo el estado de Windows…",
     choose: "Elegir ajustes",
     manualSteps: [
       "Entra en una categoría y cambia lo que quieras",
@@ -128,8 +155,59 @@ export const strings: Record<Lang, Strings> = {
     },
     emptyTitle: "Todavía no hay ajustes",
     emptyBody:
-      "Llegan en la siguiente versión, cada uno con su explicación, su riesgo y cómo deshacerlo.",
-    build: "Compilación",
+      "Llegarán en próximas versiones, cada uno con su explicación, su riesgo y cómo deshacerlo.",
+    youLose: "Pierdes:",
+    unavailable: {
+      "wrong-windows": "No existe en tu versión de Windows",
+      "no-user": "No se ha podido identificar con seguridad tu usuario",
+      unreadable: "No se ha podido leer su estado",
+    },
+    alreadyBlocked: "Ya estaba bloqueado, no por WinClean",
+    byWinClean: "Cambiado por WinClean",
+    undocumented:
+      "Microsoft no confirma que estos ajustes funcionen en tu edición de Windows. Puedes probarlos y deshacerlos, pero no vienen marcados.",
+    undocumentedTag: "Sin confirmar en tu edición",
+    active: "Cambios activos",
+    activeBody: "Lo que WinClean tiene cambiado ahora. Deshacer recupera el valor exacto que había antes.",
+    activeNone: "WinClean no tiene nada cambiado en este PC.",
+    undoOne: "Deshacer",
+    undoAll: (n) => (n === 1 ? "Deshacer todo (1)" : `Deshacer todo (${n})`),
+    working: {
+      restore: "Creando el punto de restauración. Puede tardar unos minutos…",
+      apply: "Aplicando los cambios…",
+      undo: "Deshaciendo los cambios…",
+    },
+    restoreNote: "Si hay uno de las últimas 24 horas, Windows usa ese.",
+    restoreProblem: {
+      disabled: "Windows tiene desactivados los puntos de restauración",
+      failed: "Windows no ha podido crear el punto de restauración",
+    },
+    restoreBody:
+      "Todavía no se ha cambiado nada. WinClean guarda igualmente los valores anteriores, así que podrás deshacer los cambios desde la app.",
+    goOn: "Aplicar sin punto de restauración",
+    resultTitle: {
+      apply: (failed) => (failed ? "Algunos cambios no se han aplicado" : "Cambios aplicados"),
+      undo: (failed) => (failed ? "Algunos cambios no se han deshecho" : "Cambios deshechos"),
+    },
+    resultBody: {
+      apply: "Algunos se notan después de reiniciar. Puedes deshacerlos cuando quieras en «Cambios activos».",
+      undo: "Vuelven los valores que había antes. Algunos se notan después de reiniciar.",
+    },
+    done: "Hecho",
+    unchanged: "Ya estaba así",
+    finish: "Volver al inicio",
+    problems: {
+      "unknown-setting": "Este ajuste no existe en WinClean.",
+      "not-admin": "Hace falta abrir WinClean como administrador. No se ha cambiado nada.",
+      "wrong-windows": "No existe en tu versión de Windows. No se ha cambiado nada.",
+      "no-user": "No se ha podido identificar con seguridad tu usuario. No se ha cambiado nada.",
+      "backup-failed": "No se ha podido guardar el valor anterior, así que no se ha cambiado nada.",
+      "write-failed": "Windows no ha dejado cambiarlo. Todo está como antes.",
+      incomplete: "Se ha quedado a medias. Los valores anteriores están guardados: prueba a deshacerlo.",
+      "nothing-to-undo": "No hay ningún valor anterior guardado.",
+      "undo-failed": "No se ha podido deshacer del todo. Los valores siguen guardados para volver a intentarlo.",
+    },
+    unexpected: "Algo ha fallado. Mira en «Cambios activos» qué ha quedado cambiado.",
     admin: "Administrador",
     yes: "Sí",
     no: "No",
@@ -181,16 +259,19 @@ export const strings: Record<Lang, Strings> = {
     areas: [
       { from: "basic", text: "Ads and suggestions" },
       { from: "basic", text: "Optional telemetry" },
-      { from: "medium", text: "Copilot and other AI features" },
-      { from: "medium", text: "Preinstalled apps" },
-      { from: "max", text: "Startup and optional services" },
-      { from: "max", text: "Animations and effects" },
+      { from: "medium", text: "AI in Paint and widgets" },
+      { from: "medium", text: "Copilot, Recall and other AI", soon: true },
+      { from: "medium", text: "Preinstalled apps", soon: true },
+      { from: "max", text: "Startup and optional services", soon: true },
+      { from: "max", text: "Animations and effects", soon: true },
     ],
+    soon: "coming soon",
     included: "Included",
     notIncluded: "Not included",
     never: "WinClean never touches Defender, the firewall or Windows Update.",
     review: (n) => (n === 1 ? "Review 1 change" : `Review ${n} changes`),
-    notReady: "Settings arrive in the next version. This one does not change anything yet.",
+    allDone: "There is nothing left to change at this level.",
+    loading: "Reading the state of Windows…",
     choose: "Choose settings",
     manualSteps: [
       "Open a category and change what you want",
@@ -222,8 +303,59 @@ export const strings: Record<Lang, Strings> = {
         .join(" · ");
     },
     emptyTitle: "No settings yet",
-    emptyBody: "They arrive in the next version, each with its explanation, risk and how to undo it.",
-    build: "Build",
+    emptyBody: "They will arrive in later versions, each with its explanation, risk and how to undo it.",
+    youLose: "You lose:",
+    unavailable: {
+      "wrong-windows": "Your version of Windows does not have it",
+      "no-user": "Your user could not be identified safely",
+      unreadable: "Its state could not be read",
+    },
+    alreadyBlocked: "Already blocked, not by WinClean",
+    byWinClean: "Changed by WinClean",
+    undocumented:
+      "Microsoft does not confirm that these settings work on your edition of Windows. You can try and undo them, but they are not ticked for you.",
+    undocumentedTag: "Not confirmed on your edition",
+    active: "Active changes",
+    activeBody: "What WinClean has changed right now. Undo brings back the exact previous value.",
+    activeNone: "WinClean has nothing changed on this PC.",
+    undoOne: "Undo",
+    undoAll: (n) => `Undo everything (${n})`,
+    working: {
+      restore: "Creating the restore point. It can take a few minutes…",
+      apply: "Applying the changes…",
+      undo: "Undoing the changes…",
+    },
+    restoreNote: "If there is one from the last 24 hours, Windows uses it.",
+    restoreProblem: {
+      disabled: "Restore points are switched off in Windows",
+      failed: "Windows could not create the restore point",
+    },
+    restoreBody:
+      "Nothing has been changed yet. WinClean still saves the previous values, so you will be able to undo the changes from the app.",
+    goOn: "Apply without a restore point",
+    resultTitle: {
+      apply: (failed) => (failed ? "Some changes were not applied" : "Changes applied"),
+      undo: (failed) => (failed ? "Some changes were not undone" : "Changes undone"),
+    },
+    resultBody: {
+      apply: "Some show up after a restart. You can undo them at any time in “Active changes”.",
+      undo: "The previous values are back. Some show up after a restart.",
+    },
+    done: "Done",
+    unchanged: "Already like that",
+    finish: "Back to home",
+    problems: {
+      "unknown-setting": "WinClean does not have this setting.",
+      "not-admin": "WinClean must be opened as administrator. Nothing was changed.",
+      "wrong-windows": "Your version of Windows does not have it. Nothing was changed.",
+      "no-user": "Your user could not be identified safely. Nothing was changed.",
+      "backup-failed": "The previous value could not be saved, so nothing was changed.",
+      "write-failed": "Windows did not allow the change. Everything is as before.",
+      incomplete: "It was left halfway. The previous values are saved: try to undo it.",
+      "nothing-to-undo": "There is no previous value saved.",
+      "undo-failed": "It could not be fully undone. The values are still saved, so you can try again.",
+    },
+    unexpected: "Something failed. Check “Active changes” to see what was changed.",
     admin: "Administrator",
     yes: "Yes",
     no: "No",

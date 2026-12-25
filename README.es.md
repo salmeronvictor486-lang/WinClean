@@ -25,15 +25,15 @@
 </p>
 
 > [!IMPORTANT]
-> **WinClean está en desarrollo y todavía no hay versión para descargar.** La interfaz funciona, pero la app aún no cambia
-> nada en Windows. Esta página describe el diseño; en [Estado](#estado) ves exactamente qué está listo.
+> **WinClean está en desarrollo y todavía no hay versión para descargar.** Ya aplica y deshace
+> [10 ajustes](docs/SETTINGS.md), pero falta probarlo en equipos reales. En [Estado](#estado) ves exactamente qué está listo.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/readme/home-dark-es.webp">
   <img alt="Pantalla de inicio de WinClean: Básico, Intermedio, Máximo y Manual, con lo que incluye cada uno" src="docs/readme/home-light-es.webp" width="100%">
 </picture>
 
-<sub>Las imágenes muestran la interfaz con ajustes de ejemplo. La lista final depende de lo que se pueda verificar en la documentación de Microsoft.</sub>
+<sub>Las imágenes muestran los ajustes reales en un equipo simulado.</sub>
 
 ## Instalar
 
@@ -88,15 +88,16 @@ de este proyecto te pedirá pegar un comando que descargue algo y lo ejecute de 
 | | Qué incluye | Riesgo |
 |---|---|---|
 | **Básico** | Publicidad, sugerencias y telemetría opcional | Solo bajo |
-| **Intermedio** | Básico, más funciones de IA y apps preinstaladas | Hasta medio |
-| **Máximo** | Intermedio, más arranque, servicios opcionales y efectos visuales | Hasta alto |
+| **Intermedio** | Básico, más widgets e IA en Paint. Llegarán Copilot y apps preinstaladas | Hasta medio |
+| **Máximo** | De momento, lo mismo que Intermedio. Llegarán arranque, servicios y efectos visuales | Hasta alto |
 | **Manual** | Solo lo que apagues tú | Se ve en cada ajuste |
 
-¿Es tu primera vez? Empieza por Básico. Siempre puedes volver a por más.
+¿Es tu primera vez? Empieza por Básico. Siempre puedes volver a por más. La lista completa, con la clave exacta y su fuente,
+está en [Ajustes](docs/SETTINGS.md).
 
 ## Lo ves todo antes de que pase
 
-<img alt="Pantalla de revisión: cada cambio muestra el valor actual, el nuevo, qué se pierde y su riesgo. Recall no está marcado porque no se puede deshacer" src="docs/readme/review-es.webp" width="100%">
+<img alt="Pantalla de revisión: cada cambio muestra el valor actual, el nuevo, qué se pierde y su riesgo" src="docs/readme/review-es.webp" width="100%">
 
 Todos los niveles terminan en esta pantalla. Cada línea dice qué tienes ahora, qué tendrás, qué pierdes y qué riesgo hay.
 Desmarca lo que quieras conservar. **Lo que no se puede deshacer nunca sale marcado.**
@@ -116,10 +117,10 @@ flowchart LR
 ```
 
 El valor anterior se guarda **antes** de cada cambio. Si no se puede guardar, el cambio no se hace. También puedes crear
-primero un punto de restauración de Windows. Hay dos excepciones:
+primero un punto de restauración de Windows.
 
-- **Las apps desinstaladas** se pueden volver a instalar, pero pueden perder sus datos locales.
-- **Quitar Recall** borra para siempre las capturas que tenga guardadas.
+- **Para deshacer:** abre **Cambios activos** y pulsa **Deshacer** en un ajuste, o **Deshacer todo**.
+- **Antes de desinstalar WinClean**, deshaz lo que no quieras conservar: desinstalar no deshace nada. El desinstalador te avisa.
 
 ## Lo que nunca va a tocar
 
@@ -135,6 +136,7 @@ Muchas herramientas prometen apagarlo todo. Según la propia documentación de M
 |---|---|
 | **Telemetría** | Home y Pro siempre envían los datos «obligatorios». Solo Enterprise, Education y Server pueden apagarla. [Fuente](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-system) |
 | **Copilot** | La antigua política para desactivarlo está obsoleta y no cubre la app nueva. [Fuente](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-windowsai) |
+| **Windows Home** | Microsoft documenta estos ajustes para Pro, Enterprise y Education. En Home puede que no tengan efecto, así que WinClean los avisa y no los marca. [Fuente](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-privacy) |
 | **Recall** | La política figura para Pro, Enterprise y Education, no para Home. [Fuente](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-windowsai) |
 
 Si un ajuste no se puede verificar en documentación oficial, no entra.
@@ -143,12 +145,14 @@ Si un ajuste no se puede verificar en documentación oficial, no entra.
 
 - [x] Interfaz en español e inglés, clara y oscura
 - [x] Instalador creado, instalado y arrancado en Windows por la CI
-- [ ] Motor de ajustes con deshacer y los primeros 8 a 10 ajustes de riesgo bajo
-- [ ] Niveles y modo manual conectados a ajustes reales, historial y «Deshacer todo»
+- [x] Motor con copia previa y deshacer, y los primeros 10 ajustes de riesgo bajo
+- [x] Niveles y modo manual conectados a ajustes reales, y «Deshacer todo»
+- [ ] Copilot, Recall, apps preinstaladas, arranque y servicios, e historial
 - [ ] Antes y después: memoria en uso, procesos y programas de arranque
 - [ ] Revisión de seguridad y primera versión
 
-La CI usa Windows Server. Falta probarlo en equipos reales con Windows 10 y 11.
+La CI usa Windows Server. En cada cambio aplica y deshace todos los ajustes en un registro real y comprueba que queda idéntico. Falta
+probarlo en equipos reales con Windows 10 y 11.
 
 ## Preguntas
 

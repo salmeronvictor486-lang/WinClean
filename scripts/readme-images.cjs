@@ -18,12 +18,12 @@ const COVER = {
     left: "Nothing has been changed yet",
     right: "Every change, <b>explained first</b>",
     rows: [
-      ["Advertising ID", "On", "Off"],
-      ["Optional diagnostic data", "Sent", "Required only"],
-      ["Suggestions in Start", "On", "Off"],
-      ["Copilot app", "Installed", "Uninstalled"],
-      ["Weather app", "Installed", "Uninstalled"],
-      ["Animations", "On", "Off"],
+      ["Advertising ID", "Allowed", "Blocked"],
+      ["Optional diagnostic data", "Your choice", "Required only"],
+      ["Activity history", "Allowed", "Blocked"],
+      ["Windows surveys", "Allowed", "Blocked"],
+      ["Widgets", "Allowed", "Blocked"],
+      ["AI in Paint", "Allowed", "Blocked"],
     ],
   },
   es: {
@@ -31,12 +31,12 @@ const COVER = {
     left: "Todavía no se ha cambiado nada",
     right: "Cada cambio, <b>explicado antes</b>",
     rows: [
-      ["ID de publicidad", "Activado", "Desactivado"],
-      ["Diagnóstico opcional", "Se envía", "Solo obligatorio"],
-      ["Sugerencias en Inicio", "Activado", "Desactivado"],
-      ["App Copilot", "Instalada", "Desinstalada"],
-      ["App del Tiempo", "Instalada", "Desinstalada"],
-      ["Animaciones", "Activado", "Desactivado"],
+      ["ID de publicidad", "Permitido", "Bloqueado"],
+      ["Diagnóstico opcional", "Tú eliges", "Solo obligatorios"],
+      ["Historial de actividad", "Permitido", "Bloqueado"],
+      ["Encuestas de Windows", "Permitido", "Bloqueado"],
+      ["Widgets", "Permitido", "Bloqueado"],
+      ["IA en Paint", "Permitido", "Bloqueado"],
     ],
   },
 };
@@ -135,10 +135,10 @@ async function main() {
   };
   const manual = async (page) => {
     await page.click("[data-go=ai]");
-    await page.click("[data-switch=copilot]");
+    await page.click("[data-switch=paint-ai]");
     await page.click("[data-go=privacy]");
-    await page.click("[data-switch=ads-id]");
-    await page.click("[data-switch=start-tips]");
+    await page.click("[data-switch=advertising-id]");
+    await page.click("[data-switch=activity-history]");
   };
 
   const jobs = [];

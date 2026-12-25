@@ -55,6 +55,10 @@ jobs:
       - name: Tests
         run: cargo test --workspace --locked
 
+      # This machine is thrown away afterwards, so it is safe to really change it.
+      - name: Apply and undo every setting on the real registry
+        run: cargo test -p winclean-core --test real_windows --locked -- --ignored --nocapture
+
       - name: Build the installer
         run: npm run tauri build -- -- --locked
 
@@ -81,6 +85,10 @@ jobs:
           if ($app.HasExited) { throw "WinClean closed on start with code $($app.ExitCode)" }
           "Window title: '$($app.MainWindowTitle)'"
           if ($app.MainWindowTitle -ne "WinClean") { throw "Main window not found" }
+          # Server has no System Restore: the helper must say so (2), not crash.
+          $helper = Start-Process "$env:ProgramFiles\WinClean\winclean.exe" -ArgumentList "--create-restore-point" -Wait -PassThru
+          "Restore point helper: $($helper.ExitCode)"
+          if ($helper.ExitCode -notin 0, 2) { throw "The restore point helper failed" }
           Add-Type -AssemblyName System.Drawing, System.Windows.Forms
           $area = [Windows.Forms.Screen]::PrimaryScreen.Bounds
           $image = New-Object Drawing.Bitmap $area.Width, $area.Height
