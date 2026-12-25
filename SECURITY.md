@@ -13,7 +13,9 @@ how to repeat it and in which version. Only the latest release gets fixes.
 - Escribir algo que no está en el catálogo · Writing anything that is not in the catalog
 - Que un usuario sin permisos altere lo que se restaura · A standard user changing what gets restored
 - Que «Deshacer» no devuelva el valor anterior · "Undo" not bringing back the previous value
-- Borrar algo fuera de los sitios de Limpieza · Deleting anything outside the Cleanup places
+- Borrar algo que no sea de Limpieza ni un resto elegido por el usuario · Deleting anything that is neither from Cleanup nor a
+  leftover the user picked
+- Que un desinstalador ajeno se abra con los permisos de WinClean · Another program's uninstaller running with WinClean's rights
 - Instalar como actualización algo que no sea la última versión publicada aquí · Installing as an update anything other than the
   latest version published here
 - Cualquier otra conexión a internet desde la app · Any other internet connection made by the app

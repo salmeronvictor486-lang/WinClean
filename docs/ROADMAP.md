@@ -10,6 +10,7 @@ Sin fechas prometidas. · No promised dates.
 
 ## Hecho en la 0.3.0 · Done in 0.3.0
 
+- [x] Desinstalador de programas con búsqueda de restos · Program uninstaller that looks for leftovers
 - [x] Aviso si algo vuelve a activar un ajuste · Notice when something switches a setting back on
 - [x] Buscador de ajustes · Search
 - [x] Lista de cambios para otro PC · List of changes for another PC
@@ -26,6 +27,7 @@ Sin fechas prometidas. · No promised dates.
 ## Ideas
 
 - [ ] Más idiomas · More languages
+- [ ] Restos de servicios y tareas programadas · Leftovers in services and scheduled tasks
 - [ ] Apagar programas de arranque desde la app, si Microsoft documenta cómo · Switch off startup programs from the app, if
   Microsoft documents how
 

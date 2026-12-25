@@ -4,10 +4,14 @@ import type {
   AppInfo,
   Cleaned,
   Found,
+  Leftover,
   Outcome,
   Overview,
+  Program,
+  Removed,
   RestorePoint,
   SettingsPage,
+  Started,
   UpdateCheck,
 } from "./types";
 
@@ -62,6 +66,49 @@ export async function clean(ids: string[]): Promise<Cleaned[]> {
     return (await import("./mock")).mockClean(ids);
   }
   return invoke<Cleaned[]>("clean", { ids });
+}
+
+export async function getPrograms(): Promise<Program[]> {
+  if (import.meta.env.VITE_MOCK === "1") {
+    return (await import("./mock")).mockPrograms();
+  }
+  return invoke<Program[]>("programs");
+}
+
+/** Fails with an `UninstallProblem`, like the next ones. */
+export async function uninstall(id: string): Promise<Started> {
+  if (import.meta.env.VITE_MOCK === "1") {
+    return (await import("./mock")).mockUninstall(id);
+  }
+  return invoke<Started>("uninstall", { id });
+}
+
+export async function uninstallFinished(): Promise<boolean> {
+  if (import.meta.env.VITE_MOCK === "1") {
+    return (await import("./mock")).mockUninstallFinished();
+  }
+  return invoke<boolean>("uninstall_finished");
+}
+
+export async function findLeftovers(): Promise<Leftover[]> {
+  if (import.meta.env.VITE_MOCK === "1") {
+    return (await import("./mock")).mockFindLeftovers();
+  }
+  return invoke<Leftover[]>("find_leftovers");
+}
+
+export async function removeLeftovers(ids: number[]): Promise<Removed> {
+  if (import.meta.env.VITE_MOCK === "1") {
+    return (await import("./mock")).mockRemoveLeftovers(ids);
+  }
+  return invoke<Removed>("remove_leftovers", { ids });
+}
+
+export async function restoreRegistry(id: string): Promise<boolean> {
+  if (import.meta.env.VITE_MOCK === "1") {
+    return (await import("./mock")).mockRestoreRegistry(id);
+  }
+  return invoke<boolean>("restore_registry", { id });
 }
 
 export async function openSettingsPage(page: SettingsPage): Promise<boolean> {

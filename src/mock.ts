@@ -1,6 +1,6 @@
 // SIMULATED PC, only bundled when VITE_MOCK=1 (screenshots / browser preview).
 // The settings are the real catalog (`npm run generate`), but nothing is
-// changed anywhere. URL options: ?admin=0 ?edition=home ?fail=<id> ?restore=disabled ?store=1 ?hz=ok ?update=<version>|failed ?reverted=<id>
+// changed anywhere. URL options: ?admin=0 ?edition=home ?fail=<id> ?restore=disabled ?store=1 ?hz=ok ?update=<version>|failed ?reverted=<id> ?uninstall=<problem> ?slow=1
 import { version } from "../package.json";
 import cleanup from "./mock-cleanup.json";
 import catalog from "./mock-settings.json";
@@ -9,11 +9,16 @@ import type {
   Cleaned,
   Found,
   HistoryEntry,
+  Leftover,
   Outcome,
   Overview,
+  Program,
+  Removed,
   RestorePoint,
   Setting,
   StartupProgram,
+  Started,
+  UninstallProblem,
   UpdateCheck,
   UpdateProblem,
   Usage,
@@ -63,7 +68,7 @@ export function mockAppInfo(): AppInfo {
 }
 
 export function mockOverview(): Overview {
-  return { settings: settings.map((s) => ({ ...s })), history: [...history], before, now: usage, cleanup, display, disk: { ...disk }, startup };
+  return { settings: settings.map((s) => ({ ...s })), history: [...history], before, now: usage, cleanup, display, disk: { ...disk }, startup, restorable: [...restorable] };
 }
 
 async function change(ids: string[], blocked: boolean): Promise<Outcome[]> {
@@ -118,6 +123,92 @@ export async function mockClean(ids: string[]): Promise<Cleaned[]> {
     ...history,
   ];
   return cleaned;
+}
+
+const mb = 1024 ** 2;
+const program = (name: string, publisher: string, version: string, size: number | null, installed: string | null, more: Partial<Program> = {}): Program => ({
+  id: `pc:${name}`, name, publisher, version, bytes: size === null ? null : size * mb, installed,
+  store: false, shared: false, broken: false, ...more,
+});
+// Invented programs: no real brands in screenshots.
+let programs: Program[] = [
+  program("Atlas Maps", "Northwind", "4.2.0", 612, "2026-03-14"),
+  program("Bluebird Chat", "Bluebird Labs", "9.8.1", 384, "2026-11-02"),
+  program("Cobalt Studio 2025", "Cobalt Software", "25.3", 4210, "2025-09-20"),
+  program("Daily Notes", "Paperplane", "2.6.4.0", null, null, { store: true }),
+  program("Ember Player", "Ember", "3.0.7", 96, "2024-01-30"),
+  program("Fjord Racing", "Glacier Games", "1.14", 38400, "2026-08-08"),
+  program("Harbor VPN", "Harbor", "7.1.2", 148, "2025-05-11", { broken: true }),
+  program("Microsoft Visual C++ 2015-2022 Redistributable (x64)", "Microsoft Corporation", "14.40.33810", 21, "2025-02-03", { shared: true }),
+  program("Weather Tiles", "Paperplane", "1.9.0.0", null, null, { store: true }),
+];
+let removing: Program | null = null;
+let looks = 0;
+let left: Leftover[] = [];
+const restorable: string[] = [];
+
+const remember = (entry: Omit<HistoryEntry, "at" | "ok">): void => {
+  history = [{ at: Math.floor(Date.now() / 1000), ok: true, ...entry }, ...history];
+};
+
+export async function mockPrograms(): Promise<Program[]> {
+  await wait(300);
+  return programs.map((p) => ({ ...p }));
+}
+
+export async function mockUninstall(id: string): Promise<Started> {
+  await wait(300);
+  const problem = params.get("uninstall");
+  if (problem) throw problem as UninstallProblem;
+  removing = programs.find((p) => p.id === id) ?? null;
+  if (!removing) throw "not-found" satisfies UninstallProblem;
+  looks = 0;
+  if (!removing.store) return removing.broken ? "no-uninstaller" : "open";
+  programs = programs.filter((p) => p.id !== id);
+  remember({ id: "uninstall", kind: "uninstall", name: removing.name });
+  return "done";
+}
+
+/** As if the user took a moment in the uninstaller. */
+export async function mockUninstallFinished(): Promise<boolean> {
+  return !params.has("slow") && ++looks > 1;
+}
+
+export async function mockFindLeftovers(): Promise<Leftover[]> {
+  await wait(300);
+  if (!removing || removing.store) return [];
+  const { name, publisher, id } = removing;
+  programs = programs.filter((p) => p.id !== id);
+  remember({ id: "uninstall", kind: "uninstall", name });
+  if (name === "Ember Player") return (left = []);
+  const all: Omit<Leftover, "id">[] = [
+    { kind: "program", place: ["C:", "Program Files", name].join("\\"), bytes: 48 * mb, files: 73, ticked: true },
+    { kind: "shortcut", place: ["C:", "Users", "Public", "Desktop", `${name}.lnk`].join("\\"), bytes: 2048, files: 1, ticked: true },
+    { kind: "startup", place: ["HKEY_CURRENT_USER", "Software", "Microsoft", "Windows", "CurrentVersion", `Run → ${name}`].join("\\"), bytes: 0, files: 0, ticked: true },
+    { kind: "registry", place: ["HKEY_CURRENT_USER", "Software", publisher, name].join("\\"), bytes: 0, files: 0, ticked: true },
+    { kind: "data", place: ["C:", "Users", "You", "AppData", "Roaming", name].join("\\"), bytes: 312 * mb, files: 1284, ticked: false },
+  ];
+  left = all.map((l, i) => ({ id: i, ...l }));
+  return left;
+}
+
+export async function mockRemoveLeftovers(ids: number[]): Promise<Removed> {
+  await wait(300);
+  const picked = left.filter((l) => ids.includes(l.id));
+  const stays = (l: Leftover): boolean => params.get("fail") === l.kind;
+  const done = picked.filter((l) => !stays(l));
+  const id = `removed-${Date.now()}`;
+  if (done.some((l) => l.kind === "registry" || l.kind === "startup")) restorable.push(id);
+  if (done.length) remember({ id, kind: "leftovers", name: removing?.name ?? "", bytes: done.reduce((n, l) => n + l.bytes, 0) });
+  return { done, kept: picked.filter(stays) };
+}
+
+export async function mockRestoreRegistry(id: string): Promise<boolean> {
+  await wait(300);
+  const at = restorable.indexOf(id);
+  if (at < 0) return false;
+  restorable.splice(at, 1);
+  return true;
 }
 
 export async function mockRestorePoint(): Promise<RestorePoint> {

@@ -11,6 +11,7 @@ pub enum SettingsPage {
     Display,
     GameMode,
     StartupApps,
+    InstalledApps,
 }
 
 impl SettingsPage {
@@ -20,6 +21,7 @@ impl SettingsPage {
             Self::Display => "ms-settings:display-advanced",
             Self::GameMode => "ms-settings:gaming-gamemode",
             Self::StartupApps => "ms-settings:startupapps",
+            Self::InstalledApps => "ms-settings:appsfeatures",
         }
     }
 

@@ -20,6 +20,10 @@ pub enum Kind {
     Undo,
     /// Files deleted for good.
     Clean,
+    /// A program was uninstalled.
+    Uninstall,
+    /// What it left behind was removed.
+    Leftovers,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -29,9 +33,12 @@ pub struct Entry {
     pub id: String,
     pub kind: Kind,
     pub ok: bool,
-    /// Only for [`Kind::Clean`].
+    /// Only when files were removed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub bytes: Option<u64>,
+    /// Name of the program, as it was: it is not in any catalog.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -78,6 +85,7 @@ pub fn record(
             kind,
             ok: o.changed,
             bytes: None,
+            name: None,
         });
     add(registry, entries.collect())
 }
@@ -94,8 +102,29 @@ pub fn record_clean(registry: &impl Registry, cleaned: &[Cleaned], at: u64) -> i
             kind: Kind::Clean,
             ok: c.problem.is_none(),
             bytes: Some(c.size.bytes),
+            name: None,
         });
     add(registry, entries.collect())
+}
+
+/// Adds a program that was uninstalled, or its leftovers. `id` is the one of the
+/// copy of its keys, if there is one.
+pub fn record_program(
+    registry: &impl Registry,
+    kind: Kind,
+    id: &str,
+    name: &str,
+    bytes: Option<u64>,
+) -> io::Result<()> {
+    let entry = Entry {
+        at: now(),
+        id: id.to_owned(),
+        kind,
+        ok: true,
+        bytes,
+        name: Some(name.chars().take(120).collect()),
+    };
+    add(registry, vec![entry])
 }
 
 fn add(registry: &impl Registry, mut entries: Vec<Entry>) -> io::Result<()> {

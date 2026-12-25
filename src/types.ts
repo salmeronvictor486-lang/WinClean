@@ -97,10 +97,12 @@ export interface HistoryEntry {
   /** Seconds since 1970. */
   at: number;
   id: string;
-  kind: "apply" | "undo" | "clean";
+  kind: "apply" | "undo" | "clean" | "uninstall" | "leftovers";
   ok: boolean;
-  /** Only when cleaning. */
+  /** Only when files were removed. */
   bytes?: number;
+  /** Name of the program, for "uninstall" and "leftovers". */
+  name?: string;
 }
 
 export interface Overview {
@@ -116,6 +118,8 @@ export interface Overview {
   /** The drive that has Windows. */
   disk: { freeBytes: number; totalBytes: number } | null;
   startup: StartupProgram[];
+  /** Entries of the history whose registry keys can still come back. */
+  restorable: string[];
 }
 
 /** Something that starts with Windows. WinClean only lists it. */
@@ -162,6 +166,51 @@ export type UpdateCheck =
 
 export type UpdateProblem = "not-admin" | "nothing-new" | "download-failed" | "wrong-file" | "start-failed";
 
-export type SettingsPage = "storage" | "display" | "game-mode" | "startup-apps";
+/** Something installed. All of its texts come from this PC. */
+export interface Program {
+  id: string;
+  name: string;
+  publisher: string;
+  version: string;
+  bytes: number | null;
+  /** 2026-12-25 */
+  installed: string | null;
+  store: boolean;
+  /** Other programs may need it. */
+  shared: boolean;
+  /** Its uninstaller is gone. */
+  broken: boolean;
+}
+
+/** open: its own uninstaller is open. done: nothing else to do. */
+export type Started = "open" | "done" | "no-uninstaller";
+
+export type UninstallProblem =
+  | "not-admin"
+  | "not-found"
+  | "start-failed"
+  | "remove-failed"
+  | "still-installed"
+  | "other-account"
+  | "read-failed";
+
+export type LeftoverKind = "program" | "shortcut" | "startup" | "registry" | "data";
+
+export interface Leftover {
+  id: number;
+  kind: LeftoverKind;
+  place: string;
+  bytes: number;
+  files: number;
+  ticked: boolean;
+}
+
+export interface Removed {
+  done: Leftover[];
+  /** In use or protected, so they stay. */
+  kept: Leftover[];
+}
+
+export type SettingsPage = "storage" | "display" | "game-mode" | "startup-apps" | "installed-apps";
 
 export type RestorePoint = "ready" | "disabled" | "failed";

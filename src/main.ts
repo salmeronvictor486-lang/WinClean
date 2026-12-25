@@ -4,13 +4,19 @@ import {
   checkUpdate,
   clean,
   createRestorePoint,
+  findLeftovers,
   getAppInfo,
   getOverview,
+  getPrograms,
   installUpdate,
   isPreview,
   openSettingsPage,
+  removeLeftovers,
+  restoreRegistry,
   scanCleanup,
   undoSettings,
+  uninstall,
+  uninstallFinished,
   windowAction,
   type WindowAction,
 } from "./api";
@@ -21,13 +27,19 @@ import type {
   CategoryId,
   Cleaned,
   Found,
+  Leftover,
+  LeftoverKind,
   LevelId,
   Mode,
   Outcome,
   Overview,
+  Program,
+  Removed,
   Setting,
   SettingsPage,
+  Started,
   Undo,
+  UninstallProblem,
   UpdateCheck,
   UpdateProblem,
   Usage,
@@ -47,6 +59,12 @@ const MODES: Mode[] = [...LEVELS, "manual"];
 /** Settings of other categories that also help while playing. */
 const ALSO_FOR_GAMES = ["background-apps", "widgets", "edge-startup", "window-animations"];
 
+type Sort = "name" | "bytes" | "installed";
+const SORTS: Sort[] = ["name", "bytes", "installed"];
+
+/** What the user may miss goes last. */
+const KINDS: LeftoverKind[] = ["program", "shortcut", "startup", "registry", "data"];
+
 type Theme = "system" | "light" | "dark";
 const THEMES: Theme[] = ["system", "light", "dark"];
 
@@ -58,6 +76,12 @@ type View =
   | "cleanup"
   | "clean-confirm"
   | "clean-result"
+  | "programs"
+  | "uninstall-confirm"
+  | "uninstall-wait"
+  | "uninstall-problem"
+  | "uninstall-result"
+  | "leftovers"
   | "review"
   | "active"
   | "history"
@@ -98,6 +122,24 @@ const state = {
   display: null as Overview["display"],
   disk: null as Overview["disk"],
   startup: [] as Overview["startup"],
+  restorable: [] as Overview["restorable"],
+  /** `null` while the list is being read. */
+  programs: null as Program[] | null,
+  programsFailed: false,
+  programQuery: "",
+  sort: "name" as Sort,
+  /** The one being uninstalled. */
+  program: null as Program | null,
+  uninstallRestore: false,
+  uninstallProblem: "start-failed" as UninstallProblem,
+  leftovers: [] as Leftover[],
+  toRemove: new Set<number>(),
+  /** `null` if there was nothing to remove. */
+  removed: null as Removed | null,
+  /** Result of the last "Bring back registry". */
+  broughtBack: null as "yes" | "no" | null,
+  /** What goes on after a restore point fails. */
+  restoringFor: "apply" as "apply" | "uninstall",
   /** `null` until it has been worked out. */
   found: null as Found[] | null,
   scanFailed: false,
@@ -108,7 +150,7 @@ const state = {
   checkingUpdate: false,
   updateProblem: null as UpdateProblem | null,
   autoUpdate: localStorage.getItem("winclean.updates") !== "off",
-  busy: "apply" as "restore" | "apply" | "undo" | "clean" | "update",
+  busy: "apply" as keyof (typeof strings)["es"]["working"],
   restoreProblem: "failed" as "disabled" | "failed",
   result: { kind: "apply" as "apply" | "undo", outcomes: [] as Outcome[], crashed: false },
   selected: new Set<string>(),
@@ -684,6 +726,198 @@ function cleanResultView(): string {
     </footer>`;
 }
 
+/** Programs that match the box, in the chosen order. */
+function programList(): Program[] {
+  const words = plain(state.programQuery).split(/\s+/).filter(Boolean);
+  const list = (state.programs ?? []).filter((p) => {
+    const text = plain(`${p.name} ${p.publisher}`);
+    return words.every((word) => text.includes(word));
+  });
+  const { sort } = state;
+  const byName = (a: Program, b: Program): number => a.name.localeCompare(b.name, state.lang);
+  if (sort === "bytes") return list.sort((a, b) => (b.bytes ?? -1) - (a.bytes ?? -1) || byName(a, b));
+  if (sort === "installed") {
+    return list.sort((a, b) => (b.installed ?? "").localeCompare(a.installed ?? "") || byName(a, b));
+  }
+  return list.sort(byName);
+}
+
+/** Everything about a program is written by the program: never HTML. */
+function programFacts(p: Program): string {
+  const day = p.installed ? new Date(`${p.installed}T00:00:00`) : null;
+  const date =
+    day && !Number.isNaN(day.getTime())
+      ? new Intl.DateTimeFormat(state.lang, { dateStyle: "medium" }).format(day)
+      : "";
+  return [p.publisher, p.version, date].filter(Boolean).map(escape).join(" · ");
+}
+
+function programResults(): string {
+  const t = strings[state.lang].programs;
+  if (state.programsFailed) return `<p class="notice" role="status">${t.failed}</p>`;
+  if (!state.programs) return `<p class="lead" role="status">${t.loading}</p>`;
+  const list = programList();
+  if (!list.length) return `<p class="lead" role="status">${t.none}</p>`;
+  const off = state.info?.isElevated ? "" : " disabled";
+  const rows = list
+    .map((p) => {
+      const marks = [p.store && t.store, p.shared && t.shared, p.broken && t.broken].filter(Boolean);
+      const name = escape(p.name);
+      return `
+      <li class="program">
+        <span class="initial" aria-hidden="true">${escape([...p.name][0]?.toUpperCase() ?? "")}</span>
+        <span class="change-main">
+          <span class="change-name">${name}</span>
+          <span class="change-loses">${programFacts(p)}</span>
+          ${marks.length ? `<span class="mark-text${p.shared || p.broken ? " warn" : ""}">${marks.join(" · ")}</span>` : ""}
+        </span>
+        <span class="program-size">${p.bytes === null ? t.noSize : size(p.bytes)}</span>
+        <button class="small" data-key="program-${escape(p.id)}" data-program="${escape(p.id)}" aria-label="${t.uninstall}: ${name}"${off}>${t.uninstall}</button>
+      </li>`;
+    })
+    .join("");
+  return `<p class="total" role="status">${t.count(list.length)}</p><ul class="changes programs">${rows}</ul>`;
+}
+
+function programsView(): string {
+  const t = strings[state.lang].programs;
+  const orders = SORTS.map(
+    (id) =>
+      `<button data-key="sort-${id}" data-sort="${id}" aria-pressed="${state.sort === id}">${t.sort[id]}</button>`,
+  ).join("");
+  return `
+    <div class="page">
+      <h1>${t.title}</h1>
+      <p class="lead">${t.lead}</p>
+      <div class="filter">
+        <input type="search" data-key="program-query" data-program-query aria-label="${t.filter}" placeholder="${t.filter}" value="${escape(state.programQuery)}" spellcheck="false" autocomplete="off">
+        <div class="lang" role="group" aria-label="${t.sortLabel}">${orders}</div>
+      </div>
+      <div id="programs">${programResults()}</div>
+    </div>`;
+}
+
+function uninstallConfirmView(): string {
+  const t = strings[state.lang];
+  const { program } = state;
+  if (!program) return programsView();
+  const steps = program.store ? t.programs.storeSteps : program.broken ? t.programs.brokenSteps : t.programs.steps;
+  return `
+    <div class="page">
+      <button class="back" data-key="back" data-go="programs-again">${icon("back")}${t.back}</button>
+      <h1>${t.programs.confirm(escape(program.name))}</h1>
+      <p class="lead">${programFacts(program)}</p>
+      ${program.shared ? `<p class="notice">${t.programs.sharedNote}</p>` : ""}
+      <ol class="areas steps next">${steps.map((s, i) => `<li><b>${i + 1}</b><span>${s}</span></li>`).join("")}</ol>
+    </div>
+    <footer class="bar">
+      <label class="restore"><input type="checkbox" data-key="uninstall-restore" data-uninstall-restore${state.uninstallRestore ? " checked" : ""}><span>${t.restorePoint}<small>${t.restoreNote}</small></span></label>
+      <span class="summary"></span>
+      <button class="primary danger" data-key="uninstall" data-run="uninstall">${program.broken ? t.programs.look : t.programs.uninstall}</button>
+    </footer>`;
+}
+
+function uninstallWaitView(): string {
+  const t = strings[state.lang].programs;
+  return `
+    <div class="page center" role="status">
+      <span class="spinner" aria-hidden="true"></span>
+      <h1>${t.waiting(escape(state.program?.name ?? ""))}</h1>
+      <p>${t.waitingBody}</p>
+    </div>
+    <footer class="bar">
+      <p class="never">${t.cancelNote}</p>
+      <button class="small" data-key="back" data-go="programs">${t.cancel}</button>
+    </footer>`;
+}
+
+function uninstallProblemView(): string {
+  const t = strings[state.lang];
+  return `
+    <div class="page">
+      <button class="back" data-key="back" data-go="programs">${icon("back")}${t.back}</button>
+      <h1>${state.uninstallProblem === "other-account" || state.uninstallProblem === "read-failed" ? t.programs.removed(escape(state.program?.name ?? "")) : t.programs.problemTitle}</h1>
+      <p class="lead" role="alert">${t.programs.problems[state.uninstallProblem]}</p>
+    </div>
+    <footer class="bar">
+      <p class="never"></p>
+      ${state.uninstallProblem === "start-failed" || state.uninstallProblem === "remove-failed" ? openButton("installed-apps", t.programs.openWindows) : ""}
+      <button class="primary" data-key="again" data-go="programs">${t.programs.another}</button>
+    </footer>`;
+}
+
+function leftoversView(): string {
+  const t = strings[state.lang].programs;
+  const { leftovers, toRemove } = state;
+  const picked = leftovers.filter((l) => toRemove.has(l.id));
+  const groups = KINDS.filter((kind) => leftovers.some((l) => l.kind === kind))
+    .map((kind) => {
+      const rows = leftovers
+        .filter((l) => l.kind === kind)
+        .map(
+          (l) => `
+          <li><label class="change left">
+            <input type="checkbox" data-key="left-${l.id}" data-left="${l.id}"${toRemove.has(l.id) ? " checked" : ""}>
+            <code>${escape(l.place)}</code>
+            <span class="change-state">${l.files ? size(l.bytes) : ""}</span>
+          </label></li>`,
+        )
+        .join("");
+      return `
+        <h2 class="section">${t.kinds[kind].title}</h2>
+        <p class="lead">${t.kinds[kind].body}</p>
+        <ul class="changes">${rows}</ul>`;
+    })
+    .join("");
+  const every = picked.length === leftovers.length;
+  return `
+    <div class="page">
+      <h1>${t.leftTitle(leftovers.length, escape(state.program?.name ?? ""))}</h1>
+      <p class="lead">${t.leftBody}</p>
+      <p class="copy"><button class="small" data-key="left-all" data-left-all="${every ? "none" : "all"}">${every ? t.noneButton : t.all}</button></p>
+      ${groups}
+    </div>
+    <footer class="bar">
+      <p class="never" role="status">${total(picked) ? t.summary(size(total(picked))) : ""}</p>
+      <button class="small" data-key="back" data-go="programs">${t.leave}</button>
+      <button class="primary" data-key="remove-left" data-run="remove-leftovers"${picked.length ? "" : " disabled"}>${t.remove(picked.length)}</button>
+    </footer>`;
+}
+
+function uninstallResultView(): string {
+  const t = strings[state.lang];
+  const { removed, program } = state;
+  const row = (l: Leftover, ok: boolean): string => `
+    <li class="outcome ${ok ? "good" : "bad"}">
+      ${icon(ok ? "check" : "close")}
+      <span class="change-main"><code>${escape(l.place)}</code>${ok ? "" : `<span class="change-loses">${t.programs.kept}</span>`}</span>
+      <span>${ok && l.files ? size(l.bytes) : ""}</span>
+    </li>`;
+  const title = !removed
+    ? t.programs.removed(escape(program?.name ?? ""))
+    : removed.done.length
+      ? t.programs.doneTitle(removed.done.length)
+      : t.programs.doneNone;
+  const body = !removed
+    ? program?.store
+      ? t.programs.storeClean
+      : t.programs.clean
+    : removed.done.length
+      ? t.programs.doneBody
+      : "";
+  return `
+    <div class="page">
+      <h1>${title}</h1>
+      <p class="lead" role="status">${body}</p>
+      ${removed ? `<ul class="changes">${removed.kept.map((l) => row(l, false)).join("")}${removed.done.map((l) => row(l, true)).join("")}</ul>` : ""}
+    </div>
+    <footer class="bar">
+      <p class="never"></p>
+      <button class="small" data-key="finish" data-go="home">${t.finish}</button>
+      <button class="primary" data-key="again" data-go="programs">${t.programs.another}</button>
+    </footer>`;
+}
+
 function activeView(): string {
   const t = strings[state.lang];
   const list = undoable();
@@ -720,8 +954,9 @@ function historyView(): string {
       const freed = e.ok && e.bytes ? ` · ${size(e.bytes)}` : "";
       return `<li class="outcome ${e.ok ? "good" : "bad"}">
         ${icon(e.ok ? (e.kind === "undo" ? "active" : "check") : "close")}
-        <span class="change-name">${setting ? setting.name[state.lang] : escape(e.id)}</span>
+        <span class="change-name">${setting ? setting.name[state.lang] : escape(e.name ?? e.id)}</span>
         <span>${e.ok ? t.historyKind[e.kind] : t.historyFailed[e.kind]}${freed} · ${date.format(e.at * 1000)}</span>
+        ${state.restorable.includes(e.id) ? `<button class="small" data-key="registry-${escape(e.id)}" data-registry="${escape(e.id)}"${state.info?.isElevated ? "" : " disabled"}>${t.programs.restore}</button>` : ""}
       </li>`;
     })
     .join("");
@@ -739,6 +974,7 @@ function historyView(): string {
       </table>
       <p class="notice">${t.usageNote}</p>
       <h2 class="section">${t.history}</h2>
+      ${state.broughtBack ? `<p class="notice" role="status">${state.broughtBack === "yes" ? t.programs.restored : t.programs.restoreFailed}</p>` : ""}
       ${entries ? `<ul class="changes log">${entries}</ul>` : `<p class="lead">${t.historyEmpty}</p>`}
     </div>`;
 }
@@ -790,15 +1026,16 @@ function busyView(): string {
 
 function restoreProblemView(): string {
   const t = strings[state.lang];
+  const forPrograms = state.restoringFor === "uninstall";
   return `
     <div class="page">
       <h1>${t.restoreProblem[state.restoreProblem]}</h1>
-      <p class="lead">${t.restoreBody}</p>
+      <p class="lead">${forPrograms ? t.programs.restoreBody : t.restoreBody}</p>
     </div>
     <footer class="bar">
       <p class="never"></p>
-      <button class="small" data-key="back" data-go="review-again">${t.back}</button>
-      <button class="primary" data-key="go-on" data-run="go-on">${t.goOn}</button>
+      <button class="small" data-key="back" data-go="${forPrograms ? "uninstall-again" : "review-again"}">${t.back}</button>
+      <button class="primary" data-key="go-on" data-run="go-on">${forPrograms ? t.programs.goOn : t.goOn}</button>
     </footer>`;
 }
 
@@ -846,6 +1083,18 @@ function mainView(view: View): string {
       return cleanConfirmView();
     case "clean-result":
       return cleanResultView();
+    case "programs":
+      return programsView();
+    case "uninstall-confirm":
+      return uninstallConfirmView();
+    case "uninstall-wait":
+      return uninstallWaitView();
+    case "uninstall-problem":
+      return uninstallProblemView();
+    case "uninstall-result":
+      return uninstallResultView();
+    case "leftovers":
+      return leftoversView();
     case "gaming":
       return gamingView();
     case "review":
@@ -887,12 +1136,12 @@ function render(): void {
   applyTheme();
 
   const busy = view === "busy";
-  const navItem = (id: "home" | "cleanup" | "active" | "history" | CategoryId, label: string): string => {
+  const navItem = (id: "home" | "cleanup" | "programs" | "active" | "history" | CategoryId, label: string): string => {
     const picked =
       id === "active"
         ? undoable().length
         : changesFor("manual").filter((c) => c.category === id).length;
-    const active = view === id || ((view === "review" || view === "list") && id === state.cameFrom) || (view === "clean-confirm" && id === "cleanup");
+    const active = view === id || ((view === "review" || view === "list") && id === state.cameFrom) || (view === "clean-confirm" && id === "cleanup") || (id === "programs" && (view === "leftovers" || view.startsWith("uninstall-")));
     return `<button class="nav-item" data-key="nav-${id}" data-go="${id}"${active ? ' aria-current="page"' : ""}${busy ? " disabled" : ""}>${icon(id)}${label}${picked ? `<span class="count">${picked}</span>` : ""}</button>`;
   };
 
@@ -934,6 +1183,7 @@ function render(): void {
     <nav class="sidebar">
       ${navItem("home", t.home)}
       ${navItem("cleanup", t.cleanup)}
+      ${navItem("programs", t.programs.nav)}
       ${navItem("gaming", t.categories.gaming)}
       ${navItem("active", t.active)}
       ${navItem("history", t.history)}
@@ -962,7 +1212,7 @@ function render(): void {
   }
   if (view === "list") updateListButton();
   if (focused) {
-    const again = root.querySelector<HTMLElement>(`[data-key="${focused}"]`);
+    const again = root.querySelector<HTMLElement>(`[data-key="${CSS.escape(focused)}"]`);
     again?.focus();
     if (caret && isTextBox(again)) again.setSelectionRange(...caret);
   }
@@ -1032,6 +1282,7 @@ async function startApply(): Promise<void> {
     const result = await createRestorePoint().catch(() => "failed" as const);
     if (result !== "ready") {
       state.restoreProblem = result;
+      state.restoringFor = "apply";
       state.view = "restore-problem";
       render();
       return;
@@ -1071,6 +1322,116 @@ async function cleanPicked(): Promise<void> {
     state.cleaned.crashed = true;
   }
   state.view = "clean-result";
+  render();
+}
+
+/** Reads the list every time the page is opened. Only the last answer counts. */
+async function loadPrograms(): Promise<void> {
+  state.programs = null;
+  state.programsFailed = false;
+  const look = ++programLooks;
+  try {
+    const list = await getPrograms();
+    if (look === programLooks) state.programs = list;
+  } catch (error: unknown) {
+    console.error("programs failed", error);
+    if (look === programLooks) state.programsFailed = true;
+  }
+  if (state.view === "programs") render();
+}
+let programLooks = 0;
+
+const pause = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
+
+function uninstallFailed(error: unknown, otherwise: UninstallProblem): void {
+  console.error("uninstall failed", error);
+  const known = strings[state.lang].programs.problems;
+  state.uninstallProblem = String(error) in known ? (error as UninstallProblem) : otherwise;
+  state.view = "uninstall-problem";
+  render();
+}
+
+function showBusy(what: typeof state.busy): void {
+  state.busy = what;
+  state.view = "busy";
+  render();
+}
+
+async function startUninstall(): Promise<void> {
+  if (state.uninstallRestore) {
+    showBusy("restore");
+    const result = await createRestorePoint().catch(() => "failed" as const);
+    if (result !== "ready") {
+      state.restoreProblem = result;
+      state.restoringFor = "uninstall";
+      state.view = "restore-problem";
+      render();
+      return;
+    }
+  }
+  await uninstallPicked();
+}
+
+/** Opens the uninstaller, waits for it and then looks for leftovers. */
+async function uninstallPicked(): Promise<void> {
+  const { program } = state;
+  if (!program) return;
+  showBusy("uninstall");
+  let started: Started;
+  try {
+    started = await uninstall(program.id);
+  } catch (error: unknown) {
+    uninstallFailed(error, "start-failed");
+    return;
+  }
+  state.removed = null;
+  if (started === "open") {
+    state.view = "uninstall-wait";
+    render();
+    const waiting = ++waits;
+    // Leaving the page stops the wait: the program may still be there.
+    do {
+      await pause(1500);
+      if (state.view !== "uninstall-wait" || waiting !== waits) return;
+    } while (!(await uninstallFinished().catch(() => false)));
+    // Many finish deleting files a moment after leaving the list.
+    await pause(1500);
+    if (state.view !== "uninstall-wait" || waiting !== waits) return;
+  }
+  showBusy("leftovers");
+  try {
+    state.leftovers = started === "done" ? [] : await findLeftovers();
+    await refresh();
+  } catch (error: unknown) {
+    uninstallFailed(error, "read-failed");
+    return;
+  }
+  state.toRemove = new Set(state.leftovers.filter((l) => l.ticked).map((l) => l.id));
+  state.view = state.leftovers.length ? "leftovers" : "uninstall-result";
+  render();
+}
+let waits = 0;
+
+async function removePicked(): Promise<void> {
+  const ids = [...state.toRemove];
+  showBusy("leftovers");
+  try {
+    state.removed = await removeLeftovers(ids);
+    await refresh();
+  } catch (error: unknown) {
+    uninstallFailed(error, "read-failed");
+    return;
+  }
+  state.view = "uninstall-result";
+  render();
+}
+
+async function bringBack(id: string): Promise<void> {
+  showBusy("registry");
+  const ok = await restoreRegistry(id).catch(() => false);
+  await refresh().catch((error: unknown) => console.error("refresh failed", error));
+  state.broughtBack = ok ? "yes" : "no";
+  state.view = "history";
   render();
 }
 
@@ -1136,6 +1497,28 @@ root.addEventListener("click", (event) => {
     void copy(what);
     return;
   }
+  const { program, sort, registry, leftAll } = button.dataset;
+  if (program) {
+    state.program = state.programs?.find((p) => p.id === program) ?? null;
+    state.uninstallRestore = false;
+    if (state.program) state.view = "uninstall-confirm";
+    render();
+    return;
+  }
+  if (sort) {
+    state.sort = sort as Sort;
+    render();
+    return;
+  }
+  if (leftAll) {
+    state.toRemove = new Set(leftAll === "all" ? state.leftovers.map((l) => l.id) : []);
+    render();
+    return;
+  }
+  if (registry) {
+    void bringBack(registry);
+    return;
+  }
   if ("themeNext" in button.dataset) {
     state.theme = THEMES[(THEMES.indexOf(state.theme) + 1) % THEMES.length] ?? "system";
     localStorage.setItem("winclean.theme", state.theme);
@@ -1149,6 +1532,15 @@ root.addEventListener("click", (event) => {
   if (go) {
     state.copied = null;
     state.justUpdated = false;
+    state.broughtBack = null;
+  }
+  if (task === "uninstall") {
+    void startUninstall();
+    return;
+  }
+  if (task === "remove-leftovers") {
+    void removePicked();
+    return;
   }
   if (task === "clean") {
     void cleanPicked();
@@ -1167,7 +1559,7 @@ root.addEventListener("click", (event) => {
     return;
   }
   if (task === "go-on") {
-    void applyPicked();
+    void (state.restoringFor === "uninstall" ? uninstallPicked() : applyPicked());
     return;
   }
   if (task === "undo-all" || undo) {
@@ -1190,6 +1582,11 @@ root.addEventListener("click", (event) => {
     state.view = "cleanup";
     void scan();
   }
+  else if (go === "programs") {
+    state.view = "programs";
+    void loadPrograms();
+  } else if (go === "programs-again") state.view = "programs";
+  else if (go === "uninstall-again") state.view = "uninstall-confirm";
   else if (go === "review-again") state.view = "review";
   else if (go === "review-manual") {
     state.mode = "manual";
@@ -1213,6 +1610,18 @@ root.addEventListener("change", (event) => {
   const id = input.dataset.pick;
   const toggled = input.dataset.switch;
   const place = input.dataset.clean;
+  if ("uninstallRestore" in input.dataset) {
+    state.uninstallRestore = input.checked;
+    render();
+    return;
+  }
+  if (input.dataset.left) {
+    const one = Number(input.dataset.left);
+    if (input.checked) state.toRemove.add(one);
+    else state.toRemove.delete(one);
+    render();
+    return;
+  }
   if ("autoUpdate" in input.dataset) {
     state.autoUpdate = input.checked;
     localStorage.setItem("winclean.updates", input.checked ? "on" : "off");
@@ -1247,6 +1656,10 @@ root.addEventListener("input", (event) => {
     state.query = box.value;
     const results = root.querySelector("#results");
     if (results) results.innerHTML = searchResults();
+  } else if ("programQuery" in box.dataset) {
+    state.programQuery = box.value;
+    const results = root.querySelector("#programs");
+    if (results) results.innerHTML = programResults();
   } else if ("paste" in box.dataset) {
     state.pasted = box.value;
     updateListButton();

@@ -10,9 +10,14 @@ use std::process::Command;
 use std::time::{Duration, SystemTime};
 use winclean_core::catalog::{Action, Scope, BALANCED, CATALOG, HIGH_PERFORMANCE};
 use winclean_core::journal::Kind;
+use winclean_core::leftovers::Kind as Left;
 use winclean_core::packages::{Packages, WindowsPackages};
 use winclean_core::power::{PowerPlans, WindowsPowerPlans};
-use winclean_core::{apply, clean, overview, scan_cleanup, undo, update, UpdateProblem};
+use winclean_core::{
+    apply, clean, find_leftovers, overview, programs, remove_leftovers, restore_registry,
+    scan_cleanup, undo, uninstall, uninstall_finished, update, Started, UninstallProblem,
+    UpdateProblem,
+};
 use winreg::enums::{HKEY_LOCAL_MACHINE, HKEY_USERS};
 use winreg::RegKey;
 
@@ -271,11 +276,178 @@ fn cleaning_deletes_only_what_is_old() {
 fn an_installed_app_is_found_and_removed() {
     let family = std::env::var("WINCLEAN_TEST_APP").expect("WINCLEAN_TEST_APP");
     assert!(WindowsPackages.is_installed(&family).unwrap());
-    WindowsPackages.remove(&family).unwrap();
+    let id = format!("app:{family}");
+    let app = programs().into_iter().find(|p| p.id == id).expect("listed");
+    println!("{app:?}");
+    assert!(app.store && !app.broken);
+    assert_eq!(uninstall(&id), Ok(Started::Done));
+    assert_eq!(find_leftovers(), Ok(Vec::new()));
+    assert!(programs().iter().all(|p| p.id != id));
     assert!(!WindowsPackages.is_installed(&family).unwrap());
     assert!(!WindowsPackages
         .is_installed("No.Such_8wekyb3d8bbwe")
         .unwrap());
+}
+
+/// A program of our own with an uninstaller as careless as many real ones.
+#[test]
+#[ignore = "installs and uninstalls a program"]
+fn a_program_is_uninstalled_and_its_leftovers_removed() {
+    let var = |name: &str| std::path::PathBuf::from(std::env::var(name).unwrap());
+    let run = |program: &str, args: &[&str]| {
+        let done = Command::new(program).args(args).output().unwrap();
+        assert!(done.status.success(), "{args:?} {done:?}");
+    };
+    let reg = |args: &[&str]| run("reg", args);
+    let maker = var("ProgramFiles").join("Cimaker");
+    let folder = maker.join("Cithing");
+    let settings = var("APPDATA").join("Cithing");
+    let other = var("APPDATA").join("Cithing Notes");
+    let menu = var("APPDATA").join(r"Microsoft\Windows\Start Menu\Programs\Cithing tools");
+    let shortcut = menu.join("Open it.lnk");
+    for place in [&folder, &settings, &other, &menu] {
+        std::fs::create_dir_all(place).unwrap();
+        std::fs::write(place.join("keep.txt"), "x".repeat(500)).unwrap();
+    }
+    std::fs::remove_file(menu.join("keep.txt")).unwrap();
+    let (exe, un) = (folder.join("cithing.exe"), folder.join("un.cmd"));
+    std::fs::copy(var("SystemRoot").join(r"System32\whoami.exe"), &exe).unwrap();
+    let entry = r"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Cithing_is1";
+    let script = format!(
+        "@del \"{}\"\r\n@if \"%~1\"==\"/ok yes\" reg delete {entry} /f\r\n",
+        exe.display()
+    );
+    std::fs::write(&un, script).unwrap();
+    let link = format!(
+        "$s = (New-Object -ComObject WScript.Shell).CreateShortcut('{}'); $s.TargetPath = '{}'; $s.Save()",
+        shortcut.display(),
+        exe.display()
+    );
+    run("powershell", &["-NoProfile", "-Command", &link]);
+    let command = format!("\"{}\" \"/ok yes\"", un.display());
+    for (name, value) in [
+        ("DisplayName", "Cithing 1.2.3"),
+        ("Publisher", "Cimaker, Inc."),
+        ("DisplayVersion", "1.2.3"),
+        ("UninstallString", command.as_str()),
+        ("InstallLocation", folder.to_str().unwrap()),
+    ] {
+        reg(&["add", entry, "/v", name, "/d", value, "/f"]);
+    }
+    let start = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run";
+    let start_command = format!("\"{}\" /hidden", exe.display());
+    reg(&["add", start, "/v", "Cithing", "/d", &start_command, "/f"]);
+    let mine = r"HKCU\Software\Cimaker\Cithing";
+    reg(&[
+        "add",
+        &format!(r"{mine}\Deep"),
+        "/v",
+        "Color",
+        "/d",
+        "red",
+        "/f",
+    ]);
+    reg(&[
+        "add",
+        mine,
+        "/v",
+        "Size",
+        "/t",
+        "REG_DWORD",
+        "/d",
+        "7",
+        "/f",
+    ]);
+    reg(&["add", r"HKCU\Software\Cimaker\Else", "/f"]);
+
+    let all = programs();
+    for p in &all {
+        println!("{} | {} | {} | {:?}", p.id, p.name, p.publisher, p.bytes);
+    }
+    let thing = all
+        .iter()
+        .find(|p| p.name == "Cithing 1.2.3")
+        .expect("listed");
+    assert!(!thing.store && !thing.broken && !thing.shared);
+    assert_eq!(uninstall("pc:nothing"), Err(UninstallProblem::NotFound));
+    assert_eq!(uninstall(&thing.id), Ok(Started::Open));
+    for _ in 0..60 {
+        if uninstall_finished() {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(500));
+    }
+    assert!(uninstall_finished(), "its uninstaller did not run");
+    assert!(!exe.exists());
+
+    // Its window closes a moment after its work is done.
+    std::thread::sleep(Duration::from_secs(2));
+    let left = find_leftovers().unwrap();
+    println!("{left:#?}");
+    let has = |kind: Left, place: &str| {
+        let found = left
+            .iter()
+            .find(|l| l.kind == kind && l.place.eq_ignore_ascii_case(place));
+        assert_eq!(found.expect(place).ticked, kind != Left::Data, "{place}");
+    };
+    has(Left::Program, folder.to_str().unwrap());
+    has(Left::Data, settings.to_str().unwrap());
+    has(Left::Shortcut, shortcut.to_str().unwrap());
+    has(
+        Left::Registry,
+        r"HKEY_CURRENT_USER\Software\Cimaker\Cithing",
+    );
+    has(
+        Left::Startup,
+        r"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run → Cithing",
+    );
+    assert_eq!(left.len(), 5);
+
+    let bin = || {
+        let found = scan_cleanup();
+        found
+            .into_iter()
+            .find(|f| f.id == "clean-recycle-bin")
+            .unwrap()
+            .size
+            .files
+    };
+    let before = bin();
+    let removed = remove_leftovers(&left.iter().map(|l| l.id).collect::<Vec<_>>()).unwrap();
+    assert!(
+        removed.kept.is_empty() && removed.done.len() == 5,
+        "{removed:#?}"
+    );
+    assert_eq!(bin(), before + 3, "not in the Recycle Bin");
+    for gone in [&folder, &maker, &settings, &menu] {
+        assert!(!gone.exists(), "{gone:?}");
+    }
+    assert!(other.join("keep.txt").exists());
+    let query = |place: &str, name: &str| reg_query(place, name);
+    let color = || query(&format!(r"{mine}\Deep"), "Color");
+    assert!(color().is_none() && query(start, "Cithing").is_none());
+    run("reg", &["query", r"HKCU\Software\Cimaker\Else"]);
+    // The same list does not serve twice.
+    assert_eq!(remove_leftovers(&[0, 1]).unwrap().done, []);
+
+    let after = overview();
+    let done = after
+        .history
+        .iter()
+        .find(|e| e.kind == Kind::Leftovers)
+        .unwrap();
+    assert_eq!(done.name.as_deref(), Some("Cithing 1.2.3"));
+    assert!(after.history.iter().any(|e| e.kind == Kind::Uninstall));
+    assert!(after.restorable.len() == 1 && after.restorable[0] == done.id);
+    assert!(!restore_registry("removed-1") && restore_registry(&done.id));
+    assert!(color().is_some_and(|c| c.ends_with("red")));
+    assert!(query(mine, "Size").is_some_and(|s| s.ends_with("0x7")));
+    assert!(query(start, "Cithing").is_some_and(|c| c.contains("/hidden")));
+    assert!(overview().restorable.is_empty());
+
+    reg(&["delete", start, "/v", "Cithing", "/f"]);
+    reg(&["delete", r"HKCU\Software\Cimaker", "/f"]);
+    std::fs::remove_dir_all(other).unwrap();
 }
 
 /// SHA-256 of the installer published as 0.1.0. Published files never change.
