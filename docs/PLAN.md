@@ -39,21 +39,23 @@ Telemetría, Copilot y Recall están comprobados en la documentación de Microso
 | Apps eliminadas | Deshacer significa reinstalar la app. Sus datos locales pueden perderse. Por eso no estarán en «Recomendado». |
 | Restauración | Crear un punto puede fallar si la protección del sistema está desactivada. La app lo avisará. |
 
-## Niveles para principiantes
+## Niveles y modo manual
 
-La pantalla de inicio ofrece tres niveles. Cada uno incluye el anterior.
+La pantalla de inicio ofrece tres niveles, y cada uno incluye el anterior. También hay un modo
+manual.
 
 | Nivel | Qué toca | Riesgo |
 |---|---|---|
 | Básico (el recomendado) | Publicidad, sugerencias y telemetría opcional | Solo bajo |
 | Intermedio | Además, funciones de IA y apps preinstaladas | Hasta medio |
 | Máximo | Además, arranque, servicios opcionales y efectos visuales | Hasta alto |
+| Manual | Solo lo que elija el usuario, uno a uno con interruptores | El de cada ajuste |
 
 - **Aviso previo.** Antes de aplicar se ve cada cambio: valor de ahora, valor después, qué se
-  pierde, riesgo y si se puede deshacer. Cada línea se puede desmarcar, y eso es el modo
-  personalizado.
+  pierde, riesgo y si se puede deshacer. Cada línea se puede desmarcar. El modo
+  manual pasa por el mismo aviso.
 - **Aviso posterior.** Al terminar se muestra qué se aplicó, qué falló y cómo deshacerlo.
-- **Lo que no tiene vuelta atrás nunca sale marcado.** Hay que marcarlo a mano.
+- **Lo que no tiene vuelta atrás nunca sale marcado.** Hay que elegirlo a mano.
 - **«Máximo» no se salta ninguna protección** ni promete una mejora concreta. La app enseñará las
   medidas reales de antes y después.
 
@@ -62,7 +64,7 @@ La pantalla de inicio ofrece tres niveles. Cada uno incluye el anterior.
 1. **Esqueleto** con CI, instalador y prueba de arranque.
 2. **Motor** de ajustes con deshacer, simulación y tests. De 8 a 10 ajustes de riesgo bajo, sobre
    todo de privacidad y publicidad. Permisos explícitos para cada orden que escriba.
-3. **Panel completo**: los tres niveles, avisos, historial, «Deshacer todo», antes y después, y más ajustes.
+3. **Panel completo**: los tres niveles, modo manual, avisos, historial, «Deshacer todo», antes y después, y más ajustes.
 4. **Revisión de seguridad**, README con capturas y primera versión como borrador.
 
 Cada fase termina con un pull request y espera aprobación.

@@ -1,4 +1,4 @@
-import type { CategoryId, LevelId, Risk, Undo, WindowsGeneration } from "./types";
+import type { CategoryId, LevelId, Mode, Risk, Undo, WindowsGeneration } from "./types";
 
 export type Lang = "es" | "en";
 
@@ -9,13 +9,17 @@ export interface Strings {
   homeTitle: string;
   homeBody: string;
   levelsLabel: string;
-  levels: Record<LevelId, { name: string; hint: string; body: string }>;
+  levels: Record<Mode, { name: string; hint: string; body: string }>;
   areas: { from: LevelId; text: string }[];
   included: string;
   notIncluded: string;
   never: string;
   review: (n: number) => string;
   notReady: string;
+  choose: string;
+  manualSteps: string[];
+  manualLead: string;
+  picked: (n: number) => string;
   reviewTitle: string;
   reviewBody: string;
   now: string;
@@ -73,6 +77,11 @@ export const strings: Record<Lang, Strings> = {
         hint: "Avanzado",
         body: "Reduce también lo que arranca solo y los efectos visuales. Perderás algunas funciones.",
       },
+      manual: {
+        name: "Manual",
+        hint: "Uno a uno",
+        body: "Tú decides cada ajuste. Nada viene elegido de antemano.",
+      },
     },
     areas: [
       { from: "basic", text: "Publicidad y sugerencias" },
@@ -84,9 +93,19 @@ export const strings: Record<Lang, Strings> = {
     ],
     included: "Incluido",
     notIncluded: "No incluido",
-    never: "Ningún nivel toca Defender, el cortafuegos ni Windows Update.",
+    never: "WinClean nunca toca Defender, el cortafuegos ni Windows Update.",
     review: (n) => (n === 1 ? "Revisar 1 cambio" : `Revisar ${n} cambios`),
     notReady: "Los ajustes llegan en la siguiente versión. Esta todavía no cambia nada.",
+    choose: "Elegir ajustes",
+    manualSteps: [
+      "Entra en una categoría y cambia lo que quieras",
+      "Lee qué pierdes y qué riesgo tiene",
+      "Revisa la lista completa",
+      "Aplica solo cuando estés seguro",
+    ],
+    manualLead: "Usa los interruptores. Nada se aplica hasta que lo revises.",
+    picked: (n) =>
+      n === 0 ? "Ningún cambio elegido" : n === 1 ? "1 cambio elegido" : `${n} cambios elegidos`,
     reviewTitle: "Esto es lo que va a cambiar",
     reviewBody: "Todavía no se ha tocado nada. Desmarca lo que quieras conservar.",
     now: "Ahora",
@@ -153,6 +172,11 @@ export const strings: Record<Lang, Strings> = {
         hint: "Advanced",
         body: "Also reduces what starts on its own and visual effects. You will lose some features.",
       },
+      manual: {
+        name: "Manual",
+        hint: "One by one",
+        body: "You decide every setting. Nothing is chosen for you.",
+      },
     },
     areas: [
       { from: "basic", text: "Ads and suggestions" },
@@ -164,9 +188,19 @@ export const strings: Record<Lang, Strings> = {
     ],
     included: "Included",
     notIncluded: "Not included",
-    never: "No level touches Defender, the firewall or Windows Update.",
+    never: "WinClean never touches Defender, the firewall or Windows Update.",
     review: (n) => (n === 1 ? "Review 1 change" : `Review ${n} changes`),
     notReady: "Settings arrive in the next version. This one does not change anything yet.",
+    choose: "Choose settings",
+    manualSteps: [
+      "Open a category and change what you want",
+      "Read what you lose and how risky it is",
+      "Review the full list",
+      "Apply only when you are sure",
+    ],
+    manualLead: "Use the switches. Nothing is applied until you review it.",
+    picked: (n) =>
+      n === 0 ? "No changes chosen" : n === 1 ? "1 change chosen" : `${n} changes chosen`,
     reviewTitle: "This is what will change",
     reviewBody: "Nothing has been touched yet. Untick anything you want to keep.",
     now: "Now",

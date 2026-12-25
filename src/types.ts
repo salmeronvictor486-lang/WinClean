@@ -20,6 +20,9 @@ export interface AppInfo {
 /** Beginner-friendly presets. Each level includes the previous ones. */
 export type LevelId = "basic" | "medium" | "max";
 
+/** A preset level, or picking every setting by hand. */
+export type Mode = LevelId | "manual";
+
 export type Risk = "low" | "medium" | "high";
 
 /**
