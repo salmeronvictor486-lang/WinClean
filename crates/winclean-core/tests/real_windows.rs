@@ -246,10 +246,13 @@ const FIRST_INSTALLER: &str = "f6d5e245e06aa99653c7c88709e78cda8fd68f499220b1d7d
 #[test]
 #[ignore = "downloads an installer"]
 fn updates_come_from_github_and_must_match_their_fingerprint() {
-    // GitHub limits these questions per address, so the answer is only shown.
-    println!("Latest version: {:?}", update::check("0.0.1"));
-
     let repository = std::env::var("GITHUB_REPOSITORY").expect("only runs in GitHub Actions");
+    // GitHub limits these questions per address, so no answer is not a failure.
+    println!("Latest version: {:?}", update::check("0.0.1"));
+    let first = update::release(&repository, "tags/v0.1.0");
+    println!("First version: {first:?}");
+    assert!(first.is_none_or(|r| r.version == (0, 1, 0) && r.sha256 == FIRST_INSTALLER));
+
     let path = format!("/{repository}/releases/download/v0.1.0/WinClean-Setup.exe");
     let installer = update::download(&path, FIRST_INSTALLER).expect("real installer");
     assert!(installer.starts_with(b"MZ"));

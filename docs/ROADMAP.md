@@ -12,6 +12,7 @@ Sin fechas prometidas. · No promised dates.
 
 - [x] Limpieza de archivos temporales · Cleanup of temporary files
 - [x] Página de Juegos · Games page
+- [x] Aviso de versión nueva y botón para actualizar · Notice of new versions and a button to update
 - [x] 11 apps preinstaladas más · 11 more preinstalled apps
 
 ## Ideas

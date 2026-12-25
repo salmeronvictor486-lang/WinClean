@@ -26,8 +26,14 @@ tocar un equipo real.
 5. **Usuario real.** Si se eleva con otra cuenta, `HKCU` es el de esa cuenta. WinClean busca el
    usuario de la sesión y escribe en `HKEY_USERS\<SID>`. Si no puede identificarlo con seguridad,
    bloquea los ajustes de usuario y lo explica.
-6. **Sin red.** Sin plugins de Tauri y con una política (CSP) que bloquea conexiones externas desde
-   la interfaz.
+6. **Red, solo para actualizarse** (`update.rs`). La interfaz no puede conectarse a ningún sitio (CSP), y no hay plugins de Tauri.
+   - Dos peticiones a GitHub por HTTPS: cuál es la última versión y, si el usuario pulsa «Actualizar», su instalador. No llevan
+     datos del PC. La comprobación al abrir se puede apagar.
+   - De la respuesta solo se usan el número de versión (`1.2.3` exacto) y la huella SHA-256. La dirección la construye el programa,
+     nunca se instala una versión anterior y, si la huella no coincide, el archivo no se guarda.
+   - El instalador se guarda en la carpeta de WinClean, donde solo escribe un administrador, para que nadie lo cambie antes de abrirlo.
+   - **Límite:** la confianza está en la cuenta de GitHub, igual que al descargarlo a mano. Quien la controle podría publicar una
+     versión falsa. Por eso la cuenta necesita verificación en dos pasos, y lo siguiente es firmar el instalador.
 7. **Nunca aflojar.** Si el valor actual ya es igual o más estricto, no se toca.
 8. **Todo o nada.** Cada valor se lee después de escribirlo. Si uno falla, el ajuste entero vuelve a
    como estaba.
@@ -35,7 +41,7 @@ tocar un equipo real.
    catálogo, nunca con PowerShell. Si WinClean se abre con otra cuenta de administrador no se ofrecen, porque Windows
    quitaría las de esa cuenta.
 10. **El historial solo informa.** Nunca se usa para deshacer.
-11. **Órdenes con permiso explícito.** La ventana solo puede llamar a ocho órdenes, declaradas en
+11. **Órdenes con permiso explícito.** La ventana solo puede llamar a diez órdenes, declaradas en
    `build.rs` y permitidas en `capabilities/default.json`.
 12. **Borrar tiene reglas propias**, porque no se puede deshacer (`cleanup.rs`):
     - Solo una lista fija de sitios. La interfaz envía un `id`, nunca una ruta, y siempre pide confirmación.

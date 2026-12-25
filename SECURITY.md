@@ -14,6 +14,8 @@ how to repeat it and in which version. Only the latest release gets fixes.
 - Que un usuario sin permisos altere lo que se restaura · A standard user changing what gets restored
 - Que «Deshacer» no devuelva el valor anterior · "Undo" not bringing back the previous value
 - Borrar algo fuera de los sitios de Limpieza · Deleting anything outside the Cleanup places
-- Cualquier conexión a internet desde la app · Any internet connection made by the app
+- Instalar como actualización algo que no sea la última versión publicada aquí · Installing as an update anything other than the
+  latest version published here
+- Cualquier otra conexión a internet desde la app · Any other internet connection made by the app
 
 El diseño de seguridad está en el [plan](docs/PLAN.md#decisiones-de-seguridad).

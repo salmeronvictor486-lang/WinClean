@@ -100,7 +100,7 @@ ul { list-style: none; }
   border-color: var(--line); border-top-color: var(--rim);
 }
 .count { margin-left: auto; min-width: 20px; padding: 0 6px; border-radius: 99px; background: var(--accent); color: var(--on-accent); font-size: 12px; font-weight: 600; text-align: center; }
-.group { margin: 14px 12px 4px; color: var(--muted); font-size: 12px; }
+.group { margin: 9px 12px 3px; color: var(--muted); font-size: 12px; }
 .system {
   margin-top: auto; padding: 14px 12px 0; border-top: 1px solid var(--line);
   display: grid; grid-template-columns: 1fr auto; gap: 3px 10px;
@@ -109,7 +109,7 @@ ul { list-style: none; }
 .system dd { color: var(--ink); text-align: right; }
 .version {
   display: flex; align-items: center; justify-content: space-between; flex: none;
-  margin: -1px 4px -6px; padding: 3px 8px; border-radius: 8px;
+  margin: 0 4px -7px; padding: 2px 8px; border-radius: 8px;
   color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums;
 }
 .version:hover, .version[aria-current] { background: var(--raised-hi); }

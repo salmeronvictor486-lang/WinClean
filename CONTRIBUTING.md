@@ -32,7 +32,7 @@ Do **not** run the tests marked `--ignored` on your own PC: they really apply ev
 4. Run `npm run generate` to update the public list, then `cargo fmt --all` and `cargo test --workspace`.
 
 What does not go in: anything that touches Defender, the firewall, Windows Update, SmartScreen, UAC or WebView2; anything
-without official documentation; scripts or commands; anything that connects to the internet; and performance promises.
+without official documentation; scripts or commands; anything else that connects to the internet (only the updater does); and performance promises.
 
 ### Send it
 
@@ -70,7 +70,7 @@ de usar y tirar.
 4. Ejecuta `npm run generate` para actualizar la lista pública, y después `cargo fmt --all` y `cargo test --workspace`.
 
 Lo que no entra: nada que toque Defender, el cortafuegos, Windows Update, SmartScreen, UAC o WebView2; nada sin documentación
-oficial; scripts o comandos; nada que se conecte a internet; ni promesas de rendimiento.
+oficial; scripts o comandos; nada más que se conecte a internet (solo lo hace el actualizador); ni promesas de rendimiento.
 
 ### Envíalo
 

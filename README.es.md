@@ -4,7 +4,7 @@
 
 <p align="center">
   <b>Menos telemetría, menos anuncios y ninguna sorpresa.</b><br>
-  Un panel de control para Windows 11 y 10 que explica cada cambio<br>antes de hacerlo y recuerda cómo deshacerlo.
+  Un programa gratis y de código abierto para limpiar y optimizar Windows 11 y 10.<br>Explica cada cambio antes de hacerlo y recuerda cómo deshacerlo.
 </p>
 
 <table align="center">
@@ -35,18 +35,26 @@
 
 <sub>Las imágenes muestran los ajustes reales en un equipo simulado.</sub>
 
+## Míralo en 30 segundos
+
+<p align="center">
+  <a href="docs/video/winclean-es.mp4"><img alt="Vídeo de WinClean: avisos que se barren, los tres niveles, la pantalla de revisión y deshacer" src="docs/video/winclean-es.webp" width="300"></a><br>
+  <sub><a href="docs/video/winclean-es.mp4">Verlo con sonido</a></sub>
+</p>
+
 ## Instalar
 
 ### Con el instalador (recomendado)
 
-1. Descarga **`WinClean-Setup.exe`** desde [Releases](../../releases).
+1. Descarga **`WinClean-Setup.exe`** desde la [última versión](../../releases/latest).
 2. Haz doble clic. Si SmartScreen avisa, elige **Más información → Ejecutar de todas formas**: el instalador aún no está firmado.
 3. Acepta el permiso de administrador y sigue los pasos.
 4. Abre **WinClean** desde el menú Inicio.
 
 Para quitarlo: **Configuración → Aplicaciones → Aplicaciones instaladas → WinClean → Desinstalar**.
 
-Para actualizar, instala la versión nueva encima: tus cambios y su copia para deshacer se conservan.
+**Para actualizar:** WinClean te avisa cuando hay una versión nueva y tú pulsas **Actualizar**. Se conservan tus cambios y su copia
+para deshacer. La 0.1.0 todavía no lo tenía: desde ella, descarga una vez el instalador nuevo e instálalo encima.
 
 <details>
 <summary><b>Con comandos, paso a paso</b></summary>
@@ -181,6 +189,7 @@ Si un ajuste no se puede verificar en documentación oficial, no entra.
 - [x] Copilot, Recall, apps preinstaladas, arranque, segundo plano, animaciones y juegos: 39 ajustes
 - [x] Historial, y antes y después
 - [x] Limpieza de archivos temporales, volcados y papelera
+- [x] Versiones nuevas avisadas e instaladas desde la app
 - [ ] Cada ajuste confirmado en Windows 10, 11 Home y 11 Pro reales
 - [ ] Instalador firmado, y `winget`
 
@@ -211,7 +220,11 @@ Algunos ajustes afectan a todo el equipo, y Windows solo deja que los cambie un 
 <details>
 <summary><b>¿Se conecta a internet?</b></summary>
 
-WinClean no tiene telemetría ni código que se conecte a internet. El instalador puede descargar WebView2, el componente de
+Solo para actualizarse. Al abrirse pregunta a GitHub cuál es la última versión, y la descarga si pulsas **Actualizar**. No envía
+nada sobre ti ni sobre tu PC, pero GitHub ve tu dirección IP, como cualquier web. Puedes apagar esa comprobación: pulsa el número
+de versión, abajo a la izquierda.
+
+No tiene telemetría. El instalador puede descargar WebView2, el componente de
 Microsoft que dibuja la ventana, si tu equipo no lo tiene.
 </details>
 

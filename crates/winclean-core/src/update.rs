@@ -44,12 +44,12 @@ pub enum UpdateProblem {
     StartFailed,
 }
 
-type Version = (u32, u32, u32);
+pub type Version = (u32, u32, u32);
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-struct Release {
-    version: Version,
-    sha256: String,
+pub struct Release {
+    pub version: Version,
+    pub sha256: String,
 }
 
 /// Only plain `1.2.3`, so nothing else from the answer ends up in an address.
@@ -92,10 +92,15 @@ fn installer_path(repository: &str, version: Version) -> String {
     format!("/{repository}/releases/download/v{version}/{INSTALLER}")
 }
 
+/// `which` is `latest` or `tags/v1.2.3`.
+pub fn release(repository: &str, which: &str) -> Option<Release> {
+    let path = format!("/repos/{repository}/releases/{which}");
+    parse_release(&get("api.github.com", &path, MAX_ANSWER)?)
+}
+
 /// Pre-releases are never offered: that is GitHub's rule for "latest".
 fn latest(repository: &str) -> Option<Release> {
-    let path = format!("/repos/{repository}/releases/latest");
-    parse_release(&get("api.github.com", &path, MAX_ANSWER)?)
+    release(repository, "latest")
 }
 
 fn is_newer(release: &Release, current: &str) -> bool {

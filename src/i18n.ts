@@ -350,7 +350,7 @@ export const strings: Record<Lang, Strings> = {
       install: "Actualizar",
       body: "Se conservan tus cambios y lo necesario para deshacerlos. WinClean se cierra, se instala la nueva versión y se vuelve a abrir.",
       auto: "Buscar al abrir WinClean",
-      privacy: "La app pregunta a GitHub cuál es la última versión. No envía datos de tu PC, pero GitHub ve tu dirección IP, como cualquier web que visitas. Sin esta casilla, solo se conecta cuando pulsas un botón de esta página.",
+      privacy: "La app pregunta a GitHub cuál es la última versión. No envía datos de tu PC, pero GitHub ve tu dirección IP, como cualquier web que visitas. Sin esta casilla, solo se conecta cuando pulsas «Buscar ahora» o «Actualizar».",
       problems: {
         "not-admin": "Hace falta abrir WinClean como administrador para actualizar.",
         "nothing-new": "Ya no hay ninguna versión más nueva.",
@@ -585,7 +585,7 @@ export const strings: Record<Lang, Strings> = {
       install: "Update",
       body: "Your changes and what is needed to undo them are kept. WinClean closes, the new version is installed and it opens again.",
       auto: "Check when WinClean opens",
-      privacy: "The app asks GitHub which version is the latest. It sends nothing about your PC, but GitHub sees your IP address, like any website you visit. Without this tick, it only connects when you press a button on this page.",
+      privacy: "The app asks GitHub which version is the latest. It sends nothing about your PC, but GitHub sees your IP address, like any website you visit. Without this tick, it only connects when you press “Check now” or “Update”.",
       problems: {
         "not-admin": "WinClean has to be open as administrator to update.",
         "nothing-new": "There is no newer version any more.",

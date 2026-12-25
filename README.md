@@ -4,7 +4,7 @@
 
 <p align="center">
   <b>Less telemetry, fewer ads, no surprises.</b><br>
-  A control panel for Windows 11 and 10 that explains every change<br>before making it, and remembers how to undo it.
+  A free, open-source debloater and cleaner for Windows 11 and 10.<br>It explains every change before making it, and remembers how to undo it.
 </p>
 
 <table align="center">
@@ -35,18 +35,26 @@
 
 <sub>Images show the real settings on a simulated PC.</sub>
 
+## See it in 30 seconds
+
+<p align="center">
+  <a href="docs/video/winclean-en.mp4"><img alt="WinClean video: pop-ups swept away, the three levels, the review screen and undo" src="docs/video/winclean-en.webp" width="300"></a><br>
+  <sub><a href="docs/video/winclean-en.mp4">Watch it with sound</a></sub>
+</p>
+
 ## Install
 
 ### With the installer (recommended)
 
-1. Download **`WinClean-Setup.exe`** from [Releases](../../releases).
+1. Download **`WinClean-Setup.exe`** from the [latest release](../../releases/latest).
 2. Double-click it. If SmartScreen shows a warning, choose **More info → Run anyway**: the installer is not signed yet.
 3. Accept the administrator prompt and follow the steps.
 4. Open **WinClean** from the Start menu.
 
 To remove it: **Settings → Apps → Installed apps → WinClean → Uninstall**.
 
-To update, install the new version on top: your changes and their undo copy are kept.
+**To update:** WinClean tells you when there is a new version, and you press **Update**. Your changes and their undo copy are kept.
+Version 0.1.0 did not have this yet: from there, download the new installer once and install it on top.
 
 <details>
 <summary><b>With commands, step by step</b></summary>
@@ -180,11 +188,12 @@ If a setting cannot be verified in official documentation, it does not go in.
 - [x] Copilot, Recall, preinstalled apps, startup, background, animations and games: 39 settings
 - [x] History, and before and after
 - [x] Cleanup of temporary files, crash dumps and the Recycle Bin
+- [x] New versions offered and installed from the app
 - [ ] Every setting confirmed on real Windows 10, 11 Home and 11 Pro
 - [ ] Signed installer, and `winget`
 
 CI runs on Windows Server. On every change it applies and undoes the registry settings on a real machine and checks that
-everything ends up identical, deletes test temporary files and uninstalls a test app. What comes next is in the [roadmap](docs/ROADMAP.md).
+everything ends up identical, deletes test temporary files, uninstalls a test app and updates WinClean while it is open. What comes next is in the [roadmap](docs/ROADMAP.md).
 
 ## Questions
 
@@ -210,7 +219,11 @@ Some settings apply to the whole computer, and Windows only lets an administrato
 <details>
 <summary><b>Does it connect to the internet?</b></summary>
 
-WinClean has no telemetry and no code that connects to the internet. The installer may download WebView2, the Microsoft
+Only to update itself. When it opens, it asks GitHub which version is the latest, and it downloads that version if you press
+**Update**. It sends nothing about you or your PC, but GitHub sees your IP address, like any website. You can switch the check
+off: click the version number, bottom left.
+
+There is no telemetry. The installer may download WebView2, the Microsoft
 component that draws the window, if your computer does not have it.
 </details>
 

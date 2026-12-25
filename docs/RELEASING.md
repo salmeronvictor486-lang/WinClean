@@ -7,7 +7,10 @@
    instalador en Releases.
 4. Descarga ese instalador y pruébalo en una máquina virtual con instantánea: instalar, aplicar, reiniciar, deshacer y
    desinstalar.
-5. Si todo va bien, edita el borrador, quita «Set as a pre-release» si ya es una versión estable y pulsa **Publish release**.
+5. Si todo va bien, edita el borrador y pulsa **Publish release**.
+
+**Al publicar, se ofrece a todos los que abran WinClean con la comprobación activada.** Si marcas «Set as a pre-release»
+no se ofrece a nadie: sirve para que la prueben antes unos pocos con el enlace.
 
 No sustituyas nunca el archivo de una versión publicada: saca otra versión.
 
@@ -30,3 +33,10 @@ El asistente pregunta los datos y abre el pull request en el catálogo de Micros
 
 Conviene que haya al menos dos personas con permiso de escritura en el repositorio. Todo lo necesario para compilar y publicar
 está aquí: no hay contraseñas ni servidores aparte.
+
+Quien publica versiones puede instalar programas como administrador en el PC de todos los usuarios. Todas esas cuentas deben tener
+la verificación en dos pasos. Conviene activar también **Settings → General → Releases → Enable release immutability**, para que
+nadie pueda cambiar el archivo de una versión ya publicada.
+
+Las copias instaladas buscan las versiones en el repositorio que las compiló. Si se cambia de nombre o de cuenta, GitHub redirige
+las peticiones mientras nadie cree otro repositorio con el nombre antiguo.
