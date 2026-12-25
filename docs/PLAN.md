@@ -29,13 +29,12 @@ tocar un equipo real.
 
 ## Límites conocidos
 
-Datos obtenidos de la documentación de Microsoft a través de un buscador. Se confirmarán en la
-página completa antes de incluir cada ajuste.
+Telemetría, Copilot y Recall están comprobados en la documentación de Microsoft (diciembre de 2026).
 
 | Tema | Límite |
 |---|---|
 | Telemetría | El valor 0 (desactivada) solo funciona en Enterprise, Education y Server. En Home y Pro lo mínimo es el nivel «obligatorio». [Fuente](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-system) |
-| Copilot | `TurnOffWindowsCopilot` está obsoleta y no sirve para la app nueva. La política que quita la app no incluye Pro. Habrá que tratarla como una app desinstalable. [Fuente](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-windowsai) |
+| Copilot | `TurnOffWindowsCopilot` está obsoleta y no sirve para la app nueva. La política que quita la app exige varias condiciones y su página se contradice sobre Pro: la tabla de ediciones lo excluye y el texto lo incluye. Habrá que tratarla como una app desinstalable. [Fuente](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-windowsai) |
 | Recall | La política figura para Pro, Enterprise y Education, no para Home. Desactivarlo borra las capturas guardadas, y eso **no se puede deshacer**. [Fuente](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-windowsai) |
 | Apps eliminadas | Deshacer significa reinstalar la app. Sus datos locales pueden perderse. Por eso no estarán en «Recomendado». |
 | Restauración | Crear un punto puede fallar si la protección del sistema está desactivada. La app lo avisará. |
