@@ -1,4 +1,4 @@
-import type { CategoryId, LevelId, Mode, Problem, Risk, Setting, Undo, UpdateProblem, WindowsGeneration } from "./types";
+import type { CategoryId, LeftoverKind, LevelId, Mode, Problem, Risk, Setting, Undo, UninstallProblem, UpdateProblem, WindowsGeneration } from "./types";
 
 export type Lang = "es" | "en";
 
@@ -36,8 +36,8 @@ export interface Strings {
   notTicked: string;
   notInstalled: string;
   history: string;
-  historyKind: Record<"apply" | "undo" | "clean", string>;
-  historyFailed: Record<"apply" | "undo" | "clean", string>;
+  historyKind: Record<"apply" | "undo" | "clean" | "uninstall" | "leftovers", string>;
+  historyFailed: Record<"apply" | "undo" | "clean" | "uninstall" | "leftovers", string>;
   historyEmpty: string;
   beforeAfter: string;
   before: string;
@@ -58,7 +58,7 @@ export interface Strings {
   activeNone: string;
   undoOne: string;
   undoAll: (n: number) => string;
-  working: Record<"restore" | "apply" | "undo" | "clean" | "update", string>;
+  working: Record<"restore" | "apply" | "undo" | "clean" | "update" | "uninstall" | "leftovers" | "registry", string>;
   restoreNote: string;
   restoreProblem: Record<"disabled" | "failed", string>;
   restoreBody: string;
@@ -134,6 +134,57 @@ export interface Strings {
     more: string;
     openStorage: string;
     disk: (free: string, total: string) => string;
+  };
+  programs: {
+    nav: string;
+    title: string;
+    lead: string;
+    filter: string;
+    sort: Record<"name" | "bytes" | "installed", string>;
+    sortLabel: string;
+    loading: string;
+    failed: string;
+    count: (n: number) => string;
+    none: string;
+    store: string;
+    shared: string;
+    broken: string;
+    noSize: string;
+    uninstall: string;
+    confirm: (name: string) => string;
+    steps: string[];
+    storeSteps: string[];
+    brokenSteps: string[];
+    sharedNote: string;
+    restoreBody: string;
+    goOn: string;
+    look: string;
+    waiting: (name: string) => string;
+    waitingBody: string;
+    cancel: string;
+    cancelNote: string;
+    removed: (name: string) => string;
+    clean: string;
+    storeClean: string;
+    problemTitle: string;
+    problems: Record<UninstallProblem, string>;
+    openWindows: string;
+    leftTitle: (n: number, name: string) => string;
+    leftBody: string;
+    kinds: Record<LeftoverKind, { title: string; body: string }>;
+    all: string;
+    noneButton: string;
+    remove: (n: number) => string;
+    leave: string;
+    summary: (size: string) => string;
+    doneTitle: (n: number) => string;
+    doneNone: string;
+    doneBody: string;
+    kept: string;
+    another: string;
+    restore: string;
+    restored: string;
+    restoreFailed: string;
   };
   update: {
     title: string;
@@ -258,8 +309,8 @@ export const strings: Record<Lang, Strings> = {
     notTicked: "Las apps y lo que borra datos no vienen marcados. Márcalos tú si quieres quitarlos.",
     notInstalled: "No está instalada",
     history: "Historial",
-    historyKind: { apply: "Aplicado", undo: "Deshecho", clean: "Borrado" },
-    historyFailed: { apply: "No aplicado", undo: "No deshecho", clean: "No borrado" },
+    historyKind: { apply: "Aplicado", undo: "Deshecho", clean: "Borrado", uninstall: "Desinstalado", leftovers: "Restos borrados" },
+    historyFailed: { apply: "No aplicado", undo: "No deshecho", clean: "No borrado", uninstall: "No desinstalado", leftovers: "Restos no borrados" },
     historyEmpty: "Aquí verás cada cambio que hagas, con su fecha.",
     beforeAfter: "Antes y después",
     before: "Antes",
@@ -293,6 +344,9 @@ export const strings: Record<Lang, Strings> = {
       apply: "Aplicando los cambios…",
       undo: "Deshaciendo los cambios…",
       clean: "Borrando los archivos…",
+      uninstall: "Desinstalando…",
+      leftovers: "Trabajando con los restos…",
+      registry: "Devolviendo las claves del registro…",
       update: "Descargando la nueva versión. WinClean se cerrará y se volverá a abrir solo…",
     },
     restoreNote: "Si hay uno de las últimas 24 horas, Windows usa ese.",
@@ -409,6 +463,79 @@ export const strings: Record<Lang, Strings> = {
       more: "¿Necesitas más? WinClean no toca los restos de Windows Update ni las versiones anteriores de Windows. Bórralos desde Configuración.",
       openStorage: "Abrir Almacenamiento",
       disk: (free, total) => `${free} libres de ${total} en el disco de Windows`,
+    },
+    programs: {
+      nav: "Desinstalar",
+      title: "Desinstala programas",
+      lead: "Todo lo que tienes instalado. Al quitar uno, WinClean busca lo que deja y te pregunta si lo borras.",
+      filter: "Buscar un programa",
+      sort: { name: "Nombre", bytes: "Tamaño", installed: "Fecha" },
+      sortLabel: "Ordenar por",
+      loading: "Buscando programas…",
+      failed: "No se ha podido leer la lista de programas.",
+      count: (n) => (n === 1 ? "1 programa" : `${n} programas`),
+      none: "Ningún programa coincide.",
+      store: "Microsoft Store",
+      shared: "Lo usan otros programas",
+      broken: "Sin desinstalador",
+      noSize: "—",
+      uninstall: "Desinstalar",
+      confirm: (name) => `¿Desinstalar ${name}?`,
+      steps: [
+        "Se abre el desinstalador del propio programa. Sigue sus pasos.",
+        "Cuando termine, WinClean busca los restos.",
+        "Tú eliges cuáles borrar. Los archivos van a la papelera.",
+      ],
+      storeSteps: ["Windows quita la app y sus datos de este PC.", "Puedes volver a instalarla desde la Microsoft Store."],
+      brokenSteps: [
+        "Su desinstalador ya no existe, así que Windows no puede quitarlo.",
+        "WinClean busca lo que queda de él y te enseña la lista.",
+        "Tú eliges qué borrar. Los archivos van a la papelera.",
+      ],
+      sharedNote: "Otros programas pueden necesitarlo y dejar de abrirse. Quítalo solo si sabes que no lo usa ninguno.",
+      restoreBody: "Todavía no se ha tocado nada.",
+      goOn: "Desinstalar sin punto de restauración",
+      look: "Buscar sus restos",
+      waiting: (name) => `Sigue los pasos para quitar ${name}`,
+      waitingBody: "Su desinstalador está abierto en otra ventana. Al terminar, WinClean buscará los restos sin que hagas nada.",
+      cancel: "No lo he desinstalado",
+      cancelNote: "¿Te has echado atrás? Vuelve a la lista.",
+      removed: (name) => `${name} ya no está`,
+      clean: "No hemos encontrado ningún resto.",
+      storeClean: "Windows ha quitado la app y sus datos.",
+      problemTitle: "No se ha podido desinstalar",
+      problems: {
+        "not-admin": "Hace falta abrir WinClean como administrador.",
+        "not-found": "Ese programa ya no está en la lista.",
+        "start-failed": "Windows no ha podido abrir su desinstalador. Prueba desde Configuración.",
+        "remove-failed": "Windows no ha podido quitar la app. Ciérrala y vuelve a intentarlo.",
+        "still-installed": "El programa sigue instalado.",
+        "other-account": "WinClean se abrió con otra cuenta de administrador, así que no busca restos en la tuya.",
+        "read-failed": "No se han podido buscar los restos. No se ha borrado nada.",
+      },
+      openWindows: "Abrir Configuración",
+      leftTitle: (n, name) => (n === 1 ? `Queda 1 resto de ${name}` : `Quedan ${n} restos de ${name}`),
+      leftBody: "Mira la lista antes de borrar. Todavía no se ha tocado nada.",
+      kinds: {
+        program: { title: "Archivos del programa", body: "Lo que ha dejado en su carpeta." },
+        shortcut: { title: "Accesos directos", body: "Ya no abren nada." },
+        startup: { title: "Arranque con Windows", body: "Windows aún intenta abrirlo al encender." },
+        registry: { title: "Registro de Windows", body: "Se guarda una copia y puedes devolverla desde el Historial." },
+        data: { title: "Tus datos y configuración", body: "Puede haber partidas, perfiles o ajustes tuyos. Por eso no viene marcado." },
+      },
+      all: "Marcar todo",
+      noneButton: "Desmarcar todo",
+      remove: (n) => (n === 1 ? "Borrar 1 resto" : `Borrar ${n} restos`),
+      leave: "Dejarlo así",
+      summary: (size) => `${size} a la papelera`,
+      doneTitle: (n) => (n === 1 ? "1 resto borrado" : `${n} restos borrados`),
+      doneNone: "No se ha borrado nada",
+      doneBody: "Los archivos están en la papelera. Lo del registro se puede devolver desde el Historial.",
+      kept: "En uso o protegido: se queda como estaba",
+      another: "Desinstalar otro",
+      restore: "Devolver al registro",
+      restored: "Registro devuelto",
+      restoreFailed: "No se ha podido devolver todo. La copia sigue guardada.",
     },
     update: {
       title: "Actualizaciones y ayuda",
@@ -537,8 +664,8 @@ export const strings: Record<Lang, Strings> = {
     notTicked: "Apps and anything that deletes data are not ticked. Tick them yourself to remove them.",
     notInstalled: "Not installed",
     history: "History",
-    historyKind: { apply: "Applied", undo: "Undone", clean: "Deleted" },
-    historyFailed: { apply: "Not applied", undo: "Not undone", clean: "Not deleted" },
+    historyKind: { apply: "Applied", undo: "Undone", clean: "Deleted", uninstall: "Uninstalled", leftovers: "Leftovers deleted" },
+    historyFailed: { apply: "Not applied", undo: "Not undone", clean: "Not deleted", uninstall: "Not uninstalled", leftovers: "Leftovers not deleted" },
     historyEmpty: "Every change you make will show here, with its date.",
     beforeAfter: "Before and after",
     before: "Before",
@@ -572,6 +699,9 @@ export const strings: Record<Lang, Strings> = {
       apply: "Applying the changes…",
       undo: "Undoing the changes…",
       clean: "Deleting the files…",
+      uninstall: "Uninstalling…",
+      leftovers: "Working on the leftovers…",
+      registry: "Bringing back the registry keys…",
       update: "Downloading the new version. WinClean will close and open again by itself…",
     },
     restoreNote: "If there is one from the last 24 hours, Windows uses it.",
@@ -688,6 +818,79 @@ export const strings: Record<Lang, Strings> = {
       more: "Need more? WinClean does not touch Windows Update leftovers or previous versions of Windows. Delete them from Settings.",
       openStorage: "Open Storage",
       disk: (free, total) => `${free} free of ${total} on the Windows drive`,
+    },
+    programs: {
+      nav: "Uninstall",
+      title: "Uninstall programs",
+      lead: "Everything you have installed. After removing one, WinClean looks for what it left and asks before deleting it.",
+      filter: "Find a program",
+      sort: { name: "Name", bytes: "Size", installed: "Date" },
+      sortLabel: "Sort by",
+      loading: "Looking for programs…",
+      failed: "The list of programs could not be read.",
+      count: (n) => (n === 1 ? "1 program" : `${n} programs`),
+      none: "No program matches.",
+      store: "Microsoft Store",
+      shared: "Used by other programs",
+      broken: "No uninstaller",
+      noSize: "—",
+      uninstall: "Uninstall",
+      confirm: (name) => `Uninstall ${name}?`,
+      steps: [
+        "The program's own uninstaller opens. Follow its steps.",
+        "When it finishes, WinClean looks for leftovers.",
+        "You choose which ones to delete. Files go to the Recycle Bin.",
+      ],
+      storeSteps: ["Windows removes the app and its data from this PC.", "You can install it again from the Microsoft Store."],
+      brokenSteps: [
+        "Its uninstaller no longer exists, so Windows cannot remove it.",
+        "WinClean looks for what is left of it and shows you the list.",
+        "You choose what to delete. Files go to the Recycle Bin.",
+      ],
+      sharedNote: "Other programs may need it and stop opening. Remove it only if you know that none of them uses it.",
+      restoreBody: "Nothing has been touched yet.",
+      goOn: "Uninstall without a restore point",
+      look: "Look for its leftovers",
+      waiting: (name) => `Follow the steps to remove ${name}`,
+      waitingBody: "Its uninstaller is open in another window. When it finishes, WinClean looks for leftovers on its own.",
+      cancel: "I did not uninstall it",
+      cancelNote: "Changed your mind? Go back to the list.",
+      removed: (name) => `${name} is gone`,
+      clean: "We found no leftovers.",
+      storeClean: "Windows removed the app and its data.",
+      problemTitle: "It could not be uninstalled",
+      problems: {
+        "not-admin": "WinClean must be opened as administrator.",
+        "not-found": "That program is no longer in the list.",
+        "start-failed": "Windows could not open its uninstaller. Try from Settings.",
+        "remove-failed": "Windows could not remove the app. Close it and try again.",
+        "still-installed": "The program is still installed.",
+        "other-account": "WinClean was opened with another administrator account, so it does not look for leftovers in yours.",
+        "read-failed": "It was not possible to look for leftovers. Nothing was deleted.",
+      },
+      openWindows: "Open Settings",
+      leftTitle: (n, name) => (n === 1 ? `${name} left 1 thing behind` : `${name} left ${n} things behind`),
+      leftBody: "Check the list before deleting. Nothing has been touched yet.",
+      kinds: {
+        program: { title: "Program files", body: "What it left in its folder." },
+        shortcut: { title: "Shortcuts", body: "They no longer open anything." },
+        startup: { title: "Startup", body: "Windows still tries to open it when it starts." },
+        registry: { title: "Windows registry", body: "A copy is kept and you can bring it back from History." },
+        data: { title: "Your data and settings", body: "It may have saved games, profiles or settings of yours. That is why it is not ticked." },
+      },
+      all: "Select all",
+      noneButton: "Select none",
+      remove: (n) => (n === 1 ? "Delete 1 leftover" : `Delete ${n} leftovers`),
+      leave: "Leave it as it is",
+      summary: (size) => `${size} to the Recycle Bin`,
+      doneTitle: (n) => (n === 1 ? "1 leftover deleted" : `${n} leftovers deleted`),
+      doneNone: "Nothing was deleted",
+      doneBody: "The files are in the Recycle Bin. Registry entries can be brought back from History.",
+      kept: "In use or protected: it stays as it was",
+      another: "Uninstall another",
+      restore: "Bring back registry",
+      restored: "Registry brought back",
+      restoreFailed: "Not everything could be brought back. The copy is still kept.",
     },
     update: {
       title: "Updates and help",

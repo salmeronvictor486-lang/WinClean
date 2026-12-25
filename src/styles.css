@@ -322,3 +322,30 @@ textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; 
 }
 .meter ::-webkit-progress-bar { background: var(--line); }
 .meter ::-webkit-progress-value { background: var(--accent); border-radius: 99px; }
+
+/* Programs */
+.filter { display: flex; align-items: center; gap: 14px; margin-top: 20px; }
+.filter input[type="search"] { flex: 1; height: 40px; margin: 0; font-size: 14px; }
+.filter .lang { flex: none; margin: 0; padding: 4px; border: 1px solid var(--line); border-radius: 12px; }
+.filter .lang button { padding: 5px 12px; border-radius: 9px; font-size: 13px; }
+.total { margin-top: 20px; color: var(--muted); font-size: 13px; }
+.changes.programs { margin-top: 8px; }
+.program { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto auto; column-gap: 16px; align-items: center; padding: 11px 0; }
+.initial {
+  display: grid; place-items: center; width: 38px; height: 38px; border-radius: 11px;
+  border: 1px solid var(--line); border-top-color: var(--rim);
+  background: linear-gradient(var(--raised-hi), var(--raised)); color: var(--accent); font-weight: 600;
+}
+.program .change-main { grid-row: auto; }
+.program .change-name, .program .change-loses { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mark-text { display: block; color: var(--muted); font-size: 12px; }
+.mark-text.warn { color: var(--medium); }
+.program-size { min-width: 68px; color: var(--muted); font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; }
+.areas.next { grid-template-columns: minmax(0, 1fr); max-width: 68ch; margin-top: 26px; }
+.center h1, .center p { max-width: 52ch; text-align: center; }
+.center p { color: var(--muted); }
+.change.left { align-items: center; }
+.change.left input, .change.left .change-state { grid-row: auto; margin-top: 0; }
+.change.left code { font: 12px/1.5 Consolas, monospace; overflow-wrap: anywhere; }
+.section + .lead + .changes { margin-top: 8px; }
+.log .outcome:has(.small) { grid-template-columns: 20px minmax(0, 1fr) auto auto; align-items: center; }
