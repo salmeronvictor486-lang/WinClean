@@ -1,0 +1,41 @@
+import type { CategoryId } from "./types";
+
+type IconName = CategoryId | "home" | "arrow" | "back" | "check" | "shield" | "minimize" | "maximize" | "close";
+
+// Own line icons on a 20x20 grid.
+const paths: Record<IconName, string> = {
+  home: '<path d="M3.5 9 10 3.5 16.5 9v7.5h-4.6v-4.6H8.1v4.6H3.5z"/>',
+  privacy: '<path d="M2.5 10S5.2 5 10 5s7.5 5 7.5 5-2.7 5-7.5 5S2.5 10 2.5 10z"/><circle cx="10" cy="10" r="2.2"/>',
+  ai: '<path d="M9 3.5c.6 3.7 1.9 5 5.5 5.5-3.6.6-4.9 1.9-5.5 5.5C8.4 10.9 7.1 9.6 3.5 9 7.1 8.5 8.4 7.2 9 3.5z"/><path d="M15 13v4M13 15h4"/>',
+  "preinstalled-apps": '<rect x="3.5" y="3.5" width="5.2" height="5.2" rx="1.3"/><rect x="11.3" y="3.5" width="5.2" height="5.2" rx="1.3"/><rect x="3.5" y="11.3" width="5.2" height="5.2" rx="1.3"/><path d="M12 14h4"/>',
+  "startup-services": '<path d="M10 3v6.5"/><path d="M6.3 5.3a6 6 0 1 0 7.4 0"/>',
+  performance: '<path d="M3.7 14.5a7 7 0 1 1 12.6 0"/><path d="m10 11.5 3-3.7"/>',
+  arrow: '<path d="M4 10h11.5M11.5 6l4 4-4 4"/>',
+  back: '<path d="M16 10H4.5M8.5 6l-4 4 4 4"/>',
+  check: '<path d="m5 10.4 3.3 3.3L15 6.8"/>',
+  shield: '<path d="M10 3 4.5 5v4.5c0 3.5 2.3 6 5.5 7.5 3.2-1.5 5.5-4 5.5-7.5V5z"/><path d="m7.6 9.9 1.7 1.7 3.2-3.3"/>',
+  minimize: '<path d="M5 10h10"/>',
+  maximize: '<rect x="5.5" y="5.5" width="9" height="9" rx="1"/>',
+  close: '<path d="m5.5 5.5 9 9M14.5 5.5l-9 9"/>',
+};
+
+export function icon(name: IconName): string {
+  return `<svg class="icon" viewBox="0 0 20 20" aria-hidden="true">${paths[name]}</svg>`;
+}
+
+/** Folded sheets of light behind the window content. Drawn for WinClean. */
+export const backdrop = `
+<svg class="backdrop" viewBox="0 0 1080 740" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <defs>
+    <linearGradient id="fold-a" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" class="fold-hi"/><stop offset="1" class="fold-lo"/>
+    </linearGradient>
+    <linearGradient id="fold-b" x1="1" y1="0" x2="0" y2="1">
+      <stop offset="0" class="fold-hi"/><stop offset=".7" class="fold-lo"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#fold-a)" d="M-40 610C210 520 330 250 610 170S790 100 850-40H-40z"/>
+  <path class="edge" d="M-40 610C210 520 330 250 610 170S790 100 850-40"/>
+  <path fill="url(#fold-b)" d="M260 780C420 560 700 600 860 440S1010 250 1120 230V780z"/>
+  <path class="edge" d="M260 780C420 560 700 600 860 440S1010 250 1120 230"/>
+</svg>`;

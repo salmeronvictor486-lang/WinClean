@@ -1,7 +1,8 @@
 import "./styles.css";
-import { getAppInfo } from "./api";
+import { getAppInfo, getChanges, isPreview, windowAction, type WindowAction } from "./api";
 import { detectLang, strings, type Lang } from "./i18n";
-import type { AppInfo, CategoryId } from "./types";
+import { backdrop, icon } from "./icons";
+import type { AppInfo, CategoryId, LevelId, PlannedChange, Undo } from "./types";
 
 const CATEGORIES: CategoryId[] = [
   "privacy",
@@ -10,110 +11,258 @@ const CATEGORIES: CategoryId[] = [
   "startup-services",
   "performance",
 ];
+const LEVELS: LevelId[] = ["basic", "medium", "max"];
 
-interface State {
-  lang: Lang;
-  category: CategoryId;
-  info: AppInfo | null;
-  failed: boolean;
+type View = "home" | "review" | CategoryId;
+
+const state = {
+  lang: detectLang() as Lang,
+  view: "home" as View,
+  level: "basic" as LevelId,
+  info: null as AppInfo | null,
+  failed: false,
+  changes: [] as PlannedChange[],
+  selected: new Set<string>(),
+  restorePoint: true,
+};
+
+const root = document.getElementById("app") as HTMLElement;
+
+/** Each level includes the ones before it. */
+function changesFor(level: LevelId): PlannedChange[] {
+  const max = LEVELS.indexOf(level);
+  return state.changes.filter((c) => LEVELS.indexOf(c.level) <= max);
 }
 
-const state: State = { lang: detectLang(), category: "privacy", info: null, failed: false };
-
-const root = document.getElementById("app");
-if (!root) throw new Error("#app not found");
-
-function render(): void {
+function homeView(): string {
   const t = strings[state.lang];
-  const info = state.info;
-  document.documentElement.lang = state.lang;
+  const current = LEVELS.indexOf(state.level);
+  const count = changesFor(state.level).length;
 
-  const nav = CATEGORIES.map(
-    (id) =>
-      `<button class="nav-item" data-category="${id}"${
-        id === state.category ? ' aria-current="page"' : ""
-      }>${t.categories[id]}</button>`,
-  ).join("");
+  const levels = LEVELS.map((id, i) => {
+    const bars = LEVELS.map((_, b) => `<i${b <= i ? ' class="on"' : ""}></i>`).join("");
+    return `<button class="level" role="radio" data-key="level-${id}" data-level="${id}"
+        aria-checked="${id === state.level}" tabindex="${id === state.level ? 0 : -1}">
+        <span class="bars" aria-hidden="true">${bars}</span>
+        <span class="level-name">${t.levels[id].name}</span>
+        <span class="level-hint">${t.levels[id].hint}</span>
+      </button>`;
+  }).join("");
 
-  const system = info
-    ? `<dl class="system">
-         <dt>${t.system}</dt>
-         <dd>${t.windows[info.windowsGeneration]}</dd>
-         <dt>${t.build}</dt>
-         <dd>${info.windowsBuild ?? "—"}</dd>
-         <dt>${t.admin}</dt>
-         <dd>${info.isElevated ? t.adminYes : t.adminNo}</dd>
-       </dl>`
-    : "";
+  const areas = t.areas
+    .map((a) => {
+      const inside = LEVELS.indexOf(a.from) <= current;
+      return `<li class="${inside ? "in" : "out"}">${inside ? icon("check") : "<b></b>"}<span>${a.text}</span>
+        <span class="sr">${inside ? t.included : t.notIncluded}</span></li>`;
+    })
+    .join("");
 
-  let banner = "";
-  if (state.failed) {
-    banner = `<p class="banner" role="alert">${t.loadError}</p>`;
-  } else if (info && !info.isWindows) {
-    banner = `<p class="banner" role="status">${t.notWindows}</p>`;
-  } else if (info && !info.isElevated) {
-    banner = `<p class="banner" role="status">${t.adminWarning}</p>`;
-  }
+  const action = count
+    ? `<button class="primary" data-key="review" data-go="review">${t.review(count)}${icon("arrow")}</button>`
+    : `<p class="note">${t.notReady}</p>`;
 
-  root!.innerHTML = `
-    <div class="shell">
-      <aside class="sidebar">
-        <div class="brand">
-          <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
-            <rect width="32" height="32" rx="8" class="mark-bg"/>
-            <circle cx="16" cy="16" r="8.5" class="mark-ring"/>
-            <path d="M11.5 16.4l3.1 3.2 6-6.4" class="mark-check"/>
-          </svg>
-          <span class="brand-name">WinClean</span>
-          <span class="brand-version">${info ? `v${info.version}` : ""}</span>
-        </div>
-        <nav class="nav" aria-label="${t.tagline}">${nav}</nav>
-        ${system}
-      </aside>
-      <main class="main">
-        <header class="topbar">
-          <div>
-            <h1>${t.categories[state.category]}</h1>
-            <p class="tagline">${t.tagline}</p>
-          </div>
-          <div class="lang" role="group" aria-label="${t.language}">
-            <button data-lang="es"${state.lang === "es" ? ' aria-pressed="true"' : ' aria-pressed="false"'}>ES</button>
-            <button data-lang="en"${state.lang === "en" ? ' aria-pressed="true"' : ' aria-pressed="false"'}>EN</button>
-          </div>
-        </header>
-        ${banner}
-        <section class="empty">
-          <h2>${t.emptyTitle}</h2>
-          <p>${t.emptyBody}</p>
-        </section>
-        <footer class="foot">${t.noNetwork}</footer>
-      </main>
+  return `
+    <div class="page">
+      <h1>${t.homeTitle}</h1>
+      <p class="lead">${t.homeBody}</p>
+      <div class="levels" role="radiogroup" aria-label="${t.levelsLabel}">${levels}</div>
+      <section class="detail">
+        <p class="detail-body">${t.levels[state.level].body}</p>
+        <ul class="areas">${areas}</ul>
+      </section>
+    </div>
+    <footer class="bar">
+      <p class="never">${icon("shield")}${t.never}</p>
+      ${action}
+    </footer>`;
+}
+
+function reviewView(): string {
+  const t = strings[state.lang];
+  const list = changesFor(state.level);
+  const picked = list.filter((c) => state.selected.has(c.id));
+  const count: Record<Undo, number> = { full: 0, reinstall: 0, none: 0 };
+  for (const c of picked) count[c.undo]++;
+
+  const rows = list
+    .map(
+      (c) => `
+      <li>
+        <label class="change">
+          <input type="checkbox" data-key="pick-${c.id}" data-pick="${c.id}"${state.selected.has(c.id) ? " checked" : ""}>
+          <span class="change-main">
+            <span class="change-name">${c.name[state.lang]}</span>
+            <span class="change-loses">${c.loses[state.lang]}</span>
+          </span>
+          <span class="change-state">
+            <span class="sr">${t.now}: </span>${c.before[state.lang]}${icon("arrow")}<span class="sr">${t.after}: </span><b>${c.after[state.lang]}</b>
+          </span>
+          <span class="tags">
+            <span class="risk ${c.risk}">${t.risk[c.risk]}</span>
+            ${c.undo === "full" ? "" : `<span class="undo-${c.undo}">${t.undo[c.undo]}</span>`}
+          </span>
+        </label>
+      </li>`,
+    )
+    .join("");
+
+  return `
+    <div class="page">
+      <button class="back" data-key="back" data-go="home">${icon("back")}${t.back}</button>
+      <h1>${t.reviewTitle}</h1>
+      <p class="lead">${t.reviewBody}</p>
+      <ul class="changes">${rows}</ul>
+    </div>
+    <footer class="bar">
+      <label class="restore"><input type="checkbox" data-key="restore" data-restore${state.restorePoint ? " checked" : ""}>${t.restorePoint}</label>
+      <span class="summary" role="status">${t.summary(count)}</span>
+      <button class="primary" data-key="apply"${picked.length ? "" : " disabled"}>${t.apply(picked.length)}</button>
+    </footer>`;
+}
+
+function categoryView(id: CategoryId): string {
+  const t = strings[state.lang];
+  return `
+    <div class="page">
+      <h1>${t.categories[id]}</h1>
+      <section class="empty">${icon(id)}<h2>${t.emptyTitle}</h2><p>${t.emptyBody}</p></section>
     </div>`;
 }
 
-root.addEventListener("click", (event) => {
-  const target = (event.target as HTMLElement).closest<HTMLElement>("button");
-  if (!target) return;
-  const category = target.dataset.category as CategoryId | undefined;
-  const lang = target.dataset.lang as Lang | undefined;
-  if (category && CATEGORIES.includes(category)) {
-    state.category = category;
-    render();
-  } else if (lang === "es" || lang === "en") {
-    state.lang = lang;
-    localStorage.setItem("winclean.lang", lang);
-    render();
+function render(): void {
+  const t = strings[state.lang];
+  const { info, view } = state;
+  document.documentElement.lang = state.lang;
+
+  const navItem = (id: "home" | CategoryId, label: string): string => {
+    const active = view === id || (id === "home" && view === "review");
+    return `<button class="nav-item" data-key="nav-${id}" data-go="${id}"${active ? ' aria-current="page"' : ""}>${icon(id)}${label}</button>`;
+  };
+
+  const warning = state.failed
+    ? t.loadError
+    : info && !info.isWindows
+      ? t.notWindows
+      : info && !info.isElevated
+        ? t.adminWarning
+        : "";
+
+  const main =
+    view === "home" ? homeView() : view === "review" ? reviewView() : categoryView(view);
+
+  // Keep keyboard focus and scroll position across re-renders.
+  const focused = (document.activeElement as HTMLElement | null)?.dataset.key;
+  const scroll = root.querySelector(".page")?.scrollTop ?? 0;
+  const sameView = root.dataset.view === view;
+  root.dataset.view = view;
+
+  root.innerHTML = `
+    ${backdrop}
+    <header class="titlebar" data-tauri-drag-region>
+      <svg class="mark" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 13.5C7 13 8 6.5 17 5"/><path d="M6.5 16c3-1 4.5-4.5 10-5.5"/></svg>
+      <span class="brand">WinClean</span>
+      ${isPreview ? `<span class="sample">${t.sample}</span>` : ""}
+      <div class="lang" role="group" aria-label="${t.language}">
+        <button data-key="es" data-lang="es" aria-pressed="${state.lang === "es"}">ES</button>
+        <button data-key="en" data-lang="en" aria-pressed="${state.lang === "en"}">EN</button>
+      </div>
+      <div class="window">
+        <button data-window="minimize" aria-label="${t.minimize}">${icon("minimize")}</button>
+        <button data-window="maximize" aria-label="${t.maximize}">${icon("maximize")}</button>
+        <button data-window="close" class="close" aria-label="${t.close}">${icon("close")}</button>
+      </div>
+    </header>
+    <nav class="sidebar">
+      ${navItem("home", t.home)}
+      <p class="group">${t.settings}</p>
+      ${CATEGORIES.map((id) => navItem(id, t.categories[id])).join("")}
+      ${
+        info
+          ? `<dl class="system">
+              <dt>${t.windows[info.windowsGeneration]}</dt><dd>${info.windowsBuild ?? "—"}</dd>
+              <dt>${t.admin}</dt><dd>${info.isElevated ? t.yes : t.no}</dd>
+              <dt>WinClean</dt><dd>${info.version}</dd>
+            </dl>`
+          : ""
+      }
+    </nav>
+    <main class="panel">
+      ${warning ? `<p class="warning" role="status">${warning}</p>` : ""}
+      ${main}
+    </main>`;
+
+  if (sameView) {
+    const page = root.querySelector(".page");
+    if (page) page.scrollTop = scroll;
   }
+  if (focused) root.querySelector<HTMLElement>(`[data-key="${focused}"]`)?.focus();
+}
+
+function openReview(): void {
+  // Changes that cannot be undone must be ticked by hand.
+  state.selected = new Set(
+    changesFor(state.level)
+      .filter((c) => c.undo !== "none")
+      .map((c) => c.id),
+  );
+  state.view = "review";
+}
+
+root.addEventListener("click", (event) => {
+  const button = (event.target as HTMLElement).closest<HTMLButtonElement>("button");
+  if (!button) return;
+  const { go, level, lang, window: action } = button.dataset;
+  if (action) {
+    void windowAction(action as WindowAction);
+    return;
+  }
+  if (go === "review") openReview();
+  else if (go) state.view = go as View;
+  else if (level) state.level = level as LevelId;
+  else if (lang) {
+    state.lang = lang as Lang;
+    localStorage.setItem("winclean.lang", lang);
+  } else return;
+  render();
+});
+
+root.addEventListener("change", (event) => {
+  const input = event.target as HTMLInputElement;
+  const id = input.dataset.pick;
+  if (id) {
+    if (input.checked) state.selected.add(id);
+    else state.selected.delete(id);
+  } else {
+    state.restorePoint = input.checked;
+  }
+  render();
+});
+
+// Arrow keys move between levels, as in any radio group.
+root.addEventListener("keydown", (event) => {
+  if (!(event.target as HTMLElement).dataset.level) return;
+  const step =
+    event.key === "ArrowRight" || event.key === "ArrowDown"
+      ? 1
+      : event.key === "ArrowLeft" || event.key === "ArrowUp"
+        ? -1
+        : 0;
+  if (!step) return;
+  event.preventDefault();
+  const next = (LEVELS.indexOf(state.level) + step + LEVELS.length) % LEVELS.length;
+  state.level = LEVELS[next] ?? "basic";
+  render();
+  root.querySelector<HTMLElement>(`[data-level="${state.level}"]`)?.focus();
 });
 
 render();
-getAppInfo()
-  .then((info) => {
+Promise.all([getAppInfo(), getChanges()])
+  .then(([info, changes]) => {
     state.info = info;
-    render();
+    state.changes = changes;
   })
   .catch((error: unknown) => {
-    console.error("app_info failed", error);
+    console.error("startup failed", error);
     state.failed = true;
-    render();
-  });
+  })
+  .finally(render);

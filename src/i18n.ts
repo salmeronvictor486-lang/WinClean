@@ -1,28 +1,52 @@
-import type { CategoryId, WindowsGeneration } from "./types";
+import type { CategoryId, LevelId, Risk, Undo, WindowsGeneration } from "./types";
 
 export type Lang = "es" | "en";
 
-interface Strings {
-  tagline: string;
+export interface Strings {
+  home: string;
+  settings: string;
   categories: Record<CategoryId, string>;
+  homeTitle: string;
+  homeBody: string;
+  levelsLabel: string;
+  levels: Record<LevelId, { name: string; hint: string; body: string }>;
+  areas: { from: LevelId; text: string }[];
+  included: string;
+  notIncluded: string;
+  never: string;
+  review: (n: number) => string;
+  notReady: string;
+  reviewTitle: string;
+  reviewBody: string;
+  now: string;
+  after: string;
+  risk: Record<Risk, string>;
+  undo: Record<Undo, string>;
+  restorePoint: string;
+  back: string;
+  apply: (n: number) => string;
+  summary: (count: Record<Undo, number>) => string;
   emptyTitle: string;
   emptyBody: string;
-  system: string;
-  windows: Record<WindowsGeneration, string>;
   build: string;
   admin: string;
-  adminYes: string;
-  adminNo: string;
+  yes: string;
+  no: string;
+  windows: Record<WindowsGeneration, string>;
   adminWarning: string;
   notWindows: string;
-  language: string;
   loadError: string;
-  noNetwork: string;
+  language: string;
+  sample: string;
+  minimize: string;
+  maximize: string;
+  close: string;
 }
 
 export const strings: Record<Lang, Strings> = {
   es: {
-    tagline: "Panel de control de privacidad y rendimiento",
+    home: "Inicio",
+    settings: "Ajustes",
     categories: {
       privacy: "Privacidad",
       ai: "IA",
@@ -30,54 +54,154 @@ export const strings: Record<Lang, Strings> = {
       "startup-services": "Arranque y servicios",
       performance: "Rendimiento",
     },
+    homeTitle: "¿Cuánto quieres limpiar?",
+    homeBody: "Elige un nivel. Verás cada cambio antes de aplicarlo.",
+    levelsLabel: "Nivel de limpieza",
+    levels: {
+      basic: {
+        name: "Básico",
+        hint: "Para empezar",
+        body: "Quita publicidad y telemetría opcional. Solo cambios de riesgo bajo.",
+      },
+      medium: {
+        name: "Intermedio",
+        hint: "Más limpio",
+        body: "Añade las funciones de IA y las apps que no usas. Tú decides cuáles se van.",
+      },
+      max: {
+        name: "Máximo",
+        hint: "Avanzado",
+        body: "Reduce también lo que arranca solo y los efectos visuales. Perderás algunas funciones.",
+      },
+    },
+    areas: [
+      { from: "basic", text: "Publicidad y sugerencias" },
+      { from: "basic", text: "Telemetría opcional" },
+      { from: "medium", text: "Copilot y otras funciones de IA" },
+      { from: "medium", text: "Apps preinstaladas" },
+      { from: "max", text: "Arranque y servicios opcionales" },
+      { from: "max", text: "Animaciones y efectos" },
+    ],
+    included: "Incluido",
+    notIncluded: "No incluido",
+    never: "Ningún nivel toca Defender, el cortafuegos ni Windows Update.",
+    review: (n) => (n === 1 ? "Revisar 1 cambio" : `Revisar ${n} cambios`),
+    notReady: "Los ajustes llegan en la siguiente versión. Esta todavía no cambia nada.",
+    reviewTitle: "Esto es lo que va a cambiar",
+    reviewBody: "Todavía no se ha tocado nada. Desmarca lo que quieras conservar.",
+    now: "Ahora",
+    after: "Después",
+    risk: { low: "Riesgo bajo", medium: "Riesgo medio", high: "Riesgo alto" },
+    undo: {
+      full: "Se puede deshacer",
+      reinstall: "Se reinstala, sin sus datos",
+      none: "No se puede deshacer",
+    },
+    restorePoint: "Crear antes un punto de restauración",
+    back: "Volver",
+    apply: (n) => (n === 1 ? "Aplicar 1 cambio" : `Aplicar ${n} cambios`),
+    summary: ({ full, reinstall, none }) => {
+      if (full + reinstall + none === 0) return "Nada marcado";
+      if (reinstall + none === 0) return "Todo se puede deshacer";
+      return [full && `${full} con deshacer`, reinstall && `${reinstall} a reinstalar`, none && `${none} sin vuelta atrás`]
+        .filter(Boolean)
+        .join(" · ");
+    },
     emptyTitle: "Todavía no hay ajustes",
     emptyBody:
-      "Esta es la versión esqueleto. Los ajustes llegan en la siguiente fase, cada uno con su explicación, su nivel de riesgo y la opción de deshacerlo.",
-    system: "Sistema",
-    windows: {
-      windows10: "Windows 10",
-      windows11: "Windows 11",
-      unsupported: "No compatible",
-    },
+      "Llegan en la siguiente versión, cada uno con su explicación, su riesgo y cómo deshacerlo.",
     build: "Compilación",
     admin: "Administrador",
-    adminYes: "Sí",
-    adminNo: "No",
-    adminWarning:
-      "WinClean no se está ejecutando como administrador. Podrás ver el estado, pero no aplicar cambios.",
+    yes: "Sí",
+    no: "No",
+    windows: { windows10: "Windows 10", windows11: "Windows 11", unsupported: "No compatible" },
+    adminWarning: "WinClean no se ejecuta como administrador. Puedes mirar, pero no aplicar cambios.",
     notWindows: "Esta app solo funciona en Windows 10 y 11.",
-    language: "Idioma",
     loadError: "No se ha podido leer la información del sistema.",
-    noNetwork: "WinClean no se conecta a internet ni envía datos.",
+    language: "Idioma",
+    sample: "Vista previa con datos simulados",
+    minimize: "Minimizar",
+    maximize: "Maximizar",
+    close: "Cerrar",
   },
   en: {
-    tagline: "Privacy and performance control panel",
+    home: "Home",
+    settings: "Settings",
     categories: {
       privacy: "Privacy",
       ai: "AI",
       "preinstalled-apps": "Preinstalled apps",
-      "startup-services": "Startup & services",
+      "startup-services": "Startup and services",
       performance: "Performance",
     },
-    emptyTitle: "No settings yet",
-    emptyBody:
-      "This is the skeleton build. Settings arrive in the next phase, each with its explanation, risk level and an undo option.",
-    system: "System",
-    windows: {
-      windows10: "Windows 10",
-      windows11: "Windows 11",
-      unsupported: "Not supported",
+    homeTitle: "How much do you want to clean?",
+    homeBody: "Pick a level. You will see every change before it is applied.",
+    levelsLabel: "Cleaning level",
+    levels: {
+      basic: {
+        name: "Basic",
+        hint: "Start here",
+        body: "Removes ads and optional telemetry. Low-risk changes only.",
+      },
+      medium: {
+        name: "Medium",
+        hint: "Cleaner",
+        body: "Adds AI features and apps you do not use. You decide which ones go.",
+      },
+      max: {
+        name: "Maximum",
+        hint: "Advanced",
+        body: "Also reduces what starts on its own and visual effects. You will lose some features.",
+      },
     },
+    areas: [
+      { from: "basic", text: "Ads and suggestions" },
+      { from: "basic", text: "Optional telemetry" },
+      { from: "medium", text: "Copilot and other AI features" },
+      { from: "medium", text: "Preinstalled apps" },
+      { from: "max", text: "Startup and optional services" },
+      { from: "max", text: "Animations and effects" },
+    ],
+    included: "Included",
+    notIncluded: "Not included",
+    never: "No level touches Defender, the firewall or Windows Update.",
+    review: (n) => (n === 1 ? "Review 1 change" : `Review ${n} changes`),
+    notReady: "Settings arrive in the next version. This one does not change anything yet.",
+    reviewTitle: "This is what will change",
+    reviewBody: "Nothing has been touched yet. Untick anything you want to keep.",
+    now: "Now",
+    after: "After",
+    risk: { low: "Low risk", medium: "Medium risk", high: "High risk" },
+    undo: {
+      full: "Can be undone",
+      reinstall: "Reinstall only, data is lost",
+      none: "Cannot be undone",
+    },
+    restorePoint: "Create a restore point first",
+    back: "Back",
+    apply: (n) => (n === 1 ? "Apply 1 change" : `Apply ${n} changes`),
+    summary: ({ full, reinstall, none }) => {
+      if (full + reinstall + none === 0) return "Nothing ticked";
+      if (reinstall + none === 0) return "Everything can be undone";
+      return [full && `${full} can be undone`, reinstall && `${reinstall} reinstall only`, none && `${none} cannot be undone`]
+        .filter(Boolean)
+        .join(" · ");
+    },
+    emptyTitle: "No settings yet",
+    emptyBody: "They arrive in the next version, each with its explanation, risk and how to undo it.",
     build: "Build",
     admin: "Administrator",
-    adminYes: "Yes",
-    adminNo: "No",
-    adminWarning:
-      "WinClean is not running as administrator. You can view the state but not apply changes.",
+    yes: "Yes",
+    no: "No",
+    windows: { windows10: "Windows 10", windows11: "Windows 11", unsupported: "Not supported" },
+    adminWarning: "WinClean is not running as administrator. You can look, but not apply changes.",
     notWindows: "This app only works on Windows 10 and 11.",
-    language: "Language",
     loadError: "System information could not be read.",
-    noNetwork: "WinClean does not connect to the internet or send any data.",
+    language: "Language",
+    sample: "Preview with simulated data",
+    minimize: "Minimize",
+    maximize: "Maximize",
+    close: "Close",
   },
 };
 

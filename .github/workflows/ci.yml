@@ -76,7 +76,20 @@ jobs:
           if ($app.HasExited) { throw "WinClean closed on start with code $($app.ExitCode)" }
           "Window title: '$($app.MainWindowTitle)'"
           if ($app.MainWindowTitle -ne "WinClean") { throw "Main window not found" }
+          Add-Type -AssemblyName System.Drawing, System.Windows.Forms
+          $area = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $image = New-Object Drawing.Bitmap $area.Width, $area.Height
+          [Drawing.Graphics]::FromImage($image).CopyFromScreen($area.Location, [Drawing.Point]::Empty, $area.Size)
+          $image.Save("$PWD/windows-screenshot.png")
           Stop-Process -Id $app.Id
+
+      - name: Upload the Windows screenshot
+        uses: actions/upload-artifact@v6
+        with:
+          name: windows-screenshot
+          path: windows-screenshot.png
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Upload the installer
         uses: actions/upload-artifact@v6
