@@ -35,6 +35,54 @@
 
 <sub>Images show the interface with sample settings. The final list depends on what can be verified in Microsoft's documentation.</sub>
 
+## Install
+
+### With the installer (recommended)
+
+1. Download **`WinClean-Setup.exe`** from [Releases](../../releases).
+2. Double-click it. If SmartScreen shows a warning, choose **More info → Run anyway**: the installer is not signed yet.
+3. Accept the administrator prompt and follow the steps.
+4. Open **WinClean** from the Start menu.
+
+To remove it: **Settings → Apps → Installed apps → WinClean → Uninstall**.
+
+> [!NOTE]
+> The first release is not out yet, so Releases is still empty.
+
+<details>
+<summary><b>With commands, step by step</b></summary>
+
+First download `WinClean-Setup.exe` as in step 1. Then open the Start menu, type **PowerShell** and press Enter. Copy each
+command, paste it with a right click and press Enter.
+
+**1. Go to your Downloads folder**
+
+```powershell
+cd $HOME\Downloads
+```
+
+**2. Install without any windows to click through.** Windows will ask for permission: accept it.
+
+```powershell
+Start-Process .\WinClean-Setup.exe -ArgumentList "/S" -Wait
+```
+
+**3. Open WinClean**
+
+```powershell
+Start-Process "$env:ProgramFiles\WinClean\winclean.exe"
+```
+
+**To uninstall it**
+
+```powershell
+Start-Process "$env:ProgramFiles\WinClean\uninstall.exe" -ArgumentList "/S" -Wait
+```
+
+If it says the file cannot be found, check that the download is in your Downloads folder and is named exactly
+`WinClean-Setup.exe`. Nobody from this project will ask you to paste a command that downloads something and runs it at once.
+</details>
+
 ## Pick how far to go
 
 | | What it covers | Risk |
@@ -121,12 +169,6 @@ Some settings apply to the whole computer, and Windows only lets an administrato
 
 WinClean has no telemetry and no code that connects to the internet. The installer may download WebView2, the Microsoft
 component that draws the window, if your computer does not have it.
-</details>
-
-<details>
-<summary><b>Where will I be able to download it?</b></summary>
-
-Only from this repository's [Releases](../../releases). The installer is not signed yet, so SmartScreen may show a warning.
 </details>
 
 ## Build it yourself

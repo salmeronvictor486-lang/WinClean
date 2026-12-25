@@ -58,18 +58,23 @@ jobs:
       - name: Build the installer
         run: npm run tauri build -- -- --locked
 
+      # Fixed name, so guides and links do not change with every version.
+      - name: Name the installer
+        shell: pwsh
+        run: Copy-Item target/release/bundle/nsis/*-setup.exe WinClean-Setup.exe
+
       - name: Check that the app asks for administrator rights
         shell: pwsh
         run: |
           $text = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes("target/release/winclean.exe"))
           if (-not $text.Contains('level="requireAdministrator"')) { throw "Admin manifest missing" }
 
+      # Same commands as the installation guide in the README.
       - name: Install it and check that it starts
         shell: pwsh
         run: |
-          $setup = Get-Item target/release/bundle/nsis/*-setup.exe
-          $install = Start-Process $setup.FullName -ArgumentList "/S" -Wait -PassThru
-          if ($install.ExitCode -ne 0) { throw "Installer exit code $($install.ExitCode)" }
+          Start-Process .\WinClean-Setup.exe -ArgumentList "/S" -Wait
+          if (-not (Test-Path "$env:ProgramFiles\WinClean\winclean.exe")) { throw "WinClean was not installed" }
           $app = Start-Process "$env:ProgramFiles\WinClean\winclean.exe" -PassThru
           Start-Sleep -Seconds 15
           $app.Refresh()
@@ -81,20 +86,31 @@ jobs:
           $image = New-Object Drawing.Bitmap $area.Width, $area.Height
           [Drawing.Graphics]::FromImage($image).CopyFromScreen($area.Location, [Drawing.Point]::Empty, $area.Size)
           $image.Save("$PWD/windows-screenshot.png")
-          Stop-Process -Id $app.Id
+          Stop-Process -Id $app.Id -PassThru | Wait-Process -Timeout 20
+
+      - name: Uninstall it
+        shell: pwsh
+        run: |
+          Start-Process "$env:ProgramFiles\WinClean\uninstall.exe" -ArgumentList "/S" -Wait
+          # The uninstaller continues in a copy of itself, so give it a moment.
+          foreach ($i in 1..30) {
+            if (-not (Test-Path "$env:ProgramFiles\WinClean\winclean.exe")) { exit 0 }
+            Start-Sleep -Seconds 1
+          }
+          throw "WinClean is still installed"
 
       - name: Upload the Windows screenshot
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
-          name: windows-screenshot
           path: windows-screenshot.png
+          archive: false
           if-no-files-found: error
           retention-days: 14
 
       - name: Upload the installer
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
-          name: WinClean-installer
-          path: target/release/bundle/nsis/*-setup.exe
+          path: WinClean-Setup.exe
+          archive: false # download the .exe itself, not a zip
           if-no-files-found: error
           retention-days: 14

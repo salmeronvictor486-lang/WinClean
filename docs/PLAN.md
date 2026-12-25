@@ -59,6 +59,14 @@ manual.
 - **«Máximo» no se salta ninguna protección** ni promete una mejora concreta. La app enseñará las
   medidas reales de antes y después.
 
+## Instalación
+
+- Un solo archivo, `WinClean-Setup.exe`, con el mismo nombre en todas las versiones.
+- La CI instala, abre y desinstala la app con los mismos comandos que la guía del README.
+- **Desinstalar WinClean no deshace los ajustes.** Desde la fase 2, el desinstalador lo avisará y
+  propondrá usar antes «Deshacer todo».
+- Tras la primera versión se puede pedir su inclusión en `winget`, para instalarla con un comando.
+
 ## Fases
 
 1. **Esqueleto** con CI, instalador y prueba de arranque.
