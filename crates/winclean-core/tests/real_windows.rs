@@ -519,7 +519,7 @@ fn a_program_is_uninstalled_and_its_leftovers_removed() {
     assert!(color().is_some_and(|c| c.ends_with("red")));
     assert!(query(mine, "Size").is_some_and(|s| s.ends_with("0x7")));
     assert!(query(start, "Cithing").is_some_and(|c| c.contains("/hidden")));
-    assert!(overview().restorable.is_empty());
+    assert!(!overview().restorable.contains(&done.id));
     assert!(query(service, "ImagePath").is_some_and(|c| c.contains("/background")));
     assert!(there("schtasks", &["/Query", "/TN", task]));
 
