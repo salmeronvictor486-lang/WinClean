@@ -11,10 +11,10 @@ use windows::Win32::System::Com::{
 };
 
 /// COM, for the thread that creates it.
-struct Com;
+pub(crate) struct Com;
 
 impl Com {
-    fn start() -> io::Result<Self> {
+    pub(crate) fn start() -> io::Result<Self> {
         // SAFETY: stopped once, in `drop`, on the same thread.
         unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) }
             .ok()

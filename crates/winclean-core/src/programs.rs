@@ -9,7 +9,7 @@
 
 use crate::icons::{self, Place};
 use crate::registry::Hive;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
@@ -17,7 +17,7 @@ pub const UNINSTALL: &str = r"Microsoft\Windows\CurrentVersion\Uninstall";
 /// Windows Installer keeps the icon of each product apart.
 const PRODUCT_ICON: &str = "ProductIcon";
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Program {
     pub id: String,
     pub name: String,
@@ -36,13 +36,13 @@ pub struct Program {
 }
 
 /// What to open to uninstall a program.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Command {
     pub program: PathBuf,
     pub arguments: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Source {
     /// A key that says how to uninstall the program.
     Registry {
@@ -311,7 +311,7 @@ fn tidy(mut found: Vec<Installed>) -> Vec<Installed> {
 }
 
 #[cfg(windows)]
-pub use real::{list, on_disk, raw_list, remove_store_app, system_folder};
+pub use real::{expand, list, on_disk, raw_list, remove_store_app, system_folder};
 
 #[cfg(windows)]
 mod real {
@@ -331,7 +331,7 @@ mod real {
     }
 
     /// `%ProgramFiles%\Thing` and similar.
-    fn expand(text: &str) -> String {
+    pub fn expand(text: &str) -> String {
         use windows::core::HSTRING;
         use windows::Win32::System::Environment::ExpandEnvironmentStringsW;
         let mut buffer = [0u16; 2048];

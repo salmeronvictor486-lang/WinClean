@@ -139,13 +139,16 @@ cambiado, te lo dice en Inicio para que decidas si lo aplicas otra vez. No se qu
 
 <img alt="Restos de un programa: carpeta, acceso directo, arranque, registro y datos, cada uno con su casilla" src="docs/readme/uninstall-es.webp" width="100%">
 
-**Desinstalar** enseña todos tus programas, también los de la Microsoft Store. Al quitar uno se abre su propio desinstalador y,
+**Desinstalar** enseña todos tus programas con su icono, también los de la Microsoft Store. Al quitar uno se abre su propio desinstalador y,
 cuando termina, WinClean busca lo que ha dejado y te pregunta qué borrar.
 
-- **Los archivos van a la papelera.** Del registro se guarda una copia, que puedes devolver desde el **Historial**.
+- **Varios a la vez:** marca los que quieras y se quitan de uno en uno. Puedes saltarte cualquiera.
+- **Los archivos van a la papelera.** Del registro, los servicios y las tareas programadas se guarda una copia, que puedes devolver
+  desde el **Historial**.
+- **¿El desinstalador reinicia el PC?** Al volver a abrir WinClean, te ofrece buscar los restos.
 - **Tus datos nunca vienen marcados:** partidas, perfiles y configuración aparecen aparte.
 - Solo busca donde los programas guardan sus cosas y con su nombre exacto. Si otro programa puede estar usando algo, no lo enseña.
-  Puede quedar algún resto sin encontrar, por ejemplo servicios o tareas programadas.
+  Puede quedar algún resto sin encontrar, por ejemplo reglas del cortafuegos o controladores.
 - No abre nada ajeno como administrador: si el desinstalador necesita permiso, te lo pide Windows.
 
 ## Prepáralo para jugar

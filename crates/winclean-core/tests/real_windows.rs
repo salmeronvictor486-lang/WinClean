@@ -362,6 +362,25 @@ fn a_program_is_uninstalled_and_its_leftovers_removed() {
         "/f",
     ]);
     reg(&["add", r"HKCU\Software\Cimaker\Else", "/f"]);
+    // Things that Windows would go on trying to start.
+    let background = format!("\"{}\" /background", exe.display());
+    run("sc", &["create", "CithingHelper", "binPath=", &background]);
+    let task = r"\Cithing jobs\Look for news";
+    run(
+        "schtasks",
+        &[
+            "/Create",
+            "/TN",
+            task,
+            "/TR",
+            &background,
+            "/SC",
+            "DAILY",
+            "/RU",
+            "SYSTEM",
+        ],
+    );
+    let service = r"HKLM\SYSTEM\CurrentControlSet\Services\CithingHelper";
 
     let all = programs();
     for p in &all {
@@ -393,8 +412,11 @@ fn a_program_is_uninstalled_and_its_leftovers_removed() {
 
     // Its window closes a moment after its work is done.
     std::thread::sleep(Duration::from_secs(2));
+    // If the PC restarted now, WinClean would still know.
+    assert_eq!(overview().unfinished.as_deref(), Some("Cithing 1.2.3"));
     let left = find_leftovers().unwrap();
     println!("{left:#?}");
+    assert_eq!(overview().unfinished, None);
     let has = |kind: Left, place: &str| {
         let found = left
             .iter()
@@ -412,7 +434,12 @@ fn a_program_is_uninstalled_and_its_leftovers_removed() {
         Left::Startup,
         r"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run → Cithing",
     );
-    assert_eq!(left.len(), 5);
+    has(
+        Left::Background,
+        r"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\CithingHelper",
+    );
+    has(Left::Background, task);
+    assert_eq!(left.len(), 7);
 
     let bin = || {
         let found = scan_cleanup();
@@ -426,7 +453,7 @@ fn a_program_is_uninstalled_and_its_leftovers_removed() {
     let before = bin();
     let removed = remove_leftovers(&left.iter().map(|l| l.id).collect::<Vec<_>>()).unwrap();
     assert!(
-        removed.kept.is_empty() && removed.done.len() == 5,
+        removed.kept.is_empty() && removed.done.len() == 7,
         "{removed:#?}"
     );
     assert_eq!(bin(), before + 3, "not in the Recycle Bin");
@@ -438,6 +465,17 @@ fn a_program_is_uninstalled_and_its_leftovers_removed() {
     let color = || query(&format!(r"{mine}\Deep"), "Color");
     assert!(color().is_none() && query(start, "Cithing").is_none());
     run("reg", &["query", r"HKCU\Software\Cimaker\Else"]);
+    let there = |program: &str, args: &[&str]| {
+        Command::new(program)
+            .args(args)
+            .output()
+            .unwrap()
+            .status
+            .success()
+    };
+    assert!(query(service, "ImagePath").is_none());
+    assert!(!there("sc", &["qc", "CithingHelper"]));
+    assert!(!there("schtasks", &["/Query", "/TN", task]));
     // The same list does not serve twice.
     assert_eq!(remove_leftovers(&[0, 1]).unwrap().done, []);
 
@@ -455,7 +493,11 @@ fn a_program_is_uninstalled_and_its_leftovers_removed() {
     assert!(query(mine, "Size").is_some_and(|s| s.ends_with("0x7")));
     assert!(query(start, "Cithing").is_some_and(|c| c.contains("/hidden")));
     assert!(overview().restorable.is_empty());
+    assert!(query(service, "ImagePath").is_some_and(|c| c.contains("/background")));
+    assert!(there("schtasks", &["/Query", "/TN", task]));
 
+    reg(&["delete", service, "/f"]);
+    run("schtasks", &["/Delete", "/TN", task, "/F"]);
     reg(&["delete", start, "/v", "Cithing", "/f"]);
     reg(&["delete", r"HKCU\Software\Cimaker", "/f"]);
     std::fs::remove_dir_all(other).unwrap();

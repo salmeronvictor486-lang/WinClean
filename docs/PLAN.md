@@ -63,6 +63,11 @@ tocar un equipo real.
     - Los archivos van a la papelera; si no caben, Windows pregunta. Las claves se copian antes en `HKLM\SOFTWARE\WinClean\Removed`
       y se pueden devolver. Se conservan las 50 últimas copias.
     - Las carpetas del usuario se tratan con los permisos del usuario, y antes de borrar se comprueba que no hay enlaces por medio.
+    - Servicios y tareas (`tasks.rs`): solo si **todo** lo que abren estaba en la carpeta del programa y ya no existe. Nunca
+      controladores ni las tareas de `\Microsoft`. Se guarda antes la clave del servicio o el XML de la tarea. Un servicio devuelto
+      funciona al reiniciar.
+    - Mientras hay un desinstalador abierto se apunta cuál en `HKLM\SOFTWARE\WinClean`, donde solo escribe un administrador. Así, si
+      reinicia el PC, WinClean sabe seguir.
     - Los iconos (`icons.rs`) solo se leen, con la misma función de Windows para extraer iconos: no se ejecuta nada del programa ni se
       buscan en la red. La interfaz los pide por `id` y los recibe como imagen.
     - No se listan WebView2, Defender, la Microsoft Store ni lo que Windows marca como parte del sistema.
@@ -84,7 +89,7 @@ Telemetría, Copilot y Recall están comprobados en la documentación de Microso
 | Recall | La política figura para Pro, Enterprise y Education, no para Home. Desactivarlo borra las capturas guardadas, y eso **no se puede deshacer**. [Fuente](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-windowsai) |
 | Apps eliminadas | Deshacer significa reinstalar la app. Sus datos locales pueden perderse. Por eso nunca salen marcadas. |
 | Limpieza | Lo borrado no se recupera. No se tocan los restos de Windows Update, `Windows.old`, la caché de sombreadores ni los informes de errores. |
-| Restos de programas | No se buscan servicios, tareas programadas, reglas del cortafuegos ni asociaciones de archivos. Si el desinstalador reinicia el PC, WinClean ya no busca los restos de ese programa. |
+| Restos de programas | No se buscan controladores, reglas del cortafuegos ni asociaciones de archivos. Las tareas que guardan una contraseña no se enseñan, porque no se podrían devolver. |
 | Algunos ajustes de Edge | Las recomendaciones, las noticias, las compras y la barra lateral no actúan en un perfil con cuenta de Microsoft. La app lo dice en cada uno. |
 | Alto rendimiento | Los equipos con espera moderna, como muchos portátiles, solo tienen el plan Equilibrado. Ahí no se ofrece. [Fuente](https://learn.microsoft.com/en-us/windows/win32/power/power-policy-settings) |
 | Servicios | No hay ninguna página de Microsoft que recomiende apagar servicios en un PC doméstico, así que no se tocan. La categoría trata Edge y los mapas. |

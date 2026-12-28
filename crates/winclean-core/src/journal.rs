@@ -53,12 +53,16 @@ pub fn now() -> u64 {
         .map_or(0, |d| d.as_secs())
 }
 
-fn load<T: DeserializeOwned>(registry: &impl Registry, name: &str) -> Option<T> {
+pub(crate) fn load<T: DeserializeOwned>(registry: &impl Registry, name: &str) -> Option<T> {
     let raw = registry.read(&Hive::Machine, HOME, name).ok()??;
     serde_json::from_str(&raw.as_string()?).ok()
 }
 
-fn store(registry: &impl Registry, name: &str, value: &impl Serialize) -> io::Result<()> {
+pub(crate) fn store(
+    registry: &impl Registry,
+    name: &str,
+    value: &impl Serialize,
+) -> io::Result<()> {
     let raw = RawValue::string(&serde_json::to_string(value)?);
     registry.write(&Hive::Machine, HOME, name, &raw)
 }

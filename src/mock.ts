@@ -68,7 +68,7 @@ export function mockAppInfo(): AppInfo {
 }
 
 export function mockOverview(): Overview {
-  return { settings: settings.map((s) => ({ ...s })), history: [...history], before, now: usage, cleanup, display, disk: { ...disk }, startup, restorable: [...restorable] };
+  return { settings: settings.map((s) => ({ ...s })), history: [...history], before, now: usage, cleanup, display, disk: { ...disk }, startup, restorable: [...restorable], unfinished };
 }
 
 async function change(ids: string[], blocked: boolean): Promise<Outcome[]> {
@@ -146,6 +146,8 @@ let removing: Program | null = null;
 let looks = 0;
 let left: Leftover[] = [];
 const restorable: string[] = [];
+/** `?unfinished=Name`: as if its uninstaller had restarted the PC. */
+let unfinished = params.get("unfinished");
 
 const remember = (entry: Omit<HistoryEntry, "at" | "ok">): void => {
   history = [{ at: Math.floor(Date.now() / 1000), ok: true, ...entry }, ...history];
@@ -200,6 +202,10 @@ export async function mockUninstallFinished(): Promise<boolean> {
 
 export async function mockFindLeftovers(): Promise<Leftover[]> {
   await wait(300);
+  if (unfinished) {
+    removing = program(unfinished, "Northwind", "", null, null);
+    unfinished = null;
+  }
   if (!removing || removing.store) return [];
   const { name, publisher, id } = removing;
   programs = programs.filter((p) => p.id !== id);
@@ -209,6 +215,7 @@ export async function mockFindLeftovers(): Promise<Leftover[]> {
     { kind: "program", place: ["C:", "Program Files", name].join("\\"), bytes: 48 * mb, files: 73, ticked: true },
     { kind: "shortcut", place: ["C:", "Users", "Public", "Desktop", `${name}.lnk`].join("\\"), bytes: 2048, files: 1, ticked: true },
     { kind: "startup", place: ["HKEY_CURRENT_USER", "Software", "Microsoft", "Windows", "CurrentVersion", `Run → ${name}`].join("\\"), bytes: 0, files: 0, ticked: true },
+    { kind: "background", place: ["", name, "Update"].join("\\"), bytes: 0, files: 0, ticked: true },
     { kind: "registry", place: ["HKEY_CURRENT_USER", "Software", publisher, name].join("\\"), bytes: 0, files: 0, ticked: true },
     { kind: "data", place: ["C:", "Users", "You", "AppData", "Roaming", name].join("\\"), bytes: 312 * mb, files: 1284, ticked: false },
   ];
@@ -218,6 +225,7 @@ export async function mockFindLeftovers(): Promise<Leftover[]> {
 
 export async function mockRemoveLeftovers(ids: number[]): Promise<Removed> {
   await wait(300);
+  if (!ids.length) unfinished = null;
   const picked = left.filter((l) => ids.includes(l.id));
   const stays = (l: Leftover): boolean => params.get("fail") === l.kind;
   const done = picked.filter((l) => !stays(l));
