@@ -54,6 +54,7 @@ fn lists(user: Option<&str>) -> Vec<(&'static str, Hive, &'static str)> {
     all
 }
 
+#[cfg_attr(not(windows), allow(dead_code))]
 fn switched_off(registry: &impl Registry) -> Vec<Off> {
     journal::load(registry, OFF).unwrap_or_default()
 }
@@ -99,7 +100,11 @@ pub fn switch(
         .into_iter()
         .find(|(list, ..)| id(list, &program.name) == program.id)
         .ok_or_else(missing)?;
-    let mut all = switched_off(registry);
+    // What cannot be read is not overwritten: it holds the only copies.
+    let mut all = match registry.read(&Hive::Machine, HOME, OFF)? {
+        Some(_) => journal::load(registry, OFF).ok_or(io::ErrorKind::InvalidData)?,
+        None => Vec::new(),
+    };
     let is_this = |o: &Off| o.list == list && o.hive == hive && o.name == program.name;
     let now = registry.read(&hive, key, &program.name)?;
     if on {
@@ -251,6 +256,17 @@ mod tests {
         assert_eq!(registry.read(&me, RUN, "Chat").unwrap(), Some(value));
         assert_eq!(registry.read(&Hive::Machine, HOME, OFF).unwrap(), None);
         assert!(switch(&registry, ME, &chat, true).is_err());
+    }
+
+    #[test]
+    fn copies_that_cannot_be_read_are_not_overwritten() {
+        let registry = MemoryRegistry::default();
+        let (me, strange) = (Hive::User("S-1-5-21-1".into()), RawValue::string("?"));
+        registry.write(&me, RUN, "Chat", &strange).unwrap();
+        registry.write(&Hive::Machine, HOME, OFF, &strange).unwrap();
+        let chat = program("user", "Chat", "?", true);
+        assert!(switch(&registry, ME, &chat, false).is_err());
+        assert_eq!(registry.read(&me, RUN, "Chat").unwrap(), Some(strange));
     }
 
     #[test]

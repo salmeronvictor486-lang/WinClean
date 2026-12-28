@@ -181,6 +181,8 @@ export interface Strings {
     forceFoundBody: string;
     forceRemove: (n: number) => string;
     forceKept: string;
+    forcePartly: string;
+    forceNoFolder: string;
     forceKeptBody: string;
     mark: string;
     markedCount: (n: number) => string;
@@ -560,6 +562,8 @@ export const strings: Record<Lang, Strings> = {
       forceFound: (name) => `Esto es lo que tiene ${name}`,
       forceFoundBody: "Todavía no se ha tocado nada. Cierra el programa antes de seguir.",
       forceRemove: (n) => (n === 1 ? "Quitar 1 elemento" : `Quitar ${n} elementos`),
+      forcePartly: "Se ha quitado lo que elegiste",
+      forceNoFolder: "WinClean no sabe seguro cuál es su carpeta, así que sus archivos se quedarían en el PC. Todavía no se ha tocado nada.",
       forceKept: "No se ha podido quitar del todo",
       forceKeptBody: "Algo está en uso. Cierra el programa y vuelve a intentarlo: sigue en la lista.",
       mark: "Marcar",
@@ -967,6 +971,8 @@ export const strings: Record<Lang, Strings> = {
       forceFound: (name) => `This is what ${name} has`,
       forceFoundBody: "Nothing has been touched yet. Close the program before you go on.",
       forceRemove: (n) => (n === 1 ? "Remove 1 item" : `Remove ${n} items`),
+      forcePartly: "What you chose has been removed",
+      forceNoFolder: "WinClean is not sure which folder is its own, so its files would stay on the PC. Nothing has been touched yet.",
       forceKept: "It could not be removed completely",
       forceKeptBody: "Something is in use. Close the program and try again: it is still in the list.",
       mark: "Select",

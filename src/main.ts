@@ -1126,7 +1126,7 @@ function leftoversView(): string {
     <div class="page">
       ${queueStep()}
       <h1>${state.forced ? t.forceFound(escape(state.program?.name ?? "")) : t.leftTitle(leftovers.length, escape(state.program?.name ?? ""))}</h1>
-      <p class="lead">${state.forced ? t.forceFoundBody : t.leftBody}</p>
+      <p class="lead">${state.forced ? (leftovers.some((l) => l.kind === "program") ? t.forceFoundBody : t.forceNoFolder) : t.leftBody}</p>
       <p class="copy"><button class="small" data-key="left-all" data-left-all="${every ? "none" : "all"}">${every ? t.noneButton : t.all}</button></p>
       ${groups}
     </div>
@@ -1147,8 +1147,13 @@ function uninstallResultView(): string {
       <span>${ok && l.files ? size(l.bytes) : ""}</span>
     </li>`;
   const stays = state.forced && removed && removed.kept.length > 0;
+  // The user may have left out its files or its entry in the list.
+  const partly =
+    state.forced && state.leftovers.some((l) => ["program", "registry"].includes(l.kind) && !state.toRemove.has(l.id));
   const title = stays
     ? t.programs.forceKept
+    : partly
+    ? t.programs.forcePartly
     : !removed || state.forced
     ? t.programs.removed(escape(program?.name ?? ""))
     : removed.done.length

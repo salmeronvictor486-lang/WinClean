@@ -391,7 +391,8 @@ mod real {
                     removed.kept.extend(part.into_iter().map(|(view, _)| view));
                 }
             }
-            if removed.kept.is_empty() {
+            // The user may have chosen only a part.
+            if is_gone(&current.source) {
                 let _ = record(Kind::Uninstall, "uninstall", &current.removal.program, None);
             }
         } else {
