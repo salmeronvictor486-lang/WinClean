@@ -97,7 +97,7 @@ export interface HistoryEntry {
   /** Seconds since 1970. */
   at: number;
   id: string;
-  kind: "apply" | "undo" | "clean" | "uninstall" | "leftovers";
+  kind: "apply" | "undo" | "clean" | "uninstall" | "leftovers" | "startup-off" | "startup-on";
   ok: boolean;
   /** Only when files were removed. */
   bytes?: number;
@@ -124,11 +124,16 @@ export interface Overview {
   unfinished: string | null;
 }
 
-/** Something that starts with Windows. WinClean only lists it. */
+/** Something that starts with Windows. */
 export interface StartupProgram {
+  id: string;
   name: string;
   command: string;
   everyone: boolean;
+  /** `false`: WinClean switched it off and has its exact value. */
+  on: boolean;
+  /** Only Windows can switch it. */
+  fixed: boolean;
 }
 
 /** Something that can be deleted. This cannot be undone. */
@@ -182,7 +187,15 @@ export interface Program {
   shared: boolean;
   /** Its uninstaller is gone. */
   broken: boolean;
+  /** It can go without asking anything. */
+  quiet: boolean;
+  /** Its files can be removed without its uninstaller. */
+  force: boolean;
+  folder: string | null;
 }
+
+/** The program of the window that the user opened. */
+export type Pointed = { status: "program"; id: string } | { status: "unknown"; name: string } | { status: "nothing" };
 
 /** open: its own uninstaller is open. done: nothing else to do. */
 export type Started = "open" | "done" | "no-uninstaller";

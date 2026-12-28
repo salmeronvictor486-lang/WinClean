@@ -7,6 +7,7 @@ import type {
   Leftover,
   Outcome,
   Overview,
+  Pointed,
   Program,
   Removed,
   RestorePoint,
@@ -83,12 +84,48 @@ export async function getProgramIcons(ids: string[]): Promise<Record<string, str
   return invoke<Record<string, string>>("program_icons", { ids });
 }
 
+/** Bytes by id. Those that could not be measured are left out. */
+export async function getProgramSizes(ids: string[]): Promise<Record<string, number>> {
+  if (import.meta.env.VITE_MOCK === "1") {
+    return (await import("./mock")).mockProgramSizes(ids);
+  }
+  return invoke<Record<string, number>>("program_sizes", { ids });
+}
+
+export async function openProgramFolder(id: string): Promise<boolean> {
+  if (isPreview) return true;
+  return invoke<boolean>("open_program_folder", { id });
+}
+
+/** Takes up to 20 seconds: it waits for the user to open a window. */
+export async function windowProgram(): Promise<Pointed> {
+  if (import.meta.env.VITE_MOCK === "1") {
+    return (await import("./mock")).mockWindowProgram();
+  }
+  return invoke<Pointed>("window_program");
+}
+
+export async function switchStartup(id: string, on: boolean): Promise<boolean> {
+  if (import.meta.env.VITE_MOCK === "1") {
+    return (await import("./mock")).mockSwitchStartup(id, on);
+  }
+  return invoke<boolean>("switch_startup", { id, on });
+}
+
 /** Fails with an `UninstallProblem`, like the next ones. */
-export async function uninstall(id: string): Promise<Started> {
+export async function uninstall(id: string, quiet: boolean): Promise<Started> {
   if (import.meta.env.VITE_MOCK === "1") {
     return (await import("./mock")).mockUninstall(id);
   }
-  return invoke<Started>("uninstall", { id });
+  return invoke<Started>("uninstall", { id, quiet });
+}
+
+/** After it, `findLeftovers` gives everything the program has. */
+export async function forceUninstall(id: string): Promise<void> {
+  if (import.meta.env.VITE_MOCK === "1") {
+    return (await import("./mock")).mockForceUninstall(id);
+  }
+  return invoke<void>("force_uninstall", { id });
 }
 
 export async function uninstallFinished(): Promise<boolean> {
@@ -139,12 +176,13 @@ export async function installUpdate(): Promise<void> {
   return invoke<void>("install_update");
 }
 
-export type WindowAction = "minimize" | "maximize" | "close";
+export type WindowAction = "minimize" | "maximize" | "close" | "front";
 
 export async function windowAction(action: WindowAction): Promise<void> {
   if (isPreview) return;
   const win = getCurrentWindow();
   if (action === "minimize") await win.minimize();
   else if (action === "maximize") await win.toggleMaximize();
+  else if (action === "front") await win.setFocus();
   else await win.close();
 }

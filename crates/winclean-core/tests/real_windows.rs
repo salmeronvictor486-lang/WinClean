@@ -14,8 +14,9 @@ use winclean_core::leftovers::Kind as Left;
 use winclean_core::packages::{Packages, WindowsPackages};
 use winclean_core::power::{PowerPlans, WindowsPowerPlans};
 use winclean_core::{
-    apply, clean, find_leftovers, overview, program_icons, programs, remove_leftovers,
-    restore_registry, scan_cleanup, undo, uninstall, uninstall_finished, update, Started,
+    apply, clean, find_leftovers, force_uninstall, open_program_folder, overview, program_icons,
+    program_sizes, programs, remove_leftovers, restore_registry, scan_cleanup, switch_startup,
+    undo, uninstall, uninstall_finished, update, window_program, Leftover, Pointed, Started,
     UninstallProblem, UpdateProblem,
 };
 use winreg::enums::{HKEY_LOCAL_MACHINE, HKEY_USERS};
@@ -282,7 +283,7 @@ fn an_installed_app_is_found_and_removed() {
     assert!(app.store && !app.broken);
     let icons = program_icons(std::slice::from_ref(&id));
     assert!(icons[&id].starts_with("data:image/"), "{icons:?}");
-    assert_eq!(uninstall(&id), Ok(Started::Done));
+    assert_eq!(uninstall(&id, false), Ok(Started::Done));
     assert_eq!(find_leftovers(), Ok(Vec::new()));
     assert!(programs().iter().all(|p| p.id != id));
     assert!(!WindowsPackages.is_installed(&family).unwrap());
@@ -399,8 +400,34 @@ fn a_program_is_uninstalled_and_its_leftovers_removed() {
     }
     assert!(icons[&thing.id].starts_with("data:image/bmp;base64,"));
     assert!(program_icons(&["pc:nothing".into()]).is_empty());
-    assert_eq!(uninstall("pc:nothing"), Err(UninstallProblem::NotFound));
-    assert_eq!(uninstall(&thing.id), Ok(Started::Open));
+    assert!(thing.force && !thing.quiet);
+    let sizes = program_sizes(&ids);
+    println!("{} programs measured", sizes.len());
+    assert!(sizes[&thing.id] > 500);
+    assert!(open_program_folder(&thing.id) && !open_program_folder("pc:nothing"));
+
+    // Its start with Windows goes and comes back exactly as it was.
+    let starts = |on: bool| {
+        let found = overview().startup;
+        let one = found.iter().find(|p| p.id == "user:Cithing").unwrap();
+        one.on == on && !one.fixed
+    };
+    for p in overview().startup {
+        println!("Startup: {p:?}");
+        assert!(p.fixed || p.name != "SecurityHealth");
+    }
+    let as_it_was = reg_query(start, "Cithing");
+    assert!(starts(true) && switch_startup("user:Cithing", false) && starts(false));
+    assert_eq!(reg_query(start, "Cithing"), None);
+    assert!(!switch_startup("user:Cithing", false) && !switch_startup("user:other", true));
+    assert!(switch_startup("user:Cithing", true) && starts(true));
+    assert_eq!(reg_query(start, "Cithing"), as_it_was);
+
+    assert_eq!(
+        uninstall("pc:nothing", true),
+        Err(UninstallProblem::NotFound)
+    );
+    assert_eq!(uninstall(&thing.id, false), Ok(Started::Open));
     for _ in 0..60 {
         if uninstall_finished() {
             break;
@@ -501,6 +528,96 @@ fn a_program_is_uninstalled_and_its_leftovers_removed() {
     reg(&["delete", start, "/v", "Cithing", "/f"]);
     reg(&["delete", r"HKCU\Software\Cimaker", "/f"]);
     std::fs::remove_dir_all(other).unwrap();
+}
+
+#[test]
+#[ignore = "changes this PC"]
+fn a_program_can_go_without_questions_or_by_force() {
+    let var = |name: &str| std::path::PathBuf::from(std::env::var(name).unwrap());
+    let reg = |args: &[&str]| {
+        let done = Command::new("reg").args(args).output().unwrap();
+        assert!(done.status.success(), "{args:?} {done:?}");
+    };
+    let folder = var("ProgramFiles").join("Forcething");
+    let (exe, un) = (folder.join("forcething.exe"), folder.join("un.cmd"));
+    let entry = r"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Forcething";
+    let service = r"HKLM\SYSTEM\CurrentControlSet\Services\ForcethingHelper";
+    let install = || {
+        std::fs::create_dir_all(&folder).unwrap();
+        // A program with a window that waits to be closed.
+        std::fs::copy(var("SystemRoot").join(r"System32\winver.exe"), &exe).unwrap();
+        let script = format!("@if \"%~1\"==\"/silently\" reg delete {entry} /f\r\n");
+        std::fs::write(&un, script).unwrap();
+        for (name, value) in [
+            ("DisplayName", "Forcething"),
+            ("UninstallString", &format!("\"{}\"", un.display())),
+            (
+                "QuietUninstallString",
+                &format!("\"{}\" /silently", un.display()),
+            ),
+            ("InstallLocation", folder.to_str().unwrap()),
+        ] {
+            reg(&["add", entry, "/v", name, "/d", value, "/f"]);
+        }
+    };
+    let find = || programs().into_iter().find(|p| p.name == "Forcething");
+    install();
+    let path = format!("\"{}\"", exe.display());
+    let made = Command::new("sc")
+        .args(["create", "ForcethingHelper", "binPath=", &path])
+        .output();
+    assert!(made.unwrap().status.success());
+    let thing = find().expect("listed");
+    assert!(thing.quiet && thing.force);
+
+    let mut open = std::thread::scope(|s| {
+        let later = s.spawn(|| {
+            std::thread::sleep(Duration::from_secs(2));
+            Command::new(&exe).spawn().unwrap()
+        });
+        // Whether it comes to the front depends on the desktop of the machine.
+        let pointed = window_program();
+        println!("Pointed at: {pointed:?}");
+        if let Pointed::Program { id } = pointed {
+            assert_eq!(id, thing.id);
+        }
+        later.join().unwrap()
+    });
+
+    // While it is open nothing breaks: it stays in the list to try again.
+    assert_eq!(
+        force_uninstall("pc:nothing"),
+        Err(UninstallProblem::NotFound)
+    );
+    assert_eq!(force_uninstall(&thing.id), Ok(()));
+    let all = |left: Vec<Leftover>| left.iter().map(|l| l.id).collect::<Vec<_>>();
+    let left = find_leftovers().unwrap();
+    println!("{left:#?}");
+    assert_eq!(left.len(), 3);
+    assert!(exe.exists() && find().is_some());
+    let removed = remove_leftovers(&all(left)).unwrap();
+    println!("{removed:#?}");
+    assert!(!removed.kept.is_empty() && exe.exists() && find().is_some());
+
+    open.kill().unwrap();
+    open.wait().unwrap();
+    assert_eq!(force_uninstall(&thing.id), Ok(()));
+    let removed = remove_leftovers(&all(find_leftovers().unwrap())).unwrap();
+    assert!(removed.kept.is_empty() && !folder.exists(), "{removed:#?}");
+    assert!(find().is_none() && reg_query(service, "ImagePath").is_none());
+
+    install();
+    assert_eq!(uninstall(&thing.id, true), Ok(Started::Open));
+    for _ in 0..60 {
+        if uninstall_finished() {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(500));
+    }
+    assert!(find().is_none(), "it did not go without questions");
+    std::thread::sleep(Duration::from_secs(2));
+    let removed = remove_leftovers(&all(find_leftovers().unwrap())).unwrap();
+    assert!(removed.kept.is_empty() && !folder.exists(), "{removed:#?}");
 }
 
 /// SHA-256 of the installer published as 0.1.0. Published files never change.

@@ -314,6 +314,8 @@ pub struct Trail {
     pub folder: Option<PathBuf>,
     /// What to delete of that: sometimes the folder above ("Thing\bin").
     whole: Option<(PathBuf, Kind)>,
+    /// The program is still there: everything that opens it goes too.
+    pub forced: bool,
 }
 
 impl Trail {
@@ -347,6 +349,7 @@ impl Trail {
             folder: folder.filter(|_| whole.is_some()),
             names,
             whole,
+            forced: false,
         }
     }
 
@@ -420,9 +423,11 @@ impl Trail {
         unique
     }
 
-    /// A file of this program that no longer exists.
+    /// A file of this program that no longer exists, or that is about to go.
     pub fn is_dangling(&self, file: &Path, exists: &dyn Fn(&Path) -> bool) -> bool {
-        is_plain(file) && self.folder.as_deref().is_some_and(|f| inside(file, f)) && !exists(file)
+        is_plain(file)
+            && self.folder.as_deref().is_some_and(|f| inside(file, f))
+            && (self.forced || !exists(file))
     }
 }
 
@@ -442,6 +447,8 @@ pub struct Removed {
     pub kept: Vec<Leftover>,
 }
 
+#[cfg(windows)]
+pub(crate) use real::measure;
 #[cfg(windows)]
 pub use real::{find, places, remove, restorable, restore};
 
@@ -536,7 +543,8 @@ mod real {
             .collect()
     }
 
-    fn measure(path: &Path) -> Size {
+    /// Links are not followed.
+    pub(crate) fn measure(path: &Path) -> Size {
         let mut size = Size::default();
         let mut pending = vec![path.to_owned()];
         while let Some(path) = pending.pop() {

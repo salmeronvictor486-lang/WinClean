@@ -9,8 +9,8 @@
 
 use std::collections::HashMap;
 use winclean_core::{
-    AppInfo, Check, Cleaned, Found, Leftover, Outcome, Overview, Program, Removed, RestorePoint,
-    SettingsPage, Started, UninstallProblem, UpdateProblem,
+    AppInfo, Check, Cleaned, Found, Leftover, Outcome, Overview, Pointed, Program, Removed,
+    RestorePoint, SettingsPage, Started, UninstallProblem, UpdateProblem,
 };
 
 /// Basic info for the UI header (version, Windows build, admin or not).
@@ -69,10 +69,37 @@ fn program_icons(ids: Vec<String>) -> HashMap<String, String> {
     winclean_core::program_icons(&ids)
 }
 
-/// Opens the uninstaller of a program of that list, with the user's rights.
+/// What the folders of some programs of that list take up. Read-only.
 #[tauri::command(async)]
-fn uninstall(id: String) -> Result<Started, UninstallProblem> {
-    winclean_core::uninstall(&id)
+fn program_sizes(ids: Vec<String>) -> HashMap<String, u64> {
+    winclean_core::program_sizes(&ids)
+}
+
+/// Opens the folder of a program of that list on the user's desktop.
+#[tauri::command(async)]
+fn open_program_folder(id: String) -> bool {
+    winclean_core::open_program_folder(&id)
+}
+
+/// Waits a few seconds for the user to open a window and says which program of
+/// that list it belongs to. Read-only.
+#[tauri::command(async)]
+fn window_program() -> Pointed {
+    winclean_core::window_program()
+}
+
+/// Opens the uninstaller of a program of that list, with the user's rights.
+/// `quiet`: without questions, if the program has a way.
+#[tauri::command(async)]
+fn uninstall(id: String, quiet: bool) -> Result<Started, UninstallProblem> {
+    winclean_core::uninstall(&id, quiet)
+}
+
+/// Prepares to remove a program of that list without its uninstaller. Changes
+/// nothing yet: `find_leftovers` shows what would go.
+#[tauri::command(async)]
+fn force_uninstall(id: String) -> Result<(), UninstallProblem> {
+    winclean_core::force_uninstall(&id)
 }
 
 /// Whether that uninstaller has finished. Read-only.
@@ -98,6 +125,13 @@ fn remove_leftovers(ids: Vec<usize>) -> Result<Removed, UninstallProblem> {
 #[tauri::command(async)]
 fn restore_registry(id: String) -> bool {
     winclean_core::restore_registry(&id)
+}
+
+/// WRITES: decides whether a program of the startup list starts with Windows.
+/// Its value is copied before deleting it.
+#[tauri::command(async)]
+fn switch_startup(id: String, on: bool) -> bool {
+    winclean_core::switch_startup(&id, on)
 }
 
 /// Opens a page of the Settings app, out of a fixed list.
@@ -133,11 +167,16 @@ pub fn run() {
             clean,
             programs,
             program_icons,
+            program_sizes,
+            open_program_folder,
+            window_program,
             uninstall,
+            force_uninstall,
             uninstall_finished,
             find_leftovers,
             remove_leftovers,
             restore_registry,
+            switch_startup,
             open_settings_page,
             check_update,
             install_update

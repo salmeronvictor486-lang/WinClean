@@ -28,6 +28,7 @@ pub mod tasks;
 pub mod update;
 mod usage;
 mod user;
+mod windows_open;
 
 pub use category::Category;
 pub use cleanup::{Cleaned, Found};
@@ -36,8 +37,9 @@ pub use leftovers::{Leftover, Removed};
 pub use platform::{Edition, WindowsGeneration};
 pub use programs::Program;
 pub use removal::{
-    find_leftovers, program_icons, programs, remove_leftovers, restore_registry, uninstall,
-    uninstall_finished, Started, UninstallProblem,
+    find_leftovers, force_uninstall, open_program_folder, program_icons, program_sizes, programs,
+    remove_leftovers, restore_registry, uninstall, uninstall_finished, window_program, Pointed,
+    Started, UninstallProblem,
 };
 pub use restore_point::RestorePoint;
 pub use shell::SettingsPage;
@@ -160,7 +162,7 @@ pub fn overview() -> Overview {
         cleanup: cleanup::items(),
         display: display::main_screen(),
         disk: disk::system_drive(),
-        startup: startup::programs(pc.machine.user.as_deref()),
+        startup: startup::programs(&pc.registry, pc.machine.user.as_deref()),
         restorable: removal::restorable(),
         unfinished: removal::unfinished(),
     }
@@ -235,6 +237,29 @@ pub fn install_update() -> Result<(), UpdateProblem> {
         return Err(UpdateProblem::NotAdmin);
     }
     update::install(env!("CARGO_PKG_VERSION"))
+}
+
+/// Decides whether a program starts with Windows. `false` if nothing changed.
+pub fn switch_startup(id: &str, on: bool) -> bool {
+    let _turn = turn();
+    if !platform::is_elevated() {
+        return false;
+    }
+    let pc = this_pc();
+    let list = startup::programs(&pc.registry, pc.machine.user.as_deref());
+    let Some(program) = list.iter().find(|p| p.id == id && !p.fixed && p.on != on) else {
+        return false;
+    };
+    let changed = startup::switch(&pc.registry, pc.machine.user.as_deref(), program, on).is_ok();
+    if changed {
+        let kind = if on {
+            journal::Kind::StartupOn
+        } else {
+            journal::Kind::StartupOff
+        };
+        let _ = journal::record_program(&pc.registry, kind, id, &program.name, None);
+    }
+    changed
 }
 
 fn anything_active(pc: &ThisPc) -> bool {
