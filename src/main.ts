@@ -1480,13 +1480,47 @@ async function loadPrograms(): Promise<void> {
 }
 let programLooks = 0;
 
+/** Store logos can be mostly empty margin. Keeps the square with the drawing. */
+async function withoutMargin(source: string): Promise<string> {
+  const image = new Image();
+  image.src = source;
+  await image.decode();
+  const { naturalWidth: width, naturalHeight: height } = image;
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const pen = canvas.getContext("2d", { willReadFrequently: true });
+  if (!pen || !width || !height) return source;
+  pen.drawImage(image, 0, 0);
+  const dots = pen.getImageData(0, 0, width, height).data;
+  let [left, top, right, bottom] = [width, height, 0, 0];
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if ((dots[(y * width + x) * 4 + 3] ?? 0) < 16) continue;
+      left = Math.min(left, x);
+      right = Math.max(right, x + 1);
+      top = Math.min(top, y);
+      bottom = Math.max(bottom, y + 1);
+    }
+  }
+  const side = Math.max(right - left, bottom - top);
+  if (side <= 0 || side > Math.max(width, height) * 0.9) return source;
+  canvas.width = canvas.height = side;
+  pen.drawImage(image, (side - (left + right)) / 2, (side - (top + bottom)) / 2);
+  return canvas.toDataURL();
+}
+
 /** A few at a time, so the list appears at once and fills in from the top. */
 async function loadIcons(look: number): Promise<void> {
   const missing = programList().filter((p) => !(p.id in state.icons));
   for (let from = 0; from < missing.length && look === programLooks; from += 12) {
     const some = missing.slice(from, from + 12);
     try {
-      Object.assign(state.icons, await getProgramIcons(some.map((p) => p.id)));
+      const icons = await getProgramIcons(some.map((p) => p.id));
+      for (const p of some) {
+        const image = icons[p.id];
+        if (image) state.icons[p.id] = p.store ? await withoutMargin(image).catch(() => image) : image;
+      }
     } catch (error: unknown) {
       console.error("icons failed", error);
       return;
