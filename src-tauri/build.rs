@@ -11,6 +11,7 @@ fn main() {
             "scan_cleanup",
             "clean",
             "programs",
+            "program_icons",
             "uninstall",
             "uninstall_finished",
             "find_leftovers",

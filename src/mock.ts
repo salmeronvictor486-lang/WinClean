@@ -68,7 +68,7 @@ export function mockAppInfo(): AppInfo {
 }
 
 export function mockOverview(): Overview {
-  return { settings: settings.map((s) => ({ ...s })), history: [...history], before, now: usage, cleanup, display, disk: { ...disk }, startup, restorable: [...restorable] };
+  return { settings: settings.map((s) => ({ ...s })), history: [...history], before, now: usage, cleanup, display, disk: { ...disk }, startup, restorable: [...restorable], unfinished };
 }
 
 async function change(ids: string[], blocked: boolean): Promise<Outcome[]> {
@@ -146,6 +146,8 @@ let removing: Program | null = null;
 let looks = 0;
 let left: Leftover[] = [];
 const restorable: string[] = [];
+/** `?unfinished=Name`: as if its uninstaller had restarted the PC. */
+let unfinished = params.get("unfinished");
 
 const remember = (entry: Omit<HistoryEntry, "at" | "ok">): void => {
   history = [{ at: Math.floor(Date.now() / 1000), ok: true, ...entry }, ...history];
@@ -154,6 +156,30 @@ const remember = (entry: Omit<HistoryEntry, "at" | "ok">): void => {
 export async function mockPrograms(): Promise<Program[]> {
   await wait(300);
   return programs.map((p) => ({ ...p }));
+}
+
+const drawing = (tile: string, shape: string): string =>
+  `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">${tile && `<rect x="2" y="2" width="44" height="44" rx="11" fill="${tile}"/>`}${shape}</svg>`)}`;
+// Invented icons. Harbor VPN has none, as happens to some programs.
+const icons: Record<string, string> = {
+  "Atlas Maps": drawing("#2f8f5b", '<path fill="#fff" d="M24 9a11 11 0 0 0-11 11c0 8 11 19 11 19s11-11 11-19A11 11 0 0 0 24 9z"/><circle cx="24" cy="20" r="4.5" fill="#2f8f5b"/>'),
+  "Bluebird Chat": drawing("#2b7de0", '<path fill="#fff" d="M12 13h24a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4H23l-8 7v-7h-3a4 4 0 0 1-4-4V17a4 4 0 0 1 4-4z"/>'),
+  "Cobalt Studio 2025": drawing("#1c2f8a", '<path fill="#7ea2ff" d="M24 9l13 7.500v15L24 39 11 31.500v-15z"/><path fill="#d5e0ff" d="M24 9l13 7.500L24 24 11 16.500z"/>'),
+  "Daily Notes": drawing("", '<path fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round" d="M12 7h24v34H12z"/><path stroke="#fff" stroke-width="3" d="M18 17h12M18 24h12M18 31h7"/>'),
+  "Ember Player": drawing("#e2552d", '<path fill="#fff" d="M18 13l18 11-18 11z"/>'),
+  "Fjord Racing": drawing("#14181a", '<path fill="#54d2c4" d="M5 36l12-20 8 12 5-7 13 15z"/><circle cx="34" cy="14" r="4" fill="#ffd166"/>'),
+  "Microsoft Visual C++ 2015-2022 Redistributable (x64)": drawing("#7a5cc7", '<path fill="#fff" d="M12 18l12-6 12 6v13l-12 6-12-6z" opacity=".9"/>'),
+  "Weather Tiles": drawing("", '<circle cx="31" cy="17" r="8" fill="#ffd166"/><path fill="#fff" d="M15 38a8 8 0 0 1 0-16 11 11 0 0 1 21 3 6.500 6.500 0 0 1-1 13z"/>'),
+};
+
+export async function mockProgramIcons(ids: string[]): Promise<Record<string, string>> {
+  await wait(150);
+  return Object.fromEntries(
+    programs.flatMap((p) => {
+      const image = icons[p.name];
+      return image && ids.includes(p.id) ? [[p.id, image]] : [];
+    }),
+  );
 }
 
 export async function mockUninstall(id: string): Promise<Started> {
@@ -176,6 +202,10 @@ export async function mockUninstallFinished(): Promise<boolean> {
 
 export async function mockFindLeftovers(): Promise<Leftover[]> {
   await wait(300);
+  if (unfinished) {
+    removing = program(unfinished, "Northwind", "", null, null);
+    unfinished = null;
+  }
   if (!removing || removing.store) return [];
   const { name, publisher, id } = removing;
   programs = programs.filter((p) => p.id !== id);
@@ -185,6 +215,7 @@ export async function mockFindLeftovers(): Promise<Leftover[]> {
     { kind: "program", place: ["C:", "Program Files", name].join("\\"), bytes: 48 * mb, files: 73, ticked: true },
     { kind: "shortcut", place: ["C:", "Users", "Public", "Desktop", `${name}.lnk`].join("\\"), bytes: 2048, files: 1, ticked: true },
     { kind: "startup", place: ["HKEY_CURRENT_USER", "Software", "Microsoft", "Windows", "CurrentVersion", `Run → ${name}`].join("\\"), bytes: 0, files: 0, ticked: true },
+    { kind: "background", place: ["", name, "Update"].join("\\"), bytes: 0, files: 0, ticked: true },
     { kind: "registry", place: ["HKEY_CURRENT_USER", "Software", publisher, name].join("\\"), bytes: 0, files: 0, ticked: true },
     { kind: "data", place: ["C:", "Users", "You", "AppData", "Roaming", name].join("\\"), bytes: 312 * mb, files: 1284, ticked: false },
   ];
@@ -194,6 +225,7 @@ export async function mockFindLeftovers(): Promise<Leftover[]> {
 
 export async function mockRemoveLeftovers(ids: number[]): Promise<Removed> {
   await wait(300);
+  if (!ids.length) unfinished = null;
   const picked = left.filter((l) => ids.includes(l.id));
   const stays = (l: Leftover): boolean => params.get("fail") === l.kind;
   const done = picked.filter((l) => !stays(l));

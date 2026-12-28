@@ -151,6 +151,22 @@ export interface Strings {
     broken: string;
     noSize: string;
     uninstall: string;
+    mark: string;
+    markedCount: (n: number) => string;
+    uninstallMany: (n: number) => string;
+    confirmMany: (n: number) => string;
+    manyBody: string;
+    step: (n: number, total: number) => string;
+    skip: string;
+    skipNote: string;
+    stop: string;
+    skipped: string;
+    summaryTitle: (n: number) => string;
+    noLeftovers: string;
+    keptCount: (n: number) => string;
+    unfinished: (name: string) => string;
+    unfinishedBody: string;
+    forget: string;
     confirm: (name: string) => string;
     steps: string[];
     storeSteps: string[];
@@ -480,6 +496,22 @@ export const strings: Record<Lang, Strings> = {
       broken: "Sin desinstalador",
       noSize: "—",
       uninstall: "Desinstalar",
+      mark: "Marcar",
+      markedCount: (n) => (n === 1 ? "1 programa marcado" : `${n} programas marcados`),
+      uninstallMany: (n) => (n === 1 ? "Desinstalar 1 programa" : `Desinstalar ${n} programas`),
+      confirmMany: (n) => `¿Desinstalar ${n} programas?`,
+      manyBody: "Se quitan de uno en uno. Con cada uno se abre su desinstalador y luego te enseñamos sus restos.",
+      step: (n, total) => `${n} de ${total}`,
+      skip: "Saltar este",
+      skipNote: "¿Te has echado atrás con este? Sáltalo y sigue con los demás.",
+      stop: "Parar aquí",
+      skipped: "Lo has saltado",
+      summaryTitle: (n) => (n === 0 ? "No se ha desinstalado ningún programa" : n === 1 ? "1 programa desinstalado" : `${n} programas desinstalados`),
+      noLeftovers: "Sin restos borrados",
+      keptCount: (n) => (n === 1 ? "1 en uso, se queda" : `${n} en uso, se quedan`),
+      unfinished: (name) => `Has desinstalado ${name}`,
+      unfinishedBody: "Falta mirar si ha dejado restos.",
+      forget: "Dejarlo así",
       confirm: (name) => `¿Desinstalar ${name}?`,
       steps: [
         "Se abre el desinstalador del propio programa. Sigue sus pasos.",
@@ -520,6 +552,7 @@ export const strings: Record<Lang, Strings> = {
         program: { title: "Archivos del programa", body: "Lo que ha dejado en su carpeta." },
         shortcut: { title: "Accesos directos", body: "Ya no abren nada." },
         startup: { title: "Arranque con Windows", body: "Windows aún intenta abrirlo al encender." },
+        background: { title: "Servicios y tareas programadas", body: "Windows intenta abrirlos, pero su programa ya no existe. Se guarda una copia." },
         registry: { title: "Registro de Windows", body: "Se guarda una copia y puedes devolverla desde el Historial." },
         data: { title: "Tus datos y configuración", body: "Puede haber partidas, perfiles o ajustes tuyos. Por eso no viene marcado." },
       },
@@ -530,11 +563,11 @@ export const strings: Record<Lang, Strings> = {
       summary: (size) => `${size} a la papelera`,
       doneTitle: (n) => (n === 1 ? "1 resto borrado" : `${n} restos borrados`),
       doneNone: "No se ha borrado nada",
-      doneBody: "Los archivos están en la papelera. Lo del registro se puede devolver desde el Historial.",
+      doneBody: "Los archivos están en la papelera. Lo demás se puede devolver desde el Historial.",
       kept: "En uso o protegido: se queda como estaba",
       another: "Desinstalar otro",
-      restore: "Devolver al registro",
-      restored: "Registro devuelto",
+      restore: "Devolver lo borrado",
+      restored: "Registro, servicios y tareas devueltos",
       restoreFailed: "No se ha podido devolver todo. La copia sigue guardada.",
     },
     update: {
@@ -835,6 +868,22 @@ export const strings: Record<Lang, Strings> = {
       broken: "No uninstaller",
       noSize: "—",
       uninstall: "Uninstall",
+      mark: "Select",
+      markedCount: (n) => (n === 1 ? "1 program selected" : `${n} programs selected`),
+      uninstallMany: (n) => (n === 1 ? "Uninstall 1 program" : `Uninstall ${n} programs`),
+      confirmMany: (n) => `Uninstall ${n} programs?`,
+      manyBody: "They are removed one by one. Each one opens its own uninstaller, and then we show you its leftovers.",
+      step: (n, total) => `${n} of ${total}`,
+      skip: "Skip this one",
+      skipNote: "Changed your mind about this one? Skip it and go on with the rest.",
+      stop: "Stop here",
+      skipped: "You skipped it",
+      summaryTitle: (n) => (n === 0 ? "No programs were uninstalled" : n === 1 ? "1 program uninstalled" : `${n} programs uninstalled`),
+      noLeftovers: "No leftovers deleted",
+      keptCount: (n) => (n === 1 ? "1 in use, stays" : `${n} in use, stay`),
+      unfinished: (name) => `You uninstalled ${name}`,
+      unfinishedBody: "WinClean has not checked whether it left anything behind.",
+      forget: "Leave it as it is",
       confirm: (name) => `Uninstall ${name}?`,
       steps: [
         "The program's own uninstaller opens. Follow its steps.",
@@ -875,6 +924,7 @@ export const strings: Record<Lang, Strings> = {
         program: { title: "Program files", body: "What it left in its folder." },
         shortcut: { title: "Shortcuts", body: "They no longer open anything." },
         startup: { title: "Startup", body: "Windows still tries to open it when it starts." },
+        background: { title: "Services and scheduled tasks", body: "Windows tries to open them, but their program is gone. A copy is kept." },
         registry: { title: "Windows registry", body: "A copy is kept and you can bring it back from History." },
         data: { title: "Your data and settings", body: "It may have saved games, profiles or settings of yours. That is why it is not ticked." },
       },
@@ -885,11 +935,11 @@ export const strings: Record<Lang, Strings> = {
       summary: (size) => `${size} to the Recycle Bin`,
       doneTitle: (n) => (n === 1 ? "1 leftover deleted" : `${n} leftovers deleted`),
       doneNone: "Nothing was deleted",
-      doneBody: "The files are in the Recycle Bin. Registry entries can be brought back from History.",
+      doneBody: "The files are in the Recycle Bin. The rest can be brought back from History.",
       kept: "In use or protected: it stays as it was",
       another: "Uninstall another",
-      restore: "Bring back registry",
-      restored: "Registry brought back",
+      restore: "Bring back",
+      restored: "Registry, services and tasks brought back",
       restoreFailed: "Not everything could be brought back. The copy is still kept.",
     },
     update: {

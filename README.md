@@ -139,13 +139,16 @@ it on its own.
 
 <img alt="Leftovers of a program: folder, shortcut, startup, registry and data, each with its own box" src="docs/readme/uninstall-en.webp" width="100%">
 
-**Uninstall** shows all your programs, including those from the Microsoft Store. Removing one opens its own uninstaller and, when it
+**Uninstall** shows all your programs with their icons, including those from the Microsoft Store. Removing one opens its own uninstaller and, when it
 finishes, WinClean looks for what it left behind and asks what to delete.
 
-- **Files go to the Recycle Bin.** Registry entries are copied first, and you can bring them back from **History**.
+- **Several at once:** tick the ones you want and they are removed one by one. You can skip any of them.
+- **Files go to the Recycle Bin.** Registry entries, services and scheduled tasks are copied first, and you can bring them back from
+  **History**.
+- **Does the uninstaller restart the PC?** Next time you open WinClean, it offers to look for the leftovers.
 - **Your data is never ticked for you:** saved games, profiles and settings are listed apart.
 - It only looks where programs keep their things, and only for their exact name. If another program may be using something, it is
-  not listed. Some leftovers can go unnoticed, such as services or scheduled tasks.
+  not listed. Some leftovers can go unnoticed, such as firewall rules or drivers.
 - It never opens other programs as administrator: if the uninstaller needs permission, Windows asks you.
 
 ## Get it ready to play

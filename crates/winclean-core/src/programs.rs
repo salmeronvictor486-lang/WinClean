@@ -7,14 +7,17 @@
 //!
 //! The UI sends the id of a program of the list, never a path or a command.
 
+use crate::icons::{self, Place};
 use crate::registry::Hive;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 pub const UNINSTALL: &str = r"Microsoft\Windows\CurrentVersion\Uninstall";
+/// Windows Installer keeps the icon of each product apart.
+const PRODUCT_ICON: &str = "ProductIcon";
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Program {
     pub id: String,
     pub name: String,
@@ -33,13 +36,13 @@ pub struct Program {
 }
 
 /// What to open to uninstall a program.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Command {
     pub program: PathBuf,
     pub arguments: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Source {
     /// A key that says how to uninstall the program.
     Registry {
@@ -57,6 +60,7 @@ pub enum Source {
 pub struct Installed {
     pub program: Program,
     pub source: Source,
+    pub icons: Vec<Place>,
 }
 
 /// One key of the list that Windows keeps, as text.
@@ -149,15 +153,20 @@ pub fn read(raw: &Raw, system: &Path, exists: &dyn Fn(&Path) -> bool) -> Option<
     } else {
         parse_command(raw.text("UninstallString"), system, exists)?
     };
+    let icons: Vec<Place> = ["DisplayIcon", PRODUCT_ICON]
+        .iter()
+        .filter_map(|value| icons::parse_place(raw.text(value)))
+        .filter(|(path, _)| is_plain(path))
+        .map(|(path, number)| Place::File(path, number))
+        .collect();
     let folder = Some(raw.text("InstallLocation").trim_matches('"'))
         .filter(|text| !text.is_empty())
         .map(PathBuf::from)
         .or_else(|| {
-            let icon = raw.text("DisplayIcon").trim_matches('"');
-            let icon = icon.rsplit_once(',').map_or(icon, |(path, _)| path);
-            [Path::new(icon.trim_matches('"')), &command.program]
+            let icon = icons::parse_place(raw.text("DisplayIcon"));
+            [icon.map(|(path, _)| path), Some(command.program.clone())]
                 .into_iter()
-                .filter_map(parent)
+                .filter_map(|path| parent(&path?))
                 .find(|folder| !inside(folder, system))
         })
         .filter(|folder| is_plain(folder));
@@ -194,6 +203,7 @@ pub fn read(raw: &Raw, system: &Path, exists: &dyn Fn(&Path) -> bool) -> Option<
             command,
             folder,
         },
+        icons,
     })
 }
 
@@ -301,7 +311,7 @@ fn tidy(mut found: Vec<Installed>) -> Vec<Installed> {
 }
 
 #[cfg(windows)]
-pub use real::{list, on_disk, raw_list, remove_store_app, system_folder};
+pub use real::{expand, list, on_disk, raw_list, remove_store_app, system_folder};
 
 #[cfg(windows)]
 mod real {
@@ -321,7 +331,7 @@ mod real {
     }
 
     /// `%ProgramFiles%\Thing` and similar.
-    fn expand(text: &str) -> String {
+    pub fn expand(text: &str) -> String {
         use windows::core::HSTRING;
         use windows::Win32::System::Environment::ExpandEnvironmentStringsW;
         let mut buffer = [0u16; 2048];
@@ -333,6 +343,18 @@ mod real {
             1..=2048 => String::from_utf16_lossy(&buffer[..length - 1]),
             _ => text.to_owned(),
         }
+    }
+
+    fn product_icon(root: &RegKey, list: &str, prefix: &str, name: &str) -> Option<String> {
+        let place = if list == "user" {
+            r"Software\Microsoft\Installer"
+        } else {
+            r"SOFTWARE\Classes\Installer"
+        };
+        let key = icons::installer_key(name)?;
+        let key = format!(r"{prefix}{place}\Products\{key}");
+        let icon: String = root.open_subkey(key).ok()?.get_value(PRODUCT_ICON).ok()?;
+        Some(expand(&icon))
     }
 
     /// Every key of the three lists, before deciding what is a program.
@@ -379,6 +401,9 @@ mod real {
                     };
                     values.extend(text.map(|text| (value, text)));
                 }
+                if let Some(icon) = product_icon(root, list, &prefix, &name) {
+                    values.insert(PRODUCT_ICON.into(), icon);
+                }
                 found.push(Raw {
                     list,
                     hive: hive.clone(),
@@ -398,11 +423,36 @@ mod real {
         let mut found: Vec<Installed> = raw_list(user)
             .iter()
             .filter_map(|raw| read(raw, &system, &on_disk))
+            .map(look_for_icon)
             .collect();
         if own_apps {
             found.extend(store_apps().unwrap_or_default());
         }
         tidy(found)
+    }
+
+    /// Some say nothing about their icon, but their folder has it.
+    fn look_for_icon(mut found: Installed) -> Installed {
+        let Source::Registry {
+            folder: Some(folder),
+            ..
+        } = &found.source
+        else {
+            return found;
+        };
+        let known = |place: &Place| matches!(place, Place::File(path, _) if on_disk(path));
+        if !found.icons.iter().any(known) && on_disk(folder) {
+            let files: Vec<PathBuf> = std::fs::read_dir(folder)
+                .into_iter()
+                .flatten()
+                .flatten()
+                .map(|file| file.path())
+                .take(2000)
+                .collect();
+            let main = icons::main_program(&found.program.name, &files);
+            found.icons.extend(main.map(|f| Place::File(f.into(), 0)));
+        }
+        found
     }
 
     fn store_apps() -> windows::core::Result<Vec<Installed>> {
@@ -455,6 +505,7 @@ mod real {
                     store: true,
                     broken: false,
                 },
+                icons: vec![Place::Store(family.clone())],
                 source: Source::Store(family),
             }))
         }
@@ -597,6 +648,26 @@ mod tests {
             panic!("not from the registry");
         };
         assert_eq!(folder, Some(r"C:\Program Files\Thing".into()));
+    }
+
+    #[test]
+    fn icons_are_never_looked_up_on_the_network() {
+        let icons = |icon: &str| {
+            let raw = raw(&[
+                ("DisplayName", "Thing"),
+                ("UninstallString", r"C:\Thing\un.exe"),
+                ("DisplayIcon", icon),
+                (PRODUCT_ICON, r"C:\Windows\Installer\{1}\i.exe"),
+            ]);
+            read(&raw, Path::new(SYSTEM), &|_| true).unwrap().icons
+        };
+        let file = |path: &str, number| Place::File(path.into(), number);
+        let product = file(r"C:\Windows\Installer\{1}\i.exe", 0);
+        assert_eq!(
+            icons(r"C:\Thing\thing.exe,-5"),
+            [file(r"C:\Thing\thing.exe", -5), product.clone()]
+        );
+        assert_eq!(icons(r"\\server\share\thing.ico"), [product]);
     }
 
     #[test]

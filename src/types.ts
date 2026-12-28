@@ -120,6 +120,8 @@ export interface Overview {
   startup: StartupProgram[];
   /** Entries of the history whose registry keys can still come back. */
   restorable: string[];
+  /** Name of a program uninstalled before WinClean could look for its leftovers. */
+  unfinished: string | null;
 }
 
 /** Something that starts with Windows. WinClean only lists it. */
@@ -194,7 +196,7 @@ export type UninstallProblem =
   | "other-account"
   | "read-failed";
 
-export type LeftoverKind = "program" | "shortcut" | "startup" | "registry" | "data";
+export type LeftoverKind = "program" | "shortcut" | "startup" | "background" | "registry" | "data";
 
 export interface Leftover {
   id: number;

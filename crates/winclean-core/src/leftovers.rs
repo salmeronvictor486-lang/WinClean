@@ -23,6 +23,8 @@ pub enum Kind {
     Shortcut,
     /// It still tries to start with Windows.
     Startup,
+    /// A service or scheduled task whose program is gone.
+    Background,
     Registry,
     /// Settings, saved games... Never ticked.
     Data,
@@ -55,6 +57,9 @@ pub enum Target {
         key: String,
         name: String,
     },
+    Service(String),
+    /// Whole path of the task.
+    Task(String),
 }
 
 /// Only letters and numbers, so "Thing-Pro 2" and "thing pro2" are the same.
@@ -444,9 +449,9 @@ pub use real::{find, places, remove, restorable, restore};
 mod real {
     use super::*;
     use crate::engine::HOME;
-    use crate::explorer;
     use crate::programs::{on_disk, parse_command, system_folder};
     use crate::user::{known_folder, with_user_rights};
+    use crate::{explorer, tasks};
     use std::{fs, io};
     use windows::core::GUID;
     use windows::Win32::UI::Shell::*;
@@ -687,10 +692,16 @@ mod real {
         found.extend(std::thread::scope(|s| s.spawn(|| look(false, shared)).join()).ok()?);
         let keys = registry(trail, sid, others);
         let entry = list_entry.map(|target| (Kind::Registry, target));
+        let gone = |file: &Path| trail.is_dangling(file, &on_disk);
+        let services = tasks::dangling_services(&gone)
+            .into_iter()
+            .map(Target::Service);
+        let scheduled = tasks::dangling(&gone).into_iter().map(Target::Task);
         found.extend(
             entry
                 .into_iter()
                 .chain(keys)
+                .chain(services.chain(scheduled).map(|t| (Kind::Background, t)))
                 .map(|(k, t)| (k, t, Size::default())),
         );
         found.sort_by_key(|(kind, ..)| *kind);
@@ -705,6 +716,10 @@ mod real {
                         Target::Value { hive, key, name } => {
                             format!(r"{} → {name}", shown(hive, key))
                         }
+                        Target::Service(name) => {
+                            shown(&Hive::Machine, &format!(r"{}\{name}", tasks::SERVICES))
+                        }
+                        Target::Task(path) => path.clone(),
                     };
                     let ticked = kind != Kind::Data;
                     let view = Leftover {
@@ -771,11 +786,23 @@ mod real {
         Ok(machine.create_subkey(format!(r"{HOME}\{COPIES}"))?.0)
     }
 
-    /// Deletes a key or a value, only after its copy is safe.
+    /// Deletes a key, a value, a service or a task, only after its copy is safe.
     fn delete_registry(target: &Target, copy: &RegKey) -> io::Result<()> {
         let (hive, key, name) = match target {
             Target::Key { hive, key } => (hive, key, None),
             Target::Value { hive, key, name } => (hive, key, Some(name)),
+            Target::Service(name) => {
+                let key = format!(r"{}\{name}", tasks::SERVICES);
+                copy.set_value("Key", &key)?;
+                let (data, _) = copy.create_subkey("Copy")?;
+                root(&Hive::Machine)?.copy_tree(&key, &data)?;
+                return tasks::delete_service(name);
+            }
+            Target::Task(path) => {
+                copy.set_value("Task", path)?;
+                copy.set_value("Xml", &tasks::copy_of(path)?)?;
+                return tasks::delete_task(path);
+            }
             Target::Path { .. } => return Err(io::ErrorKind::InvalidInput.into()),
         };
         let root = root(hive)?;
@@ -864,6 +891,8 @@ mod real {
             Target::Key { hive, key } | Target::Value { hive, key, .. } => {
                 root(hive).and_then(|r| r.open_subkey(key)).is_ok()
             }
+            // Both are deleted whole or not at all.
+            Target::Service(_) | Target::Task(_) => true,
         }
     }
 
@@ -887,6 +916,13 @@ mod real {
             let place = format!(r"{id}\{name}");
             let one = || -> io::Result<()> {
                 let copy = copies.open_subkey(&place)?;
+                if let Ok(task) = copy.get_value::<String, _>("Task") {
+                    return if tasks::exists(&task) {
+                        Ok(())
+                    } else {
+                        tasks::create_task(&task, &copy.get_value::<String, _>("Xml")?)
+                    };
+                }
                 let hive = match copy.get_value::<String, _>("User") {
                     Ok(sid) => Hive::User(sid),
                     Err(_) => Hive::Machine,

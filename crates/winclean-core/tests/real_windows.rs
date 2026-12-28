@@ -14,9 +14,9 @@ use winclean_core::leftovers::Kind as Left;
 use winclean_core::packages::{Packages, WindowsPackages};
 use winclean_core::power::{PowerPlans, WindowsPowerPlans};
 use winclean_core::{
-    apply, clean, find_leftovers, overview, programs, remove_leftovers, restore_registry,
-    scan_cleanup, undo, uninstall, uninstall_finished, update, Started, UninstallProblem,
-    UpdateProblem,
+    apply, clean, find_leftovers, overview, program_icons, programs, remove_leftovers,
+    restore_registry, scan_cleanup, undo, uninstall, uninstall_finished, update, Started,
+    UninstallProblem, UpdateProblem,
 };
 use winreg::enums::{HKEY_LOCAL_MACHINE, HKEY_USERS};
 use winreg::RegKey;
@@ -280,6 +280,8 @@ fn an_installed_app_is_found_and_removed() {
     let app = programs().into_iter().find(|p| p.id == id).expect("listed");
     println!("{app:?}");
     assert!(app.store && !app.broken);
+    let icons = program_icons(std::slice::from_ref(&id));
+    assert!(icons[&id].starts_with("data:image/"), "{icons:?}");
     assert_eq!(uninstall(&id), Ok(Started::Done));
     assert_eq!(find_leftovers(), Ok(Vec::new()));
     assert!(programs().iter().all(|p| p.id != id));
@@ -311,7 +313,8 @@ fn a_program_is_uninstalled_and_its_leftovers_removed() {
     }
     std::fs::remove_file(menu.join("keep.txt")).unwrap();
     let (exe, un) = (folder.join("cithing.exe"), folder.join("un.cmd"));
-    std::fs::copy(var("SystemRoot").join(r"System32\whoami.exe"), &exe).unwrap();
+    // It says nothing about its icon, so it must be found in its folder.
+    std::fs::copy(var("SystemRoot").join("regedit.exe"), &exe).unwrap();
     let entry = r"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Cithing_is1";
     let script = format!(
         "@del \"{}\"\r\n@if \"%~1\"==\"/ok yes\" reg delete {entry} /f\r\n",
@@ -359,6 +362,25 @@ fn a_program_is_uninstalled_and_its_leftovers_removed() {
         "/f",
     ]);
     reg(&["add", r"HKCU\Software\Cimaker\Else", "/f"]);
+    // Things that Windows would go on trying to start.
+    let background = format!("\"{}\" /background", exe.display());
+    run("sc", &["create", "CithingHelper", "binPath=", &background]);
+    let task = r"\Cithing jobs\Look for news";
+    run(
+        "schtasks",
+        &[
+            "/Create",
+            "/TN",
+            task,
+            "/TR",
+            &background,
+            "/SC",
+            "DAILY",
+            "/RU",
+            "SYSTEM",
+        ],
+    );
+    let service = r"HKLM\SYSTEM\CurrentControlSet\Services\CithingHelper";
 
     let all = programs();
     for p in &all {
@@ -369,6 +391,14 @@ fn a_program_is_uninstalled_and_its_leftovers_removed() {
         .find(|p| p.name == "Cithing 1.2.3")
         .expect("listed");
     assert!(!thing.store && !thing.broken && !thing.shared);
+    let ids: Vec<String> = all.iter().map(|p| p.id.clone()).collect();
+    let icons = program_icons(&ids);
+    println!("{} of {} programs have an icon", icons.len(), all.len());
+    for p in all.iter().filter(|p| !icons.contains_key(&p.id)) {
+        println!("Without icon: {}", p.name);
+    }
+    assert!(icons[&thing.id].starts_with("data:image/bmp;base64,"));
+    assert!(program_icons(&["pc:nothing".into()]).is_empty());
     assert_eq!(uninstall("pc:nothing"), Err(UninstallProblem::NotFound));
     assert_eq!(uninstall(&thing.id), Ok(Started::Open));
     for _ in 0..60 {
@@ -382,8 +412,11 @@ fn a_program_is_uninstalled_and_its_leftovers_removed() {
 
     // Its window closes a moment after its work is done.
     std::thread::sleep(Duration::from_secs(2));
+    // If the PC restarted now, WinClean would still know.
+    assert_eq!(overview().unfinished.as_deref(), Some("Cithing 1.2.3"));
     let left = find_leftovers().unwrap();
     println!("{left:#?}");
+    assert_eq!(overview().unfinished, None);
     let has = |kind: Left, place: &str| {
         let found = left
             .iter()
@@ -401,7 +434,12 @@ fn a_program_is_uninstalled_and_its_leftovers_removed() {
         Left::Startup,
         r"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run → Cithing",
     );
-    assert_eq!(left.len(), 5);
+    has(
+        Left::Background,
+        r"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\CithingHelper",
+    );
+    has(Left::Background, task);
+    assert_eq!(left.len(), 7);
 
     let bin = || {
         let found = scan_cleanup();
@@ -415,7 +453,7 @@ fn a_program_is_uninstalled_and_its_leftovers_removed() {
     let before = bin();
     let removed = remove_leftovers(&left.iter().map(|l| l.id).collect::<Vec<_>>()).unwrap();
     assert!(
-        removed.kept.is_empty() && removed.done.len() == 5,
+        removed.kept.is_empty() && removed.done.len() == 7,
         "{removed:#?}"
     );
     assert_eq!(bin(), before + 3, "not in the Recycle Bin");
@@ -427,6 +465,17 @@ fn a_program_is_uninstalled_and_its_leftovers_removed() {
     let color = || query(&format!(r"{mine}\Deep"), "Color");
     assert!(color().is_none() && query(start, "Cithing").is_none());
     run("reg", &["query", r"HKCU\Software\Cimaker\Else"]);
+    let there = |program: &str, args: &[&str]| {
+        Command::new(program)
+            .args(args)
+            .output()
+            .unwrap()
+            .status
+            .success()
+    };
+    assert!(query(service, "ImagePath").is_none());
+    assert!(!there("sc", &["qc", "CithingHelper"]));
+    assert!(!there("schtasks", &["/Query", "/TN", task]));
     // The same list does not serve twice.
     assert_eq!(remove_leftovers(&[0, 1]).unwrap().done, []);
 
@@ -444,7 +493,11 @@ fn a_program_is_uninstalled_and_its_leftovers_removed() {
     assert!(query(mine, "Size").is_some_and(|s| s.ends_with("0x7")));
     assert!(query(start, "Cithing").is_some_and(|c| c.contains("/hidden")));
     assert!(overview().restorable.is_empty());
+    assert!(query(service, "ImagePath").is_some_and(|c| c.contains("/background")));
+    assert!(there("schtasks", &["/Query", "/TN", task]));
 
+    reg(&["delete", service, "/f"]);
+    run("schtasks", &["/Delete", "/TN", task, "/F"]);
     reg(&["delete", start, "/v", "Cithing", "/f"]);
     reg(&["delete", r"HKCU\Software\Cimaker", "/f"]);
     std::fs::remove_dir_all(other).unwrap();

@@ -136,7 +136,7 @@ h1 { font: 600 30px/1.15 "Segoe UI Variable Display", "Segoe UI", Inter, system-
 }
 .offer p { max-width: 68ch; color: var(--muted); font-size: 13px; }
 .offer b { display: block; color: var(--ink); font-size: 15px; font-weight: 600; }
-.offer .primary { margin-left: auto; }
+.offer p + button { margin-left: auto; }
 .lead + .offer { margin: 24px 0 0; }
 .auto { margin-top: 26px; }
 
@@ -330,12 +330,19 @@ textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; 
 .filter .lang button { padding: 5px 12px; border-radius: 9px; font-size: 13px; }
 .total { margin-top: 20px; color: var(--muted); font-size: 13px; }
 .changes.programs { margin-top: 8px; }
-.program { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto auto; column-gap: 16px; align-items: center; padding: 11px 0; }
+.program { display: grid; grid-template-columns: 18px 38px minmax(0, 1fr) auto auto; column-gap: 16px; align-items: center; padding: 11px 0; }
 .initial {
   display: grid; place-items: center; width: 38px; height: 38px; border-radius: 11px;
   border: 1px solid var(--line); border-top-color: var(--rim);
   background: linear-gradient(var(--raised-hi), var(--raised)); color: var(--accent); font-weight: 600;
 }
+.program.plain { grid-template-columns: 38px minmax(0, 1fr); }
+.program input { margin: 0; }
+.app-icon { display: block; width: 38px; height: 38px; padding: 3px; object-fit: contain; }
+.app-icon.tile { padding: 5px; border-radius: 11px; background: #2b3133; }
+.program-title { display: flex; align-items: center; gap: 16px; }
+.program-title h1 { min-width: 0; overflow-wrap: anywhere; }
+.program-title .initial, .program-title .app-icon { flex: none; width: 48px; height: 48px; }
 .program .change-main { grid-row: auto; }
 .program .change-name, .program .change-loses { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mark-text { display: block; color: var(--muted); font-size: 12px; }

@@ -11,6 +11,7 @@ pub mod disk;
 pub mod display;
 pub mod engine;
 pub mod explorer;
+pub mod icons;
 pub mod journal;
 pub mod leftovers;
 pub mod packages;
@@ -23,6 +24,7 @@ pub mod restore_point;
 pub mod shell;
 pub mod single;
 pub mod startup;
+pub mod tasks;
 pub mod update;
 mod usage;
 mod user;
@@ -34,8 +36,8 @@ pub use leftovers::{Leftover, Removed};
 pub use platform::{Edition, WindowsGeneration};
 pub use programs::Program;
 pub use removal::{
-    find_leftovers, programs, remove_leftovers, restore_registry, uninstall, uninstall_finished,
-    Started, UninstallProblem,
+    find_leftovers, program_icons, programs, remove_leftovers, restore_registry, uninstall,
+    uninstall_finished, Started, UninstallProblem,
 };
 pub use restore_point::RestorePoint;
 pub use shell::SettingsPage;
@@ -137,6 +139,9 @@ pub struct Overview {
     pub startup: Vec<startup::StartupProgram>,
     /// Entries of the history whose registry keys can still come back.
     pub restorable: Vec<String>,
+    /// A program uninstalled before WinClean could look for its leftovers, as
+    /// when its uninstaller restarts the PC.
+    pub unfinished: Option<String>,
 }
 
 /// Every setting with its current state, history and measurements. Changes no
@@ -157,6 +162,7 @@ pub fn overview() -> Overview {
         disk: disk::system_drive(),
         startup: startup::programs(pc.machine.user.as_deref()),
         restorable: removal::restorable(),
+        unfinished: removal::unfinished(),
     }
 }
 

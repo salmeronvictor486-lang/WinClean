@@ -8,6 +8,13 @@ Sin fechas prometidas. · No promised dates.
 - [ ] Instalador firmado, para que Windows muestre quién lo publica · Signed installer
 - [ ] Instalación con `winget` · Install with `winget`
 
+## Hecho en la 0.4.0 · Done in 0.4.0
+
+- [x] Icono de cada programa · Icon of each program
+- [x] Desinstalar varios a la vez · Uninstall several at once
+- [x] Restos en servicios y tareas programadas · Leftovers in services and scheduled tasks
+- [x] Seguir con los restos después de un reinicio · Go on with leftovers after a restart
+
 ## Hecho en la 0.3.0 · Done in 0.3.0
 
 - [x] Desinstalador de programas con búsqueda de restos · Program uninstaller that looks for leftovers
@@ -27,7 +34,6 @@ Sin fechas prometidas. · No promised dates.
 ## Ideas
 
 - [ ] Más idiomas · More languages
-- [ ] Restos de servicios y tareas programadas · Leftovers in services and scheduled tasks
 - [ ] Apagar programas de arranque desde la app, si Microsoft documenta cómo · Switch off startup programs from the app, if
   Microsoft documents how
 
