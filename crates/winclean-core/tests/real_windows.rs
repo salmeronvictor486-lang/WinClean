@@ -570,19 +570,21 @@ fn a_program_can_go_without_questions_or_by_force() {
     let thing = find().expect("listed");
     assert!(thing.quiet && thing.force);
 
-    let mut open = std::thread::scope(|s| {
-        let later = s.spawn(|| {
-            std::thread::sleep(Duration::from_secs(2));
-            Command::new(&exe).spawn().unwrap()
-        });
-        // Whether it comes to the front depends on the desktop of the machine.
+    // Whether it comes to the front depends on the desktop of the machine, where
+    // the window of a terminal may be open. That one must be right too.
+    let mut open = Command::new(&exe).spawn().unwrap();
+    for _ in 0..5 {
+        std::thread::sleep(Duration::from_secs(1));
         let pointed = window_program();
         println!("Pointed at: {pointed:?}");
-        if let Pointed::Program { id } = pointed {
-            assert_eq!(id, thing.id);
+        let Pointed::Program { id } = pointed else {
+            break;
+        };
+        assert!(programs().iter().any(|p| p.id == id));
+        if id == thing.id {
+            break;
         }
-        later.join().unwrap()
-    });
+    }
 
     // While it is open nothing breaks: it stays in the list to try again.
     assert_eq!(
