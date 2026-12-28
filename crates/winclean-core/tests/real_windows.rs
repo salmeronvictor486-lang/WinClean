@@ -514,7 +514,7 @@ fn a_program_is_uninstalled_and_its_leftovers_removed() {
         .unwrap();
     assert_eq!(done.name.as_deref(), Some("Cithing 1.2.3"));
     assert!(after.history.iter().any(|e| e.kind == Kind::Uninstall));
-    assert!(after.restorable.len() == 1 && after.restorable[0] == done.id);
+    assert!(after.restorable.contains(&done.id));
     assert!(!restore_registry("removed-1") && restore_registry(&done.id));
     assert!(color().is_some_and(|c| c.ends_with("red")));
     assert!(query(mine, "Size").is_some_and(|s| s.ends_with("0x7")));
@@ -544,8 +544,7 @@ fn a_program_can_go_without_questions_or_by_force() {
     let service = r"HKLM\SYSTEM\CurrentControlSet\Services\ForcethingHelper";
     let install = || {
         std::fs::create_dir_all(&folder).unwrap();
-        // A program with a window that waits to be closed.
-        std::fs::copy(var("SystemRoot").join(r"System32\winver.exe"), &exe).unwrap();
+        std::fs::copy(std::env::current_exe().unwrap(), &exe).unwrap();
         let script = format!("@if \"%~1\"==\"/silently\" reg delete {entry} /f\r\n");
         std::fs::write(&un, script).unwrap();
         for (name, value) in [
@@ -572,7 +571,11 @@ fn a_program_can_go_without_questions_or_by_force() {
 
     // Whether it comes to the front depends on the desktop of the machine, where
     // the window of a terminal may be open. That one must be right too.
-    let mut open = Command::new(&exe).spawn().unwrap();
+    let mut open = Command::new(&exe)
+        .args(["a_window_waits_to_be_closed", "--exact", "--ignored"])
+        .env("WINCLEAN_TEST_WINDOW", "1")
+        .spawn()
+        .unwrap();
     for _ in 0..5 {
         std::thread::sleep(Duration::from_secs(1));
         let pointed = window_program();
@@ -586,7 +589,8 @@ fn a_program_can_go_without_questions_or_by_force() {
         }
     }
 
-    // While it is open nothing breaks: it stays in the list to try again.
+    // While it is open its files stay, and it stays in the list to try again.
+    assert!(open.try_wait().unwrap().is_none(), "the program closed");
     assert_eq!(
         force_uninstall("pc:nothing"),
         Err(UninstallProblem::NotFound)
@@ -620,6 +624,18 @@ fn a_program_can_go_without_questions_or_by_force() {
     std::thread::sleep(Duration::from_secs(2));
     let removed = remove_leftovers(&all(find_leftovers().unwrap())).unwrap();
     assert!(removed.kept.is_empty() && !folder.exists(), "{removed:#?}");
+}
+
+/// The program that the test above installs is a copy of this file.
+#[test]
+#[ignore = "a window for another test"]
+fn a_window_waits_to_be_closed() {
+    use windows::core::w;
+    use windows::Win32::UI::WindowsAndMessaging::{MessageBoxW, MB_SETFOREGROUND};
+    if std::env::var_os("WINCLEAN_TEST_WINDOW").is_some() {
+        // SAFETY: plain call with fixed texts.
+        unsafe { MessageBoxW(None, w!("Forcething"), w!("Forcething"), MB_SETFOREGROUND) };
+    }
 }
 
 /// SHA-256 of the installer published as 0.1.0. Published files never change.

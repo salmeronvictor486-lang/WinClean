@@ -458,7 +458,7 @@ mod real {
     use crate::engine::HOME;
     use crate::programs::{on_disk, parse_command, system_folder};
     use crate::user::{known_folder, with_user_rights};
-    use crate::{explorer, tasks};
+    use crate::{cleanup, explorer, tasks};
     use std::{fs, io};
     use windows::core::GUID;
     use windows::Win32::UI::Shell::*;
@@ -777,7 +777,10 @@ mod real {
         if fs::symlink_metadata(path).is_err_and(|e| e.kind() == io::ErrorKind::NotFound) {
             return true;
         }
-        if !is_still_there(path, places) || explorer::recycle(path).is_err() {
+        if !is_still_there(path, places)
+            || cleanup::is_in_use(path)
+            || explorer::recycle(path).is_err()
+        {
             return false;
         }
         // The publisher's folder, or one of the Start menu, if nothing else is

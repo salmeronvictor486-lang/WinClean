@@ -62,6 +62,7 @@ tocar un equipo real.
     - Nunca dentro de Windows, Documentos, Escritorio, Descargas, Imágenes, Música, Vídeos, Partidas guardadas ni OneDrive.
     - Los archivos van a la papelera; si no caben, Windows pregunta. Las claves se copian antes en `HKLM\SOFTWARE\WinClean\Removed`
       y se pueden devolver. Se conservan las 50 últimas copias.
+    - No se manda a la papelera una carpeta si algo se está ejecutando desde ella o tiene abierto un archivo: Windows la movería igual.
     - Las carpetas del usuario se tratan con los permisos del usuario, y antes de borrar se comprueba que no hay enlaces por medio.
     - Servicios y tareas (`tasks.rs`): solo si **todo** lo que abren estaba en la carpeta del programa y ya no existe. Nunca
       controladores ni las tareas de `\Microsoft`. Se guarda antes la clave del servicio o el XML de la tarea. Un servicio devuelto
