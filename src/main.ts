@@ -7,6 +7,7 @@ import {
   findLeftovers,
   getAppInfo,
   getOverview,
+  getProgramIcons,
   getPrograms,
   installUpdate,
   isPreview,
@@ -126,6 +127,7 @@ const state = {
   /** `null` while the list is being read. */
   programs: null as Program[] | null,
   programsFailed: false,
+  icons: {} as Record<string, string>,
   programQuery: "",
   sort: "name" as Sort,
   /** The one being uninstalled. */
@@ -752,6 +754,15 @@ function programFacts(p: Program): string {
   return [p.publisher, p.version, date].filter(Boolean).map(escape).join(" · ");
 }
 
+/** The icon of a program or, until it arrives or if it has none, its initial. */
+function programIcon(p: Program): string {
+  const image = state.icons[p.id];
+  // Store logos are often white, made for a dark tile.
+  return image
+    ? `<img class="app-icon${p.store ? " tile" : ""}" src="${escape(image)}" alt="">`
+    : `<span class="initial" data-icon="${escape(p.id)}" aria-hidden="true">${escape([...p.name][0]?.toUpperCase() ?? "")}</span>`;
+}
+
 function programResults(): string {
   const t = strings[state.lang].programs;
   if (state.programsFailed) return `<p class="notice" role="status">${t.failed}</p>`;
@@ -765,7 +776,7 @@ function programResults(): string {
       const name = escape(p.name);
       return `
       <li class="program">
-        <span class="initial" aria-hidden="true">${escape([...p.name][0]?.toUpperCase() ?? "")}</span>
+        ${programIcon(p)}
         <span class="change-main">
           <span class="change-name">${name}</span>
           <span class="change-loses">${programFacts(p)}</span>
@@ -805,7 +816,7 @@ function uninstallConfirmView(): string {
   return `
     <div class="page">
       <button class="back" data-key="back" data-go="programs-again">${icon("back")}${t.back}</button>
-      <h1>${t.programs.confirm(escape(program.name))}</h1>
+      <div class="program-title">${programIcon(program)}<h1>${t.programs.confirm(escape(program.name))}</h1></div>
       <p class="lead">${programFacts(program)}</p>
       ${program.shared ? `<p class="notice">${t.programs.sharedNote}</p>` : ""}
       <ol class="areas steps next">${steps.map((s, i) => `<li><b>${i + 1}</b><span>${s}</span></li>`).join("")}</ol>
@@ -1338,8 +1349,29 @@ async function loadPrograms(): Promise<void> {
     if (look === programLooks) state.programsFailed = true;
   }
   if (state.view === "programs") render();
+  await loadIcons(look);
 }
 let programLooks = 0;
+
+/** A few at a time, so the list appears at once and fills in from the top. */
+async function loadIcons(look: number): Promise<void> {
+  const missing = programList().filter((p) => !(p.id in state.icons));
+  for (let from = 0; from < missing.length && look === programLooks; from += 12) {
+    const some = missing.slice(from, from + 12);
+    try {
+      Object.assign(state.icons, await getProgramIcons(some.map((p) => p.id)));
+    } catch (error: unknown) {
+      console.error("icons failed", error);
+      return;
+    }
+    for (const p of some) {
+      if (!state.icons[p.id]) continue;
+      for (const place of root.querySelectorAll(`[data-icon="${CSS.escape(p.id)}"]`)) {
+        place.outerHTML = programIcon(p);
+      }
+    }
+  }
+}
 
 const pause = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
 

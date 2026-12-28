@@ -7,6 +7,7 @@
 //! Every command must also be listed in `build.rs` and allowed in
 //! `capabilities/default.json`; Tauri refuses the rest.
 
+use std::collections::HashMap;
 use winclean_core::{
     AppInfo, Check, Cleaned, Found, Leftover, Outcome, Overview, Program, Removed, RestorePoint,
     SettingsPage, Started, UninstallProblem, UpdateProblem,
@@ -60,6 +61,12 @@ fn clean(ids: Vec<String>) -> Vec<Cleaned> {
 #[tauri::command(async)]
 fn programs() -> Vec<Program> {
     winclean_core::programs()
+}
+
+/// The icons of some programs of that list, as images. Read-only.
+#[tauri::command(async)]
+fn program_icons(ids: Vec<String>) -> HashMap<String, String> {
+    winclean_core::program_icons(&ids)
 }
 
 /// Opens the uninstaller of a program of that list, with the user's rights.
@@ -125,6 +132,7 @@ pub fn run() {
             scan_cleanup,
             clean,
             programs,
+            program_icons,
             uninstall,
             uninstall_finished,
             find_leftovers,

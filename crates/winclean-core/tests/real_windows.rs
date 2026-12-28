@@ -14,9 +14,9 @@ use winclean_core::leftovers::Kind as Left;
 use winclean_core::packages::{Packages, WindowsPackages};
 use winclean_core::power::{PowerPlans, WindowsPowerPlans};
 use winclean_core::{
-    apply, clean, find_leftovers, overview, programs, remove_leftovers, restore_registry,
-    scan_cleanup, undo, uninstall, uninstall_finished, update, Started, UninstallProblem,
-    UpdateProblem,
+    apply, clean, find_leftovers, overview, program_icons, programs, remove_leftovers,
+    restore_registry, scan_cleanup, undo, uninstall, uninstall_finished, update, Started,
+    UninstallProblem, UpdateProblem,
 };
 use winreg::enums::{HKEY_LOCAL_MACHINE, HKEY_USERS};
 use winreg::RegKey;
@@ -280,6 +280,8 @@ fn an_installed_app_is_found_and_removed() {
     let app = programs().into_iter().find(|p| p.id == id).expect("listed");
     println!("{app:?}");
     assert!(app.store && !app.broken);
+    let icons = program_icons(std::slice::from_ref(&id));
+    assert!(icons[&id].starts_with("data:image/"), "{icons:?}");
     assert_eq!(uninstall(&id), Ok(Started::Done));
     assert_eq!(find_leftovers(), Ok(Vec::new()));
     assert!(programs().iter().all(|p| p.id != id));
@@ -311,7 +313,8 @@ fn a_program_is_uninstalled_and_its_leftovers_removed() {
     }
     std::fs::remove_file(menu.join("keep.txt")).unwrap();
     let (exe, un) = (folder.join("cithing.exe"), folder.join("un.cmd"));
-    std::fs::copy(var("SystemRoot").join(r"System32\whoami.exe"), &exe).unwrap();
+    // It says nothing about its icon, so it must be found in its folder.
+    std::fs::copy(var("SystemRoot").join("regedit.exe"), &exe).unwrap();
     let entry = r"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Cithing_is1";
     let script = format!(
         "@del \"{}\"\r\n@if \"%~1\"==\"/ok yes\" reg delete {entry} /f\r\n",
@@ -369,6 +372,14 @@ fn a_program_is_uninstalled_and_its_leftovers_removed() {
         .find(|p| p.name == "Cithing 1.2.3")
         .expect("listed");
     assert!(!thing.store && !thing.broken && !thing.shared);
+    let ids: Vec<String> = all.iter().map(|p| p.id.clone()).collect();
+    let icons = program_icons(&ids);
+    println!("{} of {} programs have an icon", icons.len(), all.len());
+    for p in all.iter().filter(|p| !icons.contains_key(&p.id)) {
+        println!("Without icon: {}", p.name);
+    }
+    assert!(icons[&thing.id].starts_with("data:image/bmp;base64,"));
+    assert!(program_icons(&["pc:nothing".into()]).is_empty());
     assert_eq!(uninstall("pc:nothing"), Err(UninstallProblem::NotFound));
     assert_eq!(uninstall(&thing.id), Ok(Started::Open));
     for _ in 0..60 {

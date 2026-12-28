@@ -41,7 +41,7 @@ tocar un equipo real.
    catálogo, nunca con PowerShell. Si WinClean se abre con otra cuenta de administrador no se ofrecen, porque Windows
    quitaría las de esa cuenta.
 10. **El historial solo informa.** Nunca se usa para deshacer.
-11. **Órdenes con permiso explícito.** La ventana solo puede llamar a dieciséis órdenes, declaradas en
+11. **Órdenes con permiso explícito.** La ventana solo puede llamar a diecisiete órdenes, declaradas en
    `build.rs` y permitidas en `capabilities/default.json`.
 12. **Borrar tiene reglas propias**, porque no se puede deshacer (`cleanup.rs`):
     - Solo una lista fija de sitios. La interfaz envía un `id`, nunca una ruta, y siempre pide confirmación.
@@ -63,6 +63,8 @@ tocar un equipo real.
     - Los archivos van a la papelera; si no caben, Windows pregunta. Las claves se copian antes en `HKLM\SOFTWARE\WinClean\Removed`
       y se pueden devolver. Se conservan las 50 últimas copias.
     - Las carpetas del usuario se tratan con los permisos del usuario, y antes de borrar se comprueba que no hay enlaces por medio.
+    - Los iconos (`icons.rs`) solo se leen, con la misma función de Windows para extraer iconos: no se ejecuta nada del programa ni se
+      buscan en la red. La interfaz los pide por `id` y los recibe como imagen.
     - No se listan WebView2, Defender, la Microsoft Store ni lo que Windows marca como parte del sistema.
     - **Límite:** entre comprobar una carpeta y mandarla a la papelera pasa un instante. En `ProgramData`, donde cualquier usuario puede
       crear carpetas, otro programa podría intentar cambiarla justo entonces. Por eso esas carpetas nunca vienen marcadas.

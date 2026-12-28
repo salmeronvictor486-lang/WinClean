@@ -75,6 +75,14 @@ export async function getPrograms(): Promise<Program[]> {
   return invoke<Program[]>("programs");
 }
 
+/** Images by id. Programs without an icon are left out. */
+export async function getProgramIcons(ids: string[]): Promise<Record<string, string>> {
+  if (import.meta.env.VITE_MOCK === "1") {
+    return (await import("./mock")).mockProgramIcons(ids);
+  }
+  return invoke<Record<string, string>>("program_icons", { ids });
+}
+
 /** Fails with an `UninstallProblem`, like the next ones. */
 export async function uninstall(id: string): Promise<Started> {
   if (import.meta.env.VITE_MOCK === "1") {

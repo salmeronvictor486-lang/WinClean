@@ -11,6 +11,7 @@ pub mod disk;
 pub mod display;
 pub mod engine;
 pub mod explorer;
+pub mod icons;
 pub mod journal;
 pub mod leftovers;
 pub mod packages;
@@ -34,8 +35,8 @@ pub use leftovers::{Leftover, Removed};
 pub use platform::{Edition, WindowsGeneration};
 pub use programs::Program;
 pub use removal::{
-    find_leftovers, programs, remove_leftovers, restore_registry, uninstall, uninstall_finished,
-    Started, UninstallProblem,
+    find_leftovers, program_icons, programs, remove_leftovers, restore_registry, uninstall,
+    uninstall_finished, Started, UninstallProblem,
 };
 pub use restore_point::RestorePoint;
 pub use shell::SettingsPage;

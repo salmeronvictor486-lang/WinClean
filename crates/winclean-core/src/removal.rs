@@ -5,6 +5,7 @@
 use crate::leftovers::{Leftover, Removed};
 use crate::programs::Program;
 use serde::Serialize;
+use std::collections::HashMap;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "kebab-case")]
@@ -39,13 +40,14 @@ pub use real::*;
 #[cfg(windows)]
 mod real {
     use super::*;
+    use crate::icons::{self, Place};
     use crate::journal::{self, Kind};
     use crate::leftovers::{self, Names, Other, Removal, Target, Trail};
     use crate::programs::{self, Installed, Source};
     use crate::registry::WindowsRegistry;
     use crate::{explorer, platform, this_pc, turn};
     use std::path::{Path, PathBuf};
-    use std::sync::{Mutex, MutexGuard, PoisonError};
+    use std::sync::{LazyLock, Mutex, MutexGuard, PoisonError};
 
     struct Current {
         source: Source,
@@ -58,9 +60,33 @@ mod real {
         CURRENT.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
+    /// Where the icons of the last list are, by id of the program.
+    type Places = HashMap<String, Vec<Place>>;
+
+    fn icon_places() -> MutexGuard<'static, Places> {
+        static PLACES: LazyLock<Mutex<Places>> = LazyLock::new(Mutex::default);
+        PLACES.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
     /// Everything installed that can be uninstalled.
     pub fn programs() -> Vec<Program> {
-        list().into_iter().map(|p| p.program).collect()
+        let list = list();
+        *icon_places() = list
+            .iter()
+            .map(|p| (p.program.id.clone(), p.icons.clone()))
+            .collect();
+        list.into_iter().map(|p| p.program).collect()
+    }
+
+    /// The icons of some programs of the last list, ready to show. Those without
+    /// one are left out.
+    pub fn program_icons(ids: &[String]) -> HashMap<String, String> {
+        ids.iter()
+            .filter_map(|id| {
+                let places = icon_places().get(id)?.clone();
+                Some((id.clone(), icons::load(&places)?))
+            })
+            .collect()
     }
 
     fn list() -> Vec<Installed> {
@@ -75,7 +101,9 @@ mod real {
             return Err(UninstallProblem::NotAdmin);
         }
         let found = list().into_iter().find(|p| p.program.id == id);
-        let Installed { program, source } = found.ok_or(UninstallProblem::NotFound)?;
+        let Installed {
+            program, source, ..
+        } = found.ok_or(UninstallProblem::NotFound)?;
         let folder = match &source {
             Source::Registry { folder, .. } => folder.clone(),
             Source::Store(_) => None,
@@ -257,6 +285,9 @@ mod nothing {
 
     pub fn programs() -> Vec<Program> {
         Vec::new()
+    }
+    pub fn program_icons(_ids: &[String]) -> HashMap<String, String> {
+        HashMap::new()
     }
     pub fn uninstall(_id: &str) -> Result<Started, UninstallProblem> {
         Err(UninstallProblem::NotFound)
