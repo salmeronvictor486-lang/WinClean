@@ -167,6 +167,7 @@ export interface Strings {
     cannotBeQuiet: string;
     quiet: string;
     quietNote: string;
+    quietStep: string;
     quietSome: (n: number, total: number) => string;
     quietWaiting: (name: string) => string;
     quietWaitingBody: string;
@@ -530,7 +531,7 @@ export const strings: Record<Lang, Strings> = {
       broken: "Sin desinstalador",
       noSize: "—",
       uninstall: "Desinstalar",
-      show: { all: "Todos", desktop: "De escritorio", store: "Microsoft Store", broken: "Sin desinstalador" },
+      show: { all: "Todos", desktop: "Escritorio", store: "Store", broken: "Sin desinstalador" },
       showLabel: "Enseñar",
       point: "Buscar por su ventana",
       pointTitle: "Abre la ventana del programa",
@@ -545,6 +546,7 @@ export const strings: Record<Lang, Strings> = {
       canBeQuiet: "Se puede desinstalar sin preguntas.",
       cannotBeQuiet: "Hay que seguir los pasos de su desinstalador.",
       quiet: "Desinstalar sin preguntas",
+      quietStep: "Su desinstalador trabaja solo.",
       quietNote: "Se usan las opciones normales de cada programa. Windows puede pedirte permiso.",
       quietSome: (n, total) => `Lo permiten ${n} de ${total}.`,
       quietWaiting: (name) => `Quitando ${name}`,
@@ -936,7 +938,7 @@ export const strings: Record<Lang, Strings> = {
       broken: "No uninstaller",
       noSize: "—",
       uninstall: "Uninstall",
-      show: { all: "All", desktop: "Desktop", store: "Microsoft Store", broken: "No uninstaller" },
+      show: { all: "All", desktop: "Desktop", store: "Store", broken: "No uninstaller" },
       showLabel: "Show",
       point: "Find by its window",
       pointTitle: "Open the program's window",
@@ -951,6 +953,7 @@ export const strings: Record<Lang, Strings> = {
       canBeQuiet: "It can be uninstalled without questions.",
       cannotBeQuiet: "You have to follow the steps of its uninstaller.",
       quiet: "Uninstall without questions",
+      quietStep: "Its uninstaller works on its own.",
       quietNote: "Each program uses its usual options. Windows may ask for permission.",
       quietSome: (n, total) => `${n} of ${total} allow it.`,
       quietWaiting: (name) => `Removing ${name}`,

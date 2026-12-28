@@ -7,6 +7,7 @@
 //! again, it puts the same value back. For shortcuts and for what opens a
 //! program of Windows itself, it only opens the page of Settings.
 
+use crate::engine::HOME;
 use crate::journal;
 use crate::registry::{Hive, RawValue, Registry};
 use serde::{Deserialize, Serialize};
@@ -14,7 +15,8 @@ use std::io;
 
 const RUN: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 const RUN_32: &str = r"Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Run";
-/// Where the values of what is switched off are kept.
+/// Where the values of what is switched off are kept. WinClean's uninstaller
+/// looks for this name, so it only exists while there is something in it.
 const OFF: &str = "StartupOff";
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize)]
@@ -107,7 +109,11 @@ pub fn switch(
             registry.write(&hive, key, &program.name, &saved.value)?;
         }
         all.retain(|o| !is_this(o));
-        journal::store(registry, OFF, &all)
+        if all.is_empty() {
+            registry.delete(&Hive::Machine, HOME, OFF)
+        } else {
+            journal::store(registry, OFF, &all)
+        }
     } else {
         let value = now.ok_or_else(missing)?;
         all.retain(|o| !is_this(o));
@@ -243,7 +249,7 @@ mod tests {
 
         switch(&registry, ME, &list[0], true).unwrap();
         assert_eq!(registry.read(&me, RUN, "Chat").unwrap(), Some(value));
-        assert!(switched_off(&registry).is_empty());
+        assert_eq!(registry.read(&Hive::Machine, HOME, OFF).unwrap(), None);
         assert!(switch(&registry, ME, &chat, true).is_err());
     }
 

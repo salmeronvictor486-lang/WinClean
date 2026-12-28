@@ -143,6 +143,10 @@ it on its own.
 finishes, WinClean looks for what it left behind and asks what to delete.
 
 - **Several at once:** tick the ones you want and they are removed one by one. You can skip any of them.
+- **Without questions:** if the programs allow it, they are removed without showing their steps.
+- **Does its uninstaller fail?** You can remove the program by force. You see everything it has before touching anything.
+- **Do not know its name?** Open its window and WinClean finds it in the list. You can also open its folder, see its real size and
+  copy the whole list.
 - **Files go to the Recycle Bin.** Registry entries, services and scheduled tasks are copied first, and you can bring them back from
   **History**.
 - **Does the uninstaller restart the PC?** Next time you open WinClean, it offers to look for the leftovers.
@@ -215,7 +219,7 @@ If a setting cannot be verified in official documentation, it does not go in.
 - [x] History, and before and after
 - [x] Cleanup of temporary files, crash dumps and the Recycle Bin
 - [x] Program uninstaller that looks for leftovers
-- [x] Search, a list for another PC, notice of reverted changes and a list of what starts with Windows
+- [x] Search, a list for another PC, notice of reverted changes and a switch for each program that starts with Windows
 - [x] New versions offered and installed from the app
 - [ ] Every setting confirmed on real Windows 10, 11 Home and 11 Pro
 - [ ] Signed installer, and `winget`
@@ -247,8 +251,9 @@ Some settings apply to the whole computer, and Windows only lets an administrato
 <details>
 <summary><b>Can it switch off the programs that start with Windows?</b></summary>
 
-It shows them under **Startup and services** and opens the Windows page that switches them off. It does not do it for you because
-Microsoft does not document how Windows stores that change.
+Yes, under **Startup and services**. WinClean keeps an exact copy of the entry before removing it, so you can switch it on again there or
+with "Undo everything". Those of the Microsoft Store and of Windows itself are switched off on the Windows page, which it opens for
+you. A program can ask to start again when you open it: you will see it in the list.
 </details>
 
 <details>

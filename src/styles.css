@@ -345,6 +345,7 @@ textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; 
 .more:hover span { text-decoration: underline; text-underline-offset: 3px; }
 .program-more { grid-column: 3 / -1; margin-top: 10px; color: var(--muted); font-size: 13px; }
 .program-more code { display: block; margin-bottom: 4px; font: 12px/1.5 Consolas, monospace; overflow-wrap: anywhere; user-select: text; }
+.program-more .small { color: var(--ink); }
 .more-filters { flex-wrap: wrap; margin-top: 12px; }
 .more-filters .lang { margin-right: auto; }
 .more-filters .small { display: flex; align-items: center; gap: 8px; }

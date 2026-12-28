@@ -271,7 +271,9 @@ export async function mockRemoveLeftovers(ids: number[]): Promise<Removed> {
   if (!ids.length) unfinished = null;
   const picked = left.filter((l) => ids.includes(l.id));
   const stays = (l: Leftover): boolean => params.get("fail") === l.kind;
-  const done = picked.filter((l) => !stays(l));
+  // By force, if its files are in use only what Windows was going to open goes.
+  const inUse = forcing && picked.some(stays);
+  const done = picked.filter((l) => (inUse ? l.kind === "background" : !stays(l)));
   const id = `removed-${Date.now()}`;
   if (forcing && picked.every((l) => !stays(l))) {
     const gone = removing?.id;
@@ -280,7 +282,7 @@ export async function mockRemoveLeftovers(ids: number[]): Promise<Removed> {
   }
   if (done.some((l) => l.kind === "registry" || l.kind === "startup")) restorable.push(id);
   if (done.length) remember({ id, kind: "leftovers", name: removing?.name ?? "", bytes: done.reduce((n, l) => n + l.bytes, 0) });
-  return { done, kept: picked.filter(stays) };
+  return { done, kept: picked.filter((l) => !done.includes(l)) };
 }
 
 export async function mockRestoreRegistry(id: string): Promise<boolean> {

@@ -935,7 +935,8 @@ function uninstallConfirmView(): string {
   const { program, queue } = state;
   if (!program) return programsView();
   if (queue.length > 1) return uninstallManyView();
-  const steps = program.store ? t.programs.storeSteps : program.broken ? t.programs.brokenSteps : t.programs.steps;
+  const usual = program.store ? t.programs.storeSteps : program.broken ? t.programs.brokenSteps : t.programs.steps;
+  const steps = state.quiet && program.quiet && !program.store ? [t.programs.quietStep, ...usual.slice(1)] : usual;
   return `
     <div class="page">
       <button class="back" data-key="back" data-go="programs-again">${icon("back")}${t.back}</button>
@@ -1705,7 +1706,7 @@ async function withoutMargin(source: string): Promise<string> {
   canvas.height = height;
   const pen = canvas.getContext("2d", { willReadFrequently: true });
   if (!pen || !width || !height) return source;
-  pen.drawImage(image, 0, 0);
+  pen.drawImage(image, 0, 0, width, height);
   const dots = pen.getImageData(0, 0, width, height).data;
   let [left, top, right, bottom] = [width, height, 0, 0];
   for (let y = 0; y < height; y++) {
@@ -1720,7 +1721,7 @@ async function withoutMargin(source: string): Promise<string> {
   const side = Math.max(right - left, bottom - top);
   if (side <= 0 || side > Math.max(width, height) * 0.9) return source;
   canvas.width = canvas.height = side;
-  pen.drawImage(image, (side - (left + right)) / 2, (side - (top + bottom)) / 2);
+  pen.drawImage(image, (side - (left + right)) / 2, (side - (top + bottom)) / 2, width, height);
   return canvas.toDataURL();
 }
 

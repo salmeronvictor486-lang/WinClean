@@ -143,6 +143,10 @@ cambiado, te lo dice en Inicio para que decidas si lo aplicas otra vez. No se qu
 cuando termina, WinClean busca lo que ha dejado y te pregunta qué borrar.
 
 - **Varios a la vez:** marca los que quieras y se quitan de uno en uno. Puedes saltarte cualquiera.
+- **Sin preguntas:** si los programas lo permiten, se quitan sin enseñarte sus pasos.
+- **¿Falla su desinstalador?** Puedes quitar el programa a la fuerza. Ves todo lo que tiene antes de tocar nada.
+- **¿No sabes cómo se llama?** Abre su ventana y WinClean lo encuentra en la lista. También puedes abrir su carpeta, ver lo que ocupa de
+  verdad y copiar la lista entera.
 - **Los archivos van a la papelera.** Del registro, los servicios y las tareas programadas se guarda una copia, que puedes devolver
   desde el **Historial**.
 - **¿El desinstalador reinicia el PC?** Al volver a abrir WinClean, te ofrece buscar los restos.
@@ -215,7 +219,7 @@ Si un ajuste no se puede verificar en documentación oficial, no entra.
 - [x] Historial, y antes y después
 - [x] Limpieza de archivos temporales, volcados y papelera
 - [x] Desinstalador de programas que busca los restos
-- [x] Buscador, lista para otro PC, aviso de cambios revertidos y lista de lo que arranca con Windows
+- [x] Buscador, lista para otro PC, aviso de cambios revertidos y un interruptor para cada programa que arranca con Windows
 - [x] Versiones nuevas avisadas e instaladas desde la app
 - [ ] Cada ajuste confirmado en Windows 10, 11 Home y 11 Pro reales
 - [ ] Instalador firmado, y `winget`
@@ -247,8 +251,9 @@ Algunos ajustes afectan a todo el equipo, y Windows solo deja que los cambie un 
 <details>
 <summary><b>¿Puede apagar los programas que arrancan con Windows?</b></summary>
 
-Te los enseña en **Arranque y servicios** y te abre la página de Windows que los apaga. No lo hace por ti porque Microsoft no documenta
-cómo guarda Windows ese cambio.
+Sí, en **Arranque y servicios**. WinClean guarda una copia exacta de la entrada antes de quitarla, así que puedes volver a encenderlo ahí o
+con «Deshacer todo». Los de la Microsoft Store y los del propio Windows se apagan en la página de Windows, y te la abre. Un programa
+puede pedir arrancar otra vez cuando lo abres: lo verás en la lista.
 </details>
 
 <details>
