@@ -225,8 +225,11 @@ mod real {
     pub fn find_leftovers() -> Result<Vec<Leftover>, UninstallProblem> {
         let _turn = turn();
         let mut current = current();
-        if current.is_none() {
-            *current = left_open().map(|(program, source)| Current::new(program, source, false));
+        // Windows removes Store apps whole, so there is nothing to look for.
+        if !matches!(&*current, Some(c) if matches!(c.source, Source::Registry { .. })) {
+            if let Some((program, source)) = left_open() {
+                *current = Some(Current::new(program, source, false));
+            }
         }
         let current = current.as_mut().ok_or(UninstallProblem::NotFound)?;
         if !is_gone(&current.source) {
