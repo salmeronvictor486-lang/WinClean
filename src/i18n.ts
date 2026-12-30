@@ -36,8 +36,8 @@ export interface Strings {
   notTicked: string;
   notInstalled: string;
   history: string;
-  historyKind: Record<"apply" | "undo" | "clean" | "uninstall" | "leftovers", string>;
-  historyFailed: Record<"apply" | "undo" | "clean" | "uninstall" | "leftovers", string>;
+  historyKind: Record<"apply" | "undo" | "clean" | "uninstall" | "leftovers" | "startup-off" | "startup-on", string>;
+  historyFailed: Record<"apply" | "undo" | "clean" | "uninstall" | "leftovers" | "startup-off" | "startup-on", string>;
   historyEmpty: string;
   beforeAfter: string;
   before: string;
@@ -96,7 +96,7 @@ export interface Strings {
   reverted: { title: (n: number) => string; body: string; look: string; tag: string };
   updated: (version: string) => string;
   updatedBody: string;
-  startup: { title: string; body: string; empty: string; everyone: string; you: string; open: string };
+  startup: { title: string; body: string; empty: string; everyone: string; you: string; open: string; fixed: string; off: string; toggle: (name: string) => string; failed: string };
   list: {
     open: string;
     title: string;
@@ -151,6 +151,39 @@ export interface Strings {
     broken: string;
     noSize: string;
     uninstall: string;
+    show: Record<"all" | "desktop" | "store" | "broken", string>;
+    showLabel: string;
+    point: string;
+    pointTitle: string;
+    pointBody: string;
+    pointUnknown: (file: string) => string;
+    pointNothing: string;
+    pointCancel: string;
+    copyList: string;
+    columns: string[];
+    openFolder: string;
+    byWindows: string;
+    canBeQuiet: string;
+    cannotBeQuiet: string;
+    quiet: string;
+    quietNote: string;
+    quietStep: string;
+    quietSome: (n: number, total: number) => string;
+    quietWaiting: (name: string) => string;
+    quietWaitingBody: string;
+    force: string;
+    forceHint: string;
+    forceTitle: (name: string) => string;
+    forceBody: string;
+    forceSteps: string[];
+    forceLook: string;
+    forceFound: (name: string) => string;
+    forceFoundBody: string;
+    forceRemove: (n: number) => string;
+    forceKept: string;
+    forcePartly: string;
+    forceNoFolder: string;
+    forceKeptBody: string;
     mark: string;
     markedCount: (n: number) => string;
     uninstallMany: (n: number) => string;
@@ -325,8 +358,8 @@ export const strings: Record<Lang, Strings> = {
     notTicked: "Las apps y lo que borra datos no vienen marcados. Márcalos tú si quieres quitarlos.",
     notInstalled: "No está instalada",
     history: "Historial",
-    historyKind: { apply: "Aplicado", undo: "Deshecho", clean: "Borrado", uninstall: "Desinstalado", leftovers: "Restos borrados" },
-    historyFailed: { apply: "No aplicado", undo: "No deshecho", clean: "No borrado", uninstall: "No desinstalado", leftovers: "Restos no borrados" },
+    historyKind: { apply: "Aplicado", undo: "Deshecho", clean: "Borrado", uninstall: "Desinstalado", leftovers: "Restos borrados", "startup-off": "Ya no arranca con Windows", "startup-on": "Arranca con Windows otra vez" },
+    historyFailed: { apply: "No aplicado", undo: "No deshecho", clean: "No borrado", uninstall: "No desinstalado", leftovers: "Restos no borrados", "startup-off": "Sigue arrancando con Windows", "startup-on": "No arranca con Windows" },
     historyEmpty: "Aquí verás cada cambio que hagas, con su fecha.",
     beforeAfter: "Antes y después",
     before: "Antes",
@@ -433,10 +466,14 @@ export const strings: Record<Lang, Strings> = {
     updatedBody: "Tus cambios y lo necesario para deshacerlos siguen aquí.",
     startup: {
       title: "Lo que arranca con Windows",
-      body: "WinClean solo te lo enseña. Para apagar algo, usa la página de Windows: ahí también salen las apps de la Store.",
+      body: "Apaga lo que no necesites al encender el PC. Sigue instalado y puedes volver a encenderlo. Las apps de la Store se apagan en la página de Windows.",
       empty: "No hay ningún programa en las listas de arranque.",
       everyone: "Para todos los usuarios",
       you: "Solo para ti",
+      fixed: "En Windows",
+      off: "No arranca con Windows",
+      toggle: (name) => `${name} arranca con Windows`,
+      failed: "No se ha podido cambiar. El programa puede haberlo cambiado antes.",
       open: "Abrir en Windows",
     },
     list: {
@@ -496,6 +533,39 @@ export const strings: Record<Lang, Strings> = {
       broken: "Sin desinstalador",
       noSize: "—",
       uninstall: "Desinstalar",
+      show: { all: "Todos", desktop: "Escritorio", store: "Store", broken: "Sin desinstalador" },
+      showLabel: "Enseñar",
+      point: "Buscar por su ventana",
+      pointTitle: "Abre la ventana del programa",
+      pointBody: "Haz clic en ella o ábrela desde la barra de tareas. WinClean te dirá qué programa es. Tienes 20 segundos.",
+      pointUnknown: (file) => `Esa ventana es de ${file}, que no está en la lista de programas instalados.`,
+      pointCancel: "Volver a la lista",
+      pointNothing: "No se ha abierto ninguna ventana de un programa.",
+      copyList: "Copiar la lista",
+      columns: ["Programa", "Versión", "Autor", "Instalado", "Tamaño"],
+      openFolder: "Abrir su carpeta",
+      byWindows: "Lo quita Windows, sin preguntas.",
+      canBeQuiet: "Se puede desinstalar sin preguntas.",
+      cannotBeQuiet: "Hay que seguir los pasos de su desinstalador.",
+      quiet: "Desinstalar sin preguntas",
+      quietStep: "Su desinstalador trabaja solo.",
+      quietNote: "Se usan las opciones normales de cada programa. Windows puede pedirte permiso.",
+      quietSome: (n, total) => `Lo permiten ${n} de ${total}.`,
+      quietWaiting: (name) => `Quitando ${name}`,
+      quietWaitingBody: "Si Windows te pide permiso, acéptalo. Si pasan unos minutos y no termina, vuelve y desinstálalo con preguntas.",
+      force: "Quitar a la fuerza",
+      forceHint: "Si su desinstalador falla, puedes quitarlo a la fuerza.",
+      forceTitle: (name) => `¿Quitar ${name} a la fuerza?`,
+      forceBody: "Úsalo solo si su desinstalador no funciona. WinClean no sabe todo lo que el programa cambió en Windows y puede quedar algo.",
+      forceSteps: ["Cierra el programa.", "WinClean busca sus archivos, accesos, servicios y registro, y te enseña la lista.", "Tú eliges qué quitar. Los archivos van a la papelera y del resto se guarda una copia."],
+      forceLook: "Ver qué se quitaría",
+      forceFound: (name) => `Esto es lo que tiene ${name}`,
+      forceFoundBody: "Todavía no se ha tocado nada. Cierra el programa antes de seguir.",
+      forceRemove: (n) => (n === 1 ? "Quitar 1 elemento" : `Quitar ${n} elementos`),
+      forcePartly: "Se ha quitado lo que elegiste",
+      forceNoFolder: "WinClean no sabe seguro cuál es su carpeta, así que sus archivos se quedarían en el PC. Todavía no se ha tocado nada.",
+      forceKept: "No se ha podido quitar del todo",
+      forceKeptBody: "Algo está en uso. Cierra el programa y vuelve a intentarlo: sigue en la lista.",
       mark: "Marcar",
       markedCount: (n) => (n === 1 ? "1 programa marcado" : `${n} programas marcados`),
       uninstallMany: (n) => (n === 1 ? "Desinstalar 1 programa" : `Desinstalar ${n} programas`),
@@ -697,8 +767,8 @@ export const strings: Record<Lang, Strings> = {
     notTicked: "Apps and anything that deletes data are not ticked. Tick them yourself to remove them.",
     notInstalled: "Not installed",
     history: "History",
-    historyKind: { apply: "Applied", undo: "Undone", clean: "Deleted", uninstall: "Uninstalled", leftovers: "Leftovers deleted" },
-    historyFailed: { apply: "Not applied", undo: "Not undone", clean: "Not deleted", uninstall: "Not uninstalled", leftovers: "Leftovers not deleted" },
+    historyKind: { apply: "Applied", undo: "Undone", clean: "Deleted", uninstall: "Uninstalled", leftovers: "Leftovers deleted", "startup-off": "No longer starts with Windows", "startup-on": "Starts with Windows again" },
+    historyFailed: { apply: "Not applied", undo: "Not undone", clean: "Not deleted", uninstall: "Not uninstalled", leftovers: "Leftovers not deleted", "startup-off": "Still starts with Windows", "startup-on": "Does not start with Windows" },
     historyEmpty: "Every change you make will show here, with its date.",
     beforeAfter: "Before and after",
     before: "Before",
@@ -805,10 +875,14 @@ export const strings: Record<Lang, Strings> = {
     updatedBody: "Your changes and what is needed to undo them are still here.",
     startup: {
       title: "What starts with Windows",
-      body: "WinClean only shows it to you. To switch something off, use the Windows page: it also lists Store apps.",
+      body: "Switch off what you do not need when the PC starts. It stays installed and you can switch it on again. Store apps are switched off on the Windows page.",
       empty: "There are no programs in the startup lists.",
       everyone: "For every user",
       you: "Only for you",
+      fixed: "In Windows",
+      off: "Does not start with Windows",
+      toggle: (name) => `${name} starts with Windows`,
+      failed: "It could not be changed. The program may have changed it first.",
       open: "Open in Windows",
     },
     list: {
@@ -868,6 +942,39 @@ export const strings: Record<Lang, Strings> = {
       broken: "No uninstaller",
       noSize: "—",
       uninstall: "Uninstall",
+      show: { all: "All", desktop: "Desktop", store: "Store", broken: "No uninstaller" },
+      showLabel: "Show",
+      point: "Find by its window",
+      pointTitle: "Open the program's window",
+      pointBody: "Click it or open it from the taskbar. WinClean will tell you which program it is. You have 20 seconds.",
+      pointUnknown: (file) => `That window belongs to ${file}, which is not in the list of installed programs.`,
+      pointCancel: "Back to the list",
+      pointNothing: "No program window was opened.",
+      copyList: "Copy the list",
+      columns: ["Program", "Version", "Publisher", "Installed", "Size"],
+      openFolder: "Open its folder",
+      byWindows: "Windows removes it, without questions.",
+      canBeQuiet: "It can be uninstalled without questions.",
+      cannotBeQuiet: "You have to follow the steps of its uninstaller.",
+      quiet: "Uninstall without questions",
+      quietStep: "Its uninstaller works on its own.",
+      quietNote: "Each program uses its usual options. Windows may ask for permission.",
+      quietSome: (n, total) => `${n} of ${total} allow it.`,
+      quietWaiting: (name) => `Removing ${name}`,
+      quietWaitingBody: "If Windows asks for permission, accept it. If it does not finish after a few minutes, go back and uninstall it with questions.",
+      force: "Remove by force",
+      forceHint: "If its uninstaller fails, you can remove it by force.",
+      forceTitle: (name) => `Remove ${name} by force?`,
+      forceBody: "Use it only if its uninstaller does not work. WinClean does not know everything the program changed in Windows, so something may stay.",
+      forceSteps: ["Close the program.", "WinClean looks for its files, shortcuts, services and registry entries, and shows you the list.", "You choose what to remove. Files go to the Recycle Bin and a copy of the rest is kept."],
+      forceLook: "See what would go",
+      forceFound: (name) => `This is what ${name} has`,
+      forceFoundBody: "Nothing has been touched yet. Close the program before you go on.",
+      forceRemove: (n) => (n === 1 ? "Remove 1 item" : `Remove ${n} items`),
+      forcePartly: "What you chose has been removed",
+      forceNoFolder: "WinClean is not sure which folder is its own, so its files would stay on the PC. Nothing has been touched yet.",
+      forceKept: "It could not be removed completely",
+      forceKeptBody: "Something is in use. Close the program and try again: it is still in the list.",
       mark: "Select",
       markedCount: (n) => (n === 1 ? "1 program selected" : `${n} programs selected`),
       uninstallMany: (n) => (n === 1 ? "Uninstall 1 program" : `Uninstall ${n} programs`),

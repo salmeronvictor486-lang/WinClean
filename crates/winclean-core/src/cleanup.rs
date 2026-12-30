@@ -408,17 +408,45 @@ fn remove_folder(path: &Path) -> io::Result<()> {
     })
 }
 
+/// Whether something is running from a file or folder or has it open, or it
+/// cannot be known. Windows would move it to the Recycle Bin all the same.
+#[cfg(windows)]
+pub(crate) fn is_in_use(path: &Path) -> bool {
+    use windows::Win32::Foundation::ERROR_SHARING_VIOLATION;
+    let look = |path: &Path, meta: &Metadata| {
+        let open = !meta.is_dir()
+            && !meta.file_type().is_symlink()
+            && open_to_write(path).is_err_and(|e| {
+                // Others, such as a read-only file, are not a problem.
+                e.raw_os_error() == Some(ERROR_SHARING_VIOLATION.0 as i32)
+            });
+        (!open).then_some(())
+    };
+    let Ok(meta) = fs::symlink_metadata(path) else {
+        return true;
+    };
+    let inside = || match meta.is_dir() {
+        true => for_each_inside(path, look),
+        false => Some(()),
+    };
+    look(path, &meta).and_then(|()| inside()).is_none()
+}
+
 /// Windows does not let anyone write to a program or library that is running.
 /// Opening it changes nothing.
 #[cfg(windows)]
 fn is_free(path: &Path) -> bool {
+    open_to_write(path).is_ok()
+}
+
+#[cfg(windows)]
+fn open_to_write(path: &Path) -> io::Result<fs::File> {
     use std::os::windows::fs::OpenOptionsExt;
     use windows::Win32::Storage::FileSystem::FILE_FLAG_OPEN_REPARSE_POINT;
     fs::File::options()
         .write(true)
         .custom_flags(FILE_FLAG_OPEN_REPARSE_POINT.0)
         .open(path)
-        .is_ok()
 }
 
 #[cfg(not(windows))]

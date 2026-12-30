@@ -62,19 +62,29 @@ tocar un equipo real.
     - Nunca dentro de Windows, Documentos, Escritorio, Descargas, Imágenes, Música, Vídeos, Partidas guardadas ni OneDrive.
     - Los archivos van a la papelera; si no caben, Windows pregunta. Las claves se copian antes en `HKLM\SOFTWARE\WinClean\Removed`
       y se pueden devolver. Se conservan las 50 últimas copias.
+    - No se manda a la papelera una carpeta si algo se está ejecutando desde ella o tiene abierto un archivo: Windows la movería igual.
     - Las carpetas del usuario se tratan con los permisos del usuario, y antes de borrar se comprueba que no hay enlaces por medio.
     - Servicios y tareas (`tasks.rs`): solo si **todo** lo que abren estaba en la carpeta del programa y ya no existe. Nunca
       controladores ni las tareas de `\Microsoft`. Se guarda antes la clave del servicio o el XML de la tarea. Un servicio devuelto
       funciona al reiniciar.
     - Mientras hay un desinstalador abierto se apunta cuál en `HKLM\SOFTWARE\WinClean`, donde solo escribe un administrador. Así, si
       reinicia el PC, WinClean sabe seguir.
+    - **Sin preguntas:** solo si el programa declara cómo (`QuietUninstallString`) o es de Windows Installer (`/passive /norestart`).
+      WinClean no prueba opciones a ciegas. También se abre con los permisos del usuario.
+    - **A la fuerza:** pasa por la misma lista que los restos y con las mismas exclusiones. Primero para y quita los servicios, luego los
+      archivos, y solo si salen todos quita el programa de la lista de Windows. No se ofrece para Windows Installer, que seguiría
+      creyendo que el programa está, ni para lo que usan otros programas.
+    - **Por su ventana** (`windows_open.rs`): mira qué archivo tiene abierta la ventana que pone delante el usuario. No lee su contenido.
     - Los iconos (`icons.rs`) solo se leen, con la misma función de Windows para extraer iconos: no se ejecuta nada del programa ni se
       buscan en la red. La interfaz los pide por `id` y los recibe como imagen.
     - No se listan WebView2, Defender, la Microsoft Store ni lo que Windows marca como parte del sistema.
     - **Límite:** entre comprobar una carpeta y mandarla a la papelera pasa un instante. En `ProgramData`, donde cualquier usuario puede
       crear carpetas, otro programa podría intentar cambiarla justo entonces. Por eso esas carpetas nunca vienen marcadas.
-15. **Un solo WinClean a la vez** (`single.rs`), para que dos ventanas no cambien el PC a la vez.
-16. **Nada en segundo plano.** El aviso de cambios revertidos se calcula al abrir la app, y no se vuelve a aplicar nada sin revisarlo.
+15. **Arranque con Windows** (`startup.rs`). Se guarda el valor exacto de la clave `Run` y se borra; al encenderlo vuelve el mismo. No se
+    toca lo que abre un programa de la carpeta de Windows, como el icono de Seguridad de Windows. Si el programa se vuelve a apuntar,
+    manda lo que ha escrito él. [Fuente](https://learn.microsoft.com/en-us/windows/win32/setupapi/run-and-runonce-registry-keys)
+16. **Un solo WinClean a la vez** (`single.rs`), para que dos ventanas no cambien el PC a la vez.
+17. **Nada en segundo plano.** El aviso de cambios revertidos se calcula al abrir la app, y no se vuelve a aplicar nada sin revisarlo.
 
 ## Límites conocidos
 
@@ -139,7 +149,11 @@ Descartados:
 - **Buscar en la web desde Inicio** (`DoNotUseWebResults`) y **apps promocionadas al compartir** (`DisableShareAppPromotions`):
   Microsoft excluye la edición Pro.
 - **Optimización de entrega** (`DODownloadMode`): es parte de cómo se descarga Windows Update, que no se toca.
-- **Apagar programas de arranque**: Microsoft no documenta dónde guarda Windows que uno está apagado. Se enseñan y se abre Configuración.
+- **Apagar programas de arranque como el Administrador de tareas**: Microsoft no documenta dónde lo guarda. WinClean quita la entrada de la
+  clave `Run`, que sí está documentada, y guarda una copia.
+- **Buscar carpetas «huérfanas» en Archivos de programa**: no hay forma segura de saber si una carpeta sin dueño es un resto, una app
+  portátil o parte de un controlador.
+- **Vigilar instalaciones y limpiar el registro en general**: apuntan cambios de otros programas y de Windows, y pueden romper cosas.
 - **Lista de apps de Windows** (`RemoveDefaultMicrosoftStorePackages`): solo Enterprise y Education.
 - **Programación de GPU por hardware**, **Modo de juego** por registro y **`NetworkThrottlingIndex`**: no hemos encontrado una
   página de Microsoft que documente el valor o lo recomiende. Para el Modo de juego se abre Configuración.

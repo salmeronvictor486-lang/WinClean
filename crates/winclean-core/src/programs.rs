@@ -33,6 +33,15 @@ pub struct Program {
     pub shared: bool,
     /// Its uninstaller is gone, so only its leftovers can be deleted.
     pub broken: bool,
+    /// It says how to be uninstalled without asking anything.
+    #[serde(default)]
+    pub quiet: bool,
+    /// Its files can be removed without its uninstaller, as a last resort.
+    #[serde(default)]
+    pub force: bool,
+    /// Only to show it.
+    #[serde(default)]
+    pub folder: Option<String>,
 }
 
 /// What to open to uninstall a program.
@@ -49,6 +58,9 @@ pub enum Source {
         hive: Hive,
         key: String,
         command: Command,
+        /// The same without questions, if the program has a way.
+        #[serde(default)]
+        quiet: Option<Command>,
         /// Where the program is, as far as Windows knows.
         folder: Option<PathBuf>,
     },
@@ -61,6 +73,8 @@ pub struct Installed {
     pub program: Program,
     pub source: Source,
     pub icons: Vec<Place>,
+    /// Where a Store app is. Only Windows writes there.
+    pub store_folder: Option<PathBuf>,
 }
 
 /// One key of the list that Windows keeps, as text.
@@ -153,6 +167,14 @@ pub fn read(raw: &Raw, system: &Path, exists: &dyn Fn(&Path) -> bool) -> Option<
     } else {
         parse_command(raw.text("UninstallString"), system, exists)?
     };
+    let is_msi = |c: &Command| c.program == join(system, "msiexec.exe");
+    let quiet = if is_msi(&command) {
+        Some(command.clone())
+    } else {
+        parse_command(raw.text("QuietUninstallString"), system, exists)
+            .filter(|c| exists(&c.program))
+    }
+    .map(|c| if is_msi(&c) { unattended(c) } else { c });
     let icons: Vec<Place> = ["DisplayIcon", PRODUCT_ICON]
         .iter()
         .filter_map(|value| icons::parse_place(raw.text(value)))
@@ -196,14 +218,21 @@ pub fn read(raw: &Raw, system: &Path, exists: &dyn Fn(&Path) -> bool) -> Option<
             store: false,
             shared: is_shared(name),
             broken: !exists(&command.program),
+            quiet: quiet.is_some() && exists(&command.program),
+            // Without its own uninstall, Windows Installer would go on believing
+            // that the program is there and refuse to install it again.
+            force: !is_shared(name) && !is_msi(&command) && exists(&command.program),
+            folder: folder.as_ref().map(|f| f.to_string_lossy().into_owned()),
         },
         source: Source::Registry {
             hive: raw.hive.clone(),
             key: raw.key.clone(),
             command,
+            quiet,
             folder,
         },
         icons,
+        store_folder: None,
     })
 }
 
@@ -212,6 +241,13 @@ fn msi(system: &Path, product: &str) -> Command {
         program: join(system, "msiexec.exe"),
         arguments: format!("/X{product}"),
     }
+}
+
+/// Only a progress bar, and never a restart on its own:
+/// <https://learn.microsoft.com/en-us/windows/win32/msi/standard-installer-command-line-options>
+fn unattended(mut msi: Command) -> Command {
+    msi.arguments += " /passive /norestart";
+    msi
 }
 
 /// Windows paths are cut by hand so that the tests also run elsewhere.
@@ -311,7 +347,9 @@ fn tidy(mut found: Vec<Installed>) -> Vec<Installed> {
 }
 
 #[cfg(windows)]
-pub use real::{expand, list, on_disk, raw_list, remove_store_app, system_folder};
+pub use real::{
+    expand, installer_is_busy, list, on_disk, raw_list, remove_store_app, system_folder,
+};
 
 #[cfg(windows)]
 mod real {
@@ -322,6 +360,32 @@ mod real {
     pub fn system_folder() -> PathBuf {
         crate::user::known_folder(&windows::Win32::UI::Shell::FOLDERID_System, None)
             .unwrap_or_else(|| r"C:\Windows\System32".into())
+    }
+
+    /// Windows Installer only does one thing at a time, and the next uninstall
+    /// would fail: <https://learn.microsoft.com/en-us/windows/win32/msi/-msiexecute-mutex>
+    pub fn installer_is_busy() -> bool {
+        use windows::core::w;
+        use windows::Win32::Foundation::{CloseHandle, WAIT_TIMEOUT};
+        use windows::Win32::System::Threading::{
+            OpenMutexW, ReleaseMutex, WaitForSingleObject, SYNCHRONIZATION_SYNCHRONIZE,
+        };
+        // SAFETY: the handle is closed once, after its last use.
+        unsafe {
+            let Ok(mutex) = OpenMutexW(
+                SYNCHRONIZATION_SYNCHRONIZE,
+                false,
+                w!("Global\\_MSIExecute"),
+            ) else {
+                return false;
+            };
+            let busy = WaitForSingleObject(mutex, 0) == WAIT_TIMEOUT;
+            if !busy {
+                let _ = ReleaseMutex(mutex);
+            }
+            let _ = CloseHandle(mutex);
+            busy
+        }
     }
 
     /// Never looks on the network: that would show the user's account to
@@ -504,7 +568,14 @@ mod real {
                     installed: None,
                     store: true,
                     broken: false,
+                    quiet: true,
+                    force: false,
+                    folder: None,
                 },
+                store_folder: package
+                    .InstalledPath()
+                    .map(|path| path.to_string_lossy().into())
+                    .ok(),
                 icons: vec![Place::Store(family.clone())],
                 source: Source::Store(family),
             }))
@@ -648,6 +719,38 @@ mod tests {
             panic!("not from the registry");
         };
         assert_eq!(folder, Some(r"C:\Program Files\Thing".into()));
+    }
+
+    #[test]
+    fn only_some_can_go_without_questions_or_by_force() {
+        let look = |values: &[(&str, &str)], name: &str| {
+            let mut raw = raw(values);
+            raw.name = name.into();
+            let found = read(&raw, Path::new(SYSTEM), &|_| true).unwrap();
+            let Source::Registry { quiet, .. } = found.source else {
+                panic!("not from the registry");
+            };
+            let quiet = quiet.map(|c| c.arguments);
+            assert_eq!(found.program.quiet, quiet.is_some());
+            (quiet, found.program.force)
+        };
+        let id = "{12345678-ABCD-1234-ABCD-1234567890AB}";
+        let plain = [
+            ("DisplayName", "Thing"),
+            ("UninstallString", r"C:\T\un.exe"),
+        ];
+        assert_eq!(look(&plain, "Thing"), (None, true));
+        let mut with = plain.to_vec();
+        with.push(("QuietUninstallString", r#""C:\T\un.exe" /SILENT"#));
+        assert_eq!(look(&with, "Thing"), (Some("/SILENT".into()), true));
+        with.push(("QuietUninstallString", r"\\server\un.exe /S"));
+        assert_eq!(look(&with, "Thing"), (None, true));
+        let msi = [("DisplayName", "Thing"), ("WindowsInstaller", "1")];
+        let quiet = format!("/X{id} /passive /norestart");
+        assert_eq!(look(&msi, id), (Some(quiet), false));
+        let mut shared = plain.to_vec();
+        shared[0].1 = "Microsoft Visual C++ 2015 Redistributable";
+        assert_eq!(look(&shared, "Thing"), (None, false));
     }
 
     #[test]

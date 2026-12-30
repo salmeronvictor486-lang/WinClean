@@ -9,7 +9,9 @@ use std::path::{Path, PathBuf};
 use windows::core::{Interface, BSTR, HSTRING, PCWSTR};
 use windows::Win32::System::Com::{CoCreateInstance, CLSCTX_INPROC_SERVER};
 use windows::Win32::System::Services::{
-    CloseServiceHandle, DeleteService, OpenSCManagerW, OpenServiceW, SC_MANAGER_CONNECT,
+    CloseServiceHandle, ControlService, DeleteService, OpenSCManagerW, OpenServiceW,
+    QueryServiceStatus, SC_MANAGER_CONNECT, SERVICE_CONTROL_STOP, SERVICE_QUERY_STATUS,
+    SERVICE_STATUS, SERVICE_STOP, SERVICE_STOPPED,
 };
 use windows::Win32::System::TaskScheduler::{
     IExecAction, IRegisteredTask, ITaskFolder, ITaskService, TaskScheduler, TASK_CREATE,
@@ -165,13 +167,28 @@ pub fn dangling_services(gone: &dyn Fn(&Path) -> bool) -> Vec<String> {
         .collect()
 }
 
+/// If it is running, it is stopped first.
 pub fn delete_service(name: &str) -> io::Result<()> {
-    /// The only right asked for: to delete it.
     const DELETE: u32 = 0x0001_0000;
     // SAFETY: each handle is closed once, after its last use.
     unsafe {
         let manager = OpenSCManagerW(PCWSTR::null(), PCWSTR::null(), SC_MANAGER_CONNECT)?;
-        let result = OpenServiceW(manager, &HSTRING::from(name), DELETE).and_then(|service| {
+        let result = OpenServiceW(
+            manager,
+            &HSTRING::from(name),
+            DELETE | SERVICE_STOP | SERVICE_QUERY_STATUS,
+        )
+        .and_then(|service| {
+            let mut status = SERVICE_STATUS::default();
+            if ControlService(service, SERVICE_CONTROL_STOP, &mut status).is_ok() {
+                for _ in 0..50 {
+                    let known = QueryServiceStatus(service, &mut status).is_ok();
+                    if !known || status.dwCurrentState == SERVICE_STOPPED {
+                        break;
+                    }
+                    std::thread::sleep(std::time::Duration::from_millis(200));
+                }
+            }
             let deleted = DeleteService(service);
             let _ = CloseServiceHandle(service);
             deleted

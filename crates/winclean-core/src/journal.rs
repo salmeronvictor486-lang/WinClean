@@ -24,6 +24,9 @@ pub enum Kind {
     Uninstall,
     /// What it left behind was removed.
     Leftovers,
+    /// A program no longer starts with Windows, or does again.
+    StartupOff,
+    StartupOn,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

@@ -8,6 +8,14 @@ Sin fechas prometidas. · No promised dates.
 - [ ] Instalador firmado, para que Windows muestre quién lo publica · Signed installer
 - [ ] Instalación con `winget` · Install with `winget`
 
+## Hecho en la 0.5.0 · Done in 0.5.0
+
+- [x] Desinstalar sin preguntas · Uninstall without questions
+- [x] Quitar a la fuerza lo que no se deja desinstalar · Remove by force what cannot be uninstalled
+- [x] Encontrar un programa por su ventana · Find a program by its window
+- [x] Tamaño real, filtros, carpeta y copia de la lista · Real size, filters, folder and copy of the list
+- [x] Apagar y encender programas de arranque · Switch startup programs off and on
+
 ## Hecho en la 0.4.0 · Done in 0.4.0
 
 - [x] Icono de cada programa · Icon of each program
@@ -34,8 +42,6 @@ Sin fechas prometidas. · No promised dates.
 ## Ideas
 
 - [ ] Más idiomas · More languages
-- [ ] Apagar programas de arranque desde la app, si Microsoft documenta cómo · Switch off startup programs from the app, if
-  Microsoft documents how
 
 ## Mantenimiento · Upkeep
 

@@ -6,6 +6,15 @@
   ${If} $UpdateMode <> 1
     SetRegView 64
     EnumRegValue $0 HKLM "SOFTWARE\WinClean\Backups" 0
+    ; Startup programs that are switched off. By name: its text can be too long.
+    StrCpy $2 0
+    ${Do}
+      EnumRegValue $3 HKLM "SOFTWARE\WinClean" $2
+      ${If} $3 == "StartupOff"
+        StrCpy $0 $3
+      ${EndIf}
+      IntOp $2 $2 + 1
+    ${LoopUntil} $3 == ""
     ${If} $0 != ""
       StrCpy $1 "Some changes made by WinClean are still active, and uninstalling does not undo them.$\r$\n$\r$\nTo undo them, choose No, open WinClean and use $\"Undo everything$\".$\r$\n$\r$\nUninstall anyway?"
       ${If} $LANGUAGE = 1034
